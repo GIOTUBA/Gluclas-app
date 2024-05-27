@@ -62,9 +62,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     int idExp = prefs.getIdExperiment();
 
     return Scaffold(
-        backgroundColor: const Color.fromRGBO(245, 245, 220, 1.0),
         appBar: AppBar(
-          backgroundColor: const Color.fromRGBO(245, 245, 220, 1.0),
+          backgroundColor: GluclasAppThemeData.primaryColor,
           actions: <Widget>[
             IconButton(
               icon: const Icon(Icons.backspace),
@@ -81,18 +80,21 @@ class _ExperimentStopped extends State<ExperimentStopped> {
               child: ListView(
             padding: const EdgeInsets.all(8),
             children: <Widget>[
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Column(children: [
                     Text('Experiment Stopped',
-                        style: TextStyle(fontSize: 20, color: Colors.red)),
+                        style: TextStyle(
+                            fontSize: 20,
+                            color: GluclasAppThemeData.fourthColor)),
                   ]),
                 ],
               ),
-              const Divider(
+              Divider(
                   height: 10,
-                  color: Colors.transparent), // Aggiungi uno spazio di 10 pixel
+                  color: GluclasAppThemeData
+                      .trasparentColor), // Aggiungi uno spazio di 10 pixel
 
               Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                 return FutureBuilder(
@@ -106,19 +108,19 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                         if (typeOfClamp == 'Hyperglycemic Clamp') {
                           return Container(
                             height: MediaQuery.of(context).size.height * 0.27,
-                            color: const Color.fromRGBO(245, 245, 220, 1.0),
+                            color: GluclasAppThemeData.primaryColor,
                             child: BgChartHyper(dataPoints: dataPoints),
                           );
                         } else if (typeOfClamp == 'Euglycemic Clamp') {
                           return Container(
                             height: MediaQuery.of(context).size.height * 0.27,
-                            color: const Color.fromRGBO(245, 245, 220, 1.0),
+                            color: GluclasAppThemeData.primaryColor,
                             child: BgChartEu(dataPoints: dataPoints),
                           );
                         } else if (typeOfClamp == 'Hypoglycemic Clamp') {
                           return Container(
                             height: MediaQuery.of(context).size.height * 0.27,
-                            color: const Color.fromRGBO(245, 245, 220, 1.0),
+                            color: GluclasAppThemeData.primaryColor,
                             child: BgChartHypo(dataPoints: dataPoints),
                           );
                         } else {
@@ -144,7 +146,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                         if (typeOfClamp == 'Hyperglycemic Clamp') {
                           return Container(
                             height: MediaQuery.of(context).size.height * 0.27,
-                            color: const Color.fromRGBO(245, 245, 220, 1.0),
+                            color: GluclasAppThemeData.primaryColor,
                             child: GirChartHyper(
                                 dataPointsActual: dataPointsActual,
                                 dataPointsSuggested: dataPointsSuggested),
@@ -152,7 +154,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                         } else if (typeOfClamp == 'Euglycemic Clamp') {
                           return Container(
                             height: MediaQuery.of(context).size.height * 0.27,
-                            color: const Color.fromRGBO(245, 245, 220, 1.0),
+                            color: GluclasAppThemeData.primaryColor,
                             child: GirChartEu(
                                 dataPointsActual: dataPoints,
                                 dataPointsSuggested: dataPointsSuggested),
@@ -160,7 +162,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                         } else if (typeOfClamp == 'Hypoglycemic Clamp') {
                           return Container(
                             height: MediaQuery.of(context).size.height * 0.27,
-                            color: const Color.fromRGBO(245, 245, 220, 1.0),
+                            color: GluclasAppThemeData.primaryColor,
                             child: GirChartHypo(
                                 dataPointsActual: dataPoints,
                                 dataPointsSuggested: dataPointsSuggested),
@@ -304,7 +306,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
           )),
         ),
         drawer: Drawer(
-            backgroundColor: const Color.fromRGBO(245, 245, 220, 1.0),
+            backgroundColor: GluclasAppThemeData.primaryColor,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

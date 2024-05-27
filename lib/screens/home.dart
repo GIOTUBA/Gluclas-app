@@ -27,7 +27,6 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      //backgroundColor: Color.fromRGBO(245, 245, 220, 1.0),
       appBar: AppBar(backgroundColor: GluclasAppThemeData.primaryColor),
       body: Center(
         child: Column(
@@ -42,8 +41,8 @@ class _HomePageState extends State<HomePage> {
                 child: Text(
                   'Welcome to Gluclas 2.0',
                   style: TextStyle(
-                    fontSize:
-                        GluclasAppThemeData.biggestFontSize, // Font più grande
+                    fontSize: GluclasAppThemeData.biggestFontSize -
+                        2, // Font più grande
                     fontWeight: FontWeight.bold,
                     color: GluclasAppThemeData.textColor,
                   ),

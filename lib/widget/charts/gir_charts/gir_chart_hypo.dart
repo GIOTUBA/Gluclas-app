@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:gluclas_app/widget/theme_data.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_data.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
@@ -18,11 +19,6 @@ class GirChartHypo extends StatefulWidget {
 }
 
 class _DoseLineChartWidgetState extends State<GirChartHypo> {
-  final List<Color> gradientColors = [
-    const Color(0xff23b6e6),
-    const Color(0xff02d39a),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Consumer<DatabaseRepository>(builder: (context, dbr, child) {
@@ -42,28 +38,34 @@ class _DoseLineChartWidgetState extends State<GirChartHypo> {
                         Container(
                           width: 12,
                           height: 12,
-                          child: const DecoratedBox(
+                          child: DecoratedBox(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.blue,
+                              color: GluclasAppThemeData.actualInfusionColor,
                             ),
                           ),
                         ),
-                        SizedBox(width: 4),
-                        Text('Actual Infusion'),
-                        SizedBox(width: 16),
+                        const SizedBox(width: 4),
+                        Text('Actual Infusion',
+                            style: TextStyle(
+                                fontSize:
+                                    GluclasAppThemeData.mediumFontSize - 2)),
+                        const SizedBox(width: 16),
                         Container(
                           width: 12,
                           height: 12,
-                          child: const DecoratedBox(
+                          child: DecoratedBox(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.red,
+                              color: GluclasAppThemeData.suggestedInfusionColor,
                             ),
                           ),
                         ),
-                        SizedBox(width: 4),
-                        Text('Suggested Infusion'),
+                        const SizedBox(width: 4),
+                        Text('Suggested Infusion',
+                            style: TextStyle(
+                                fontSize:
+                                    GluclasAppThemeData.mediumFontSize - 2)),
                       ],
                     ),
                   ),
@@ -73,7 +75,8 @@ class _DoseLineChartWidgetState extends State<GirChartHypo> {
                         builder: (minX, maxX) {
                           return LineChart(
                             LineChartData(
-                              backgroundColor: Colors.white,
+                              backgroundColor:
+                                  GluclasAppThemeData.tertiaryColor,
                               clipData: FlClipData.all(),
                               minX: minX,
                               maxX: maxX,
@@ -87,20 +90,22 @@ class _DoseLineChartWidgetState extends State<GirChartHypo> {
                                 horizontalInterval: 0.2,
                                 getDrawingHorizontalLine: (value) {
                                   return FlLine(
-                                    color: Color.fromARGB(255, 236, 237, 237),
+                                    color: GluclasAppThemeData.gridColor,
+                                    strokeWidth: 1,
                                   );
                                 },
                                 drawVerticalLine: true,
                                 getDrawingVerticalLine: (value) {
                                   return FlLine(
-                                    color: Color.fromARGB(255, 236, 237, 237),
-                                  );
+                                      color: GluclasAppThemeData.gridColor,
+                                      strokeWidth: 1);
                                 },
                               ),
                               borderData: FlBorderData(
                                 show: true,
                                 border: Border.all(
-                                    color: const Color(0xff37434d), width: 1),
+                                    color: GluclasAppThemeData.borderColor,
+                                    width: 1),
                               ),
                               lineBarsData: [
                                 LineChartBarData(
@@ -112,7 +117,8 @@ class _DoseLineChartWidgetState extends State<GirChartHypo> {
                                         .toList(),
                                     // isCurved: true,
                                     isStepLineChart: true,
-                                    color: Colors.blue),
+                                    color: GluclasAppThemeData
+                                        .actualInfusionColor),
                                 LineChartBarData(
                                   //  spots: widget.dataPointsActual,
                                   spots: snapshot.data!
@@ -124,7 +130,8 @@ class _DoseLineChartWidgetState extends State<GirChartHypo> {
                                       .toList(),
                                   // isCurved: true,
                                   isStepLineChart: true,
-                                  color: Colors.red,
+                                  color: GluclasAppThemeData
+                                      .suggestedInfusionColor,
                                 ),
                               ],
                             ),

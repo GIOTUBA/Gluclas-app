@@ -10,10 +10,16 @@ class GluclasAppThemeData {
   static final fourthColor = Color.fromARGB(255, 214, 22, 4);
   static final textColor = Colors.black;
   static final errorColor = Colors.red;
-  static final gridColor = Color.fromARGB(255, 236, 237, 237);
+  static final gridColor = Color.fromARGB(255, 218, 220, 220);
   static final PIDdoseColor = Color.fromARGB(255, 4, 251, 168);
-  static final lineColor = Colors.grey;
+  static final lineColor = Color.fromRGBO(137, 134, 134, 1);
   static final shadowColor = Colors.grey.withOpacity(0.3);
+  static final trasparentColor = Colors.transparent;
+  static final barrierColor = Colors.black.withOpacity(0.9);
+  static final borderColor = Color.fromARGB(255, 55, 67, 77);
+  static final actualInfusionColor = Colors.blue;
+  static final suggestedInfusionColor = Colors.red;
+  static final chartNumbersColor = Color.fromARGB(255, 104, 115, 125);
 
   // Overall application theme data
   static final themeData = ThemeData(

@@ -45,7 +45,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: Text(
                   'In the space below, you can provide additional information about the patient that may assist you later in determining the optimal glucose infusion (Patient ID and Type of Clamp are mandatory)',
                   style: TextStyle(
-                    fontSize: GluclasAppThemeData.smallFontSize,
+                    fontSize: GluclasAppThemeData.smallFontSize + 1.5,
                     color: GluclasAppThemeData.textColor,
                     fontStyle: FontStyle.italic,
                     letterSpacing:

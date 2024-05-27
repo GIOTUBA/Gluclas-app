@@ -1,8 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:gluclas_app/widget/theme_data.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_data.dart';
-import 'package:gluclas_app/models/entities/experiment_info.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_eu.dart';
 import 'package:gluclas_app/shared_preferences.dart';
@@ -17,12 +17,6 @@ class BgChartEu extends StatefulWidget {
 }
 
 class _MeasurementLineChartWidgetState extends State<BgChartEu> {
-  final List<Color> gradientColors = [
-    const Color(0xff23b6e6),
-    const Color(0xff02d39a),
-  ];
-  //double maxX = 768; // 32 campionamenti da 24
-
   @override
   Widget build(BuildContext context) {
     return Consumer<DatabaseRepository>(builder: (context, dbr, child) {
@@ -37,7 +31,7 @@ class _MeasurementLineChartWidgetState extends State<BgChartEu> {
                   builder: (minX, maxX) {
                     return LineChart(
                       LineChartData(
-                        backgroundColor: Colors.white,
+                        backgroundColor: GluclasAppThemeData.tertiaryColor,
                         clipData: FlClipData.all(),
                         minX: minX,
                         maxX: maxX,
@@ -51,14 +45,14 @@ class _MeasurementLineChartWidgetState extends State<BgChartEu> {
                           horizontalInterval: 10,
                           getDrawingHorizontalLine: (value) {
                             return FlLine(
-                              color: Color.fromARGB(255, 218, 220, 220),
+                              color: GluclasAppThemeData.gridColor,
                               strokeWidth: 1,
                             );
                           },
                           drawVerticalLine: true,
                           getDrawingVerticalLine: (value) {
                             return FlLine(
-                              color: Color.fromARGB(255, 218, 220, 220),
+                              color: GluclasAppThemeData.gridColor,
                               strokeWidth: 1,
                             );
                           },
@@ -66,7 +60,7 @@ class _MeasurementLineChartWidgetState extends State<BgChartEu> {
                         borderData: FlBorderData(
                           show: true,
                           border: Border.all(
-                              color: const Color(0xff37434d), width: 1),
+                              color: GluclasAppThemeData.borderColor, width: 1),
                         ),
                         lineBarsData: [
                           LineChartBarData(
@@ -85,7 +79,7 @@ class _MeasurementLineChartWidgetState extends State<BgChartEu> {
                               FlSpot(maxX, 100 * 0.9),
                             ],
                             isCurved: false,
-                            color: Colors.green,
+                            color: GluclasAppThemeData.secondaryColor,
                             dotData: FlDotData(show: false),
                             belowBarData: BarAreaData(show: false),
                             dashArray: [5, 5],
@@ -110,7 +104,7 @@ class _MeasurementLineChartWidgetState extends State<BgChartEu> {
                               FlSpot(maxX, 100 * 1.1),
                             ],
                             isCurved: false,
-                            color: Colors.green,
+                            color: GluclasAppThemeData.secondaryColor,
                             dotData: FlDotData(show: false),
                             belowBarData: BarAreaData(show: false),
                             dashArray: [5, 5],

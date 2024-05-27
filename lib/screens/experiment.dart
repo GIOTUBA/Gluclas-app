@@ -64,7 +64,7 @@ class _Experiment extends State<Experiment> {
 
   //// SAMPLING TIME
 
-  int samplingTime = 45;
+  int samplingTime = 1350;
 
   //// SAMPLING TIME
 
@@ -142,10 +142,8 @@ class _Experiment extends State<Experiment> {
     //idExo e accedo
 
     return Scaffold(
-        //backgroundColor: Color.fromRGBO(245, 245, 220, 1.0), //extendBody: false,
-        //resizeToAvoidBottomInset: false,
         appBar: AppBar(
-          backgroundColor: const Color.fromRGBO(245, 245, 220, 1.0),
+          backgroundColor: GluclasAppThemeData.primaryColor,
           centerTitle: true,
           title: Consumer<DatabaseRepository>(builder: (context, dbr, child) {
             return FutureBuilder<ExperimentInfo?>(
@@ -170,8 +168,8 @@ class _Experiment extends State<Experiment> {
           ],
         ),
         bottomNavigationBar: BottomNavigationBar(
-          selectedFontSize: 10,
-          backgroundColor: const Color.fromRGBO(245, 245, 220, 1.0),
+          selectedFontSize: GluclasAppThemeData.smallestFontSize,
+          backgroundColor: GluclasAppThemeData.primaryColor,
 
           items: [
             BottomNavigationBarItem(
@@ -180,8 +178,8 @@ class _Experiment extends State<Experiment> {
                 width: 100,
                 textOn: 'ON',
                 textOff: 'OFF',
-                colorOn: Colors.green,
-                colorOff: Colors.red,
+                colorOn: GluclasAppThemeData.secondaryColor,
+                colorOff: GluclasAppThemeData.fourthColor,
                 iconOn: Icons.lightbulb_outline,
                 iconOff: Icons.power_settings_new,
                 animationDuration: const Duration(milliseconds: 300),
@@ -205,20 +203,22 @@ class _Experiment extends State<Experiment> {
                     heart = !heart;
                   });
                 },
-                backgroundColor: Colors.green,
+                backgroundColor: GluclasAppThemeData.secondaryColor,
                 elevation: 8,
                 child: DropdownButtonHideUnderline(
                   child: PopupMenuButton<String>(
                     icon: Container(
                       //padding: EdgeInsets.all(10.0),
-                      decoration: const BoxDecoration(
-                        color: Colors.green, // Colore verde per il bottone "+"
+                      decoration: BoxDecoration(
+                        color: GluclasAppThemeData
+                            .secondaryColor, // Colore verde per il bottone "+"
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.add,
                         size: 30.0, // Dimensione più grande per l'icona "+"
-                        color: Colors.white, // Colore bianco per l'icona "+"
+                        color: GluclasAppThemeData
+                            .tertiaryColor, // Colore bianco per l'icona "+"
                       ),
                     ),
                     itemBuilder: (BuildContext context) {
@@ -245,13 +245,13 @@ class _Experiment extends State<Experiment> {
                           showDoseDialog(context);
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
+                            SnackBar(
+                              content: const Text(
                                 'Error: Dose already inser ted or Measurement missing.',
                                 style: TextStyle(fontWeight: FontWeight.bold),
                               ),
-                              duration: Duration(seconds: 5),
-                              backgroundColor: Colors.red,
+                              duration: const Duration(seconds: 5),
+                              backgroundColor: GluclasAppThemeData.errorColor,
                             ),
                           );
                         }
@@ -269,7 +269,7 @@ class _Experiment extends State<Experiment> {
                   IconButton(
                     icon: const Icon(Icons.stop_circle_outlined),
 
-                    color: Colors.red,
+                    color: GluclasAppThemeData.fourthColor,
                     // tooltip: 'stop',
                     onPressed: () => dialogs.showConfirmationDialogStopped(
                         context, repository, idExp),
@@ -283,7 +283,7 @@ class _Experiment extends State<Experiment> {
         ),
         body: SingleChildScrollView(
           child: Container(
-            color: const Color.fromRGBO(245, 245, 220, 1.0),
+            color: GluclasAppThemeData.primaryColor,
             height: MediaQuery.of(context).size.height,
             width: MediaQuery.of(context).size.width,
             //scrollDirection: Axis.vertical,
@@ -297,11 +297,13 @@ class _Experiment extends State<Experiment> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Row(
+                          Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text('New measurement in ',
-                                    style: TextStyle(fontSize: 12)),
+                                    style: TextStyle(
+                                        fontSize:
+                                            GluclasAppThemeData.smallFontSize)),
                               ]),
                           Padding(
                             padding: const EdgeInsets.only(left: 70.0),
@@ -362,10 +364,14 @@ class _Experiment extends State<Experiment> {
 
                                                         return Text(
                                                           '${minutes.toString().padLeft(2, '0')}m ${seconds.toString().padLeft(2, '0')}s',
-                                                          style:
-                                                              const TextStyle(
-                                                            fontSize: 30,
-                                                            color: Colors.red,
+                                                          style: TextStyle(
+                                                            fontSize:
+                                                                GluclasAppThemeData
+                                                                        .bigFontSize +
+                                                                    4,
+                                                            color:
+                                                                GluclasAppThemeData
+                                                                    .fourthColor,
                                                             fontWeight:
                                                                 FontWeight.bold,
                                                           ),
@@ -435,9 +441,9 @@ class _Experiment extends State<Experiment> {
                                       //'$hours:$minutes:$seconds');
                                       return Text(
                                         '${time.toStringAsFixed(1)}s',
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          color: Colors.blue,
+                                        style: TextStyle(
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
                                         ),
                                       );
                                     },
@@ -478,9 +484,11 @@ class _Experiment extends State<Experiment> {
                                       //  '$hours:$minutes:$seconds');
                                       return Text(
                                         '${time.toStringAsFixed(1)}s',
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          color: Colors.green,
+                                        style: TextStyle(
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                          color: GluclasAppThemeData
+                                              .secondaryColor,
                                         ),
                                       );
                                     },
@@ -507,11 +515,6 @@ class _Experiment extends State<Experiment> {
                       ),
                     )),
 
-                /*    Divider(
-                      height: 10,
-                      color: Colors
-                          .transparent), // Aggiungi uno spazio di 10 pixel
-*/
                 Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                   return FutureBuilder(
                       future: dbr.findOneExperiment(idExp),
@@ -524,19 +527,19 @@ class _Experiment extends State<Experiment> {
                           if (typeOfClamp == 'Hyperglycemic Clamp') {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
-                              color: const Color.fromRGBO(245, 245, 220, 1.0),
+                              color: GluclasAppThemeData.primaryColor,
                               child: BgChartHyper(dataPoints: dataPoints),
                             );
                           } else if (typeOfClamp == 'Euglycemic Clamp') {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
-                              color: const Color.fromRGBO(245, 245, 220, 1.0),
+                              color: GluclasAppThemeData.primaryColor,
                               child: BgChartEu(dataPoints: dataPoints),
                             );
                           } else if (typeOfClamp == 'Hypoglycemic Clamp') {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
-                              color: const Color.fromRGBO(245, 245, 220, 1.0),
+                              color: GluclasAppThemeData.primaryColor,
                               child: BgChartHypo(dataPoints: dataPoints),
                             );
                           } else {
@@ -548,7 +551,7 @@ class _Experiment extends State<Experiment> {
                       });
                 }),
 
-                const Divider(height: 20, color: Colors.transparent),
+                Divider(height: 20, color: GluclasAppThemeData.trasparentColor),
 
                 Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                   return FutureBuilder(
@@ -562,7 +565,7 @@ class _Experiment extends State<Experiment> {
                           if (typeOfClamp == 'Hyperglycemic Clamp') {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
-                              color: const Color.fromRGBO(245, 245, 220, 1.0),
+                              color: GluclasAppThemeData.primaryColor,
                               child: GirChartHyper(
                                   dataPointsActual: dataPointsActual,
                                   dataPointsSuggested: dataPointsSuggested),
@@ -570,7 +573,7 @@ class _Experiment extends State<Experiment> {
                           } else if (typeOfClamp == 'Euglycemic Clamp') {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
-                              color: const Color.fromRGBO(245, 245, 220, 1.0),
+                              color: GluclasAppThemeData.primaryColor,
                               child: GirChartEu(
                                   dataPointsActual: dataPoints,
                                   dataPointsSuggested: dataPointsSuggested),
@@ -578,7 +581,7 @@ class _Experiment extends State<Experiment> {
                           } else if (typeOfClamp == 'Hypoglycemic Clamp') {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
-                              color: const Color.fromRGBO(245, 245, 220, 1.0),
+                              color: GluclasAppThemeData.primaryColor,
                               child: GirChartHypo(
                                   dataPointsActual: dataPoints,
                                   dataPointsSuggested: dataPointsSuggested),
@@ -592,7 +595,7 @@ class _Experiment extends State<Experiment> {
                       });
                 }),
 
-                const Divider(height: 20, color: Colors.transparent),
+                Divider(height: 20, color: GluclasAppThemeData.trasparentColor),
 
                 Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                   return FutureBuilder(
@@ -627,7 +630,7 @@ class _Experiment extends State<Experiment> {
 
                           return SingleChildScrollView(
                               child: Container(
-                            color: const Color.fromRGBO(245, 245, 220, 1.0),
+                            color: GluclasAppThemeData.primaryColor,
                             // height: MediaQuery.of(context).size.height * (0.05),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -644,26 +647,32 @@ class _Experiment extends State<Experiment> {
                                         mainAxisAlignment:
                                             MainAxisAlignment.spaceEvenly,
                                         children: [
-                                          const Text(
+                                          Text(
                                             "Last BG measurement (mg/dl) :",
-                                            style: TextStyle(fontSize: 12),
+                                            style: TextStyle(
+                                                fontSize: GluclasAppThemeData
+                                                    .smallerFontSize),
                                           ),
                                           Text(
                                             LastMeasurementdb_string,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 12,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallerFontSize,
                                             ),
                                           ),
-                                          const Text(
+                                          Text(
                                             "At:",
-                                            style: TextStyle(fontSize: 12),
+                                            style: TextStyle(
+                                                fontSize: GluclasAppThemeData
+                                                    .smallerFontSize),
                                           ),
                                           Text(
                                             hourandminutes_meas,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 12,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallerFontSize,
                                             ),
                                           ),
                                         ],
@@ -687,8 +696,10 @@ class _Experiment extends State<Experiment> {
                                             doseAlreadyInserted
                                                 ? "Last IV glucose infusion (g/min) : "
                                                 : '',
-                                            style:
-                                                const TextStyle(fontSize: 11),
+                                            style: TextStyle(
+                                                fontSize: GluclasAppThemeData
+                                                        .smallerFontSize -
+                                                    1),
                                           ),
                                           Text(
                                             doseAlreadyInserted
@@ -696,23 +707,27 @@ class _Experiment extends State<Experiment> {
                                                     ? LastSuggestedDosedb_string
                                                     : LastManualDosedb_string)
                                                 : 'No glucose infusion recorded ',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 11,
+                                              fontSize: GluclasAppThemeData
+                                                      .smallerFontSize -
+                                                  1,
                                             ),
                                           ),
                                           Text(
                                             doseAlreadyInserted ? "At:" : '',
-                                            style:
-                                                const TextStyle(fontSize: 12),
+                                            style: TextStyle(
+                                                fontSize: GluclasAppThemeData
+                                                    .smallerFontSize),
                                           ),
                                           Text(
                                             doseAlreadyInserted
                                                 ? hourandminutes_dose
                                                 : '',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 12,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallerFontSize,
                                             ),
                                           ),
                                         ],
@@ -734,16 +749,18 @@ class _Experiment extends State<Experiment> {
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       elevation: 5,
-                                      child: const Padding(
-                                          padding: EdgeInsets.all(8.0),
+                                      child: Padding(
+                                          padding: const EdgeInsets.all(8.0),
                                           child: Column(
                                               mainAxisAlignment:
                                                   MainAxisAlignment.spaceEvenly,
                                               children: [
                                                 Text(
                                                   "No BG measurement found   ",
-                                                  style:
-                                                      TextStyle(fontSize: 12),
+                                                  style: TextStyle(
+                                                      fontSize:
+                                                          GluclasAppThemeData
+                                                              .smallerFontSize),
                                                 ),
                                               ])))),
                               Expanded(
@@ -753,15 +770,17 @@ class _Experiment extends State<Experiment> {
                                             BorderRadius.circular(10.0),
                                       ),
                                       elevation: 5,
-                                      child: const Padding(
-                                        padding: EdgeInsets.all(8.0),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(8.0),
                                         child: Column(
                                           mainAxisAlignment:
                                               MainAxisAlignment.spaceEvenly,
                                           children: [
                                             Text(
                                               "No glucose infusion recorded ",
-                                              style: TextStyle(fontSize: 12),
+                                              style: TextStyle(
+                                                  fontSize: GluclasAppThemeData
+                                                      .smallerFontSize),
                                             ),
                                           ],
                                         ),
@@ -776,7 +795,7 @@ class _Experiment extends State<Experiment> {
           ),
         ),
         drawer: Drawer(
-          backgroundColor: const Color.fromRGBO(245, 245, 220, 1.0),
+          backgroundColor: GluclasAppThemeData.primaryColor,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -849,7 +868,7 @@ class _Experiment extends State<Experiment> {
         TextEditingController(text: getCurrentTime());
 
     showDialog(
-      barrierColor: Colors.black.withOpacity(0.9),
+      barrierColor: GluclasAppThemeData.barrierColor,
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
@@ -863,8 +882,9 @@ class _Experiment extends State<Experiment> {
             title: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Insert a new measurement',
-                    style: TextStyle(fontSize: 18)),
+                Text('Insert a new measurement',
+                    style: TextStyle(
+                        fontSize: GluclasAppThemeData.smallFontSize + 2)),
                 InkWell(
                   child: const Icon(Icons.close),
                   onTap: () {
@@ -904,13 +924,13 @@ class _Experiment extends State<Experiment> {
                               errorText: measurement.isEmpty
                                   ? 'Insert a value!'
                                   : null,
-                              errorStyle: const TextStyle(
-                                  color:
-                                      Colors.red), // Colore del testo di errore
-                              border: const OutlineInputBorder(
+                              errorStyle: TextStyle(
+                                  color: GluclasAppThemeData
+                                      .errorColor), // Colore del testo di errore
+                              border: OutlineInputBorder(
                                 borderSide: BorderSide(
-                                    color: Colors
-                                        .red), // Colore del bordo di errore
+                                    color: GluclasAppThemeData
+                                        .errorColor), // Colore del bordo di errore
                               ),
                             ),
                           ),
@@ -994,9 +1014,12 @@ class _Experiment extends State<Experiment> {
                                             toastLength: Toast.LENGTH_SHORT,
                                             gravity: ToastGravity.BOTTOM,
                                             timeInSecForIosWeb: 1,
-                                            backgroundColor: Colors.red,
-                                            textColor: Colors.white,
-                                            fontSize: 16.0,
+                                            backgroundColor:
+                                                GluclasAppThemeData.errorColor,
+                                            textColor: GluclasAppThemeData
+                                                .tertiaryColor,
+                                            fontSize: GluclasAppThemeData
+                                                .smallFontSize,
                                           );
                                         } else {
                                           doseAlreadyInserted = false;
@@ -1096,9 +1119,13 @@ class _Experiment extends State<Experiment> {
                                               toastLength: Toast.LENGTH_SHORT,
                                               gravity: ToastGravity.BOTTOM,
                                               timeInSecForIosWeb: 2,
-                                              backgroundColor: Colors.red,
-                                              textColor: Colors.white,
-                                              fontSize: 16.0,
+                                              backgroundColor:
+                                                  GluclasAppThemeData
+                                                      .errorColor,
+                                              textColor: GluclasAppThemeData
+                                                  .tertiaryColor,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallFontSize,
                                             );
                                           }
                                         }
@@ -1109,9 +1136,12 @@ class _Experiment extends State<Experiment> {
                                           toastLength: Toast.LENGTH_SHORT,
                                           gravity: ToastGravity.BOTTOM,
                                           timeInSecForIosWeb: 1,
-                                          backgroundColor: Colors.red,
-                                          textColor: Colors.white,
-                                          fontSize: 16.0,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
                                         );
                                       }
                                     });
@@ -1136,9 +1166,13 @@ class _Experiment extends State<Experiment> {
                                                 toastLength: Toast.LENGTH_SHORT,
                                                 gravity: ToastGravity.BOTTOM,
                                                 timeInSecForIosWeb: 1,
-                                                backgroundColor: Colors.red,
-                                                textColor: Colors.white,
-                                                fontSize: 16.0,
+                                                backgroundColor:
+                                                    GluclasAppThemeData
+                                                        .errorColor,
+                                                textColor: GluclasAppThemeData
+                                                    .tertiaryColor,
+                                                fontSize: GluclasAppThemeData
+                                                    .smallFontSize,
                                               );
                                             } else {
                                               String timeText =
@@ -1249,16 +1283,18 @@ class _Experiment extends State<Experiment> {
                                               } else {
                                                 ScaffoldMessenger.of(context)
                                                     .showSnackBar(
-                                                  const SnackBar(
-                                                    content: Text(
+                                                  SnackBar(
+                                                    content: const Text(
                                                       'Error: Measurement already inserted for this Ts.',
                                                       style: TextStyle(
                                                           fontWeight:
                                                               FontWeight.bold),
                                                     ),
-                                                    duration:
-                                                        Duration(seconds: 5),
-                                                    backgroundColor: Colors.red,
+                                                    duration: const Duration(
+                                                        seconds: 5),
+                                                    backgroundColor:
+                                                        GluclasAppThemeData
+                                                            .errorColor,
                                                   ),
                                                 );
                                               }
@@ -1270,9 +1306,13 @@ class _Experiment extends State<Experiment> {
                                               toastLength: Toast.LENGTH_SHORT,
                                               gravity: ToastGravity.BOTTOM,
                                               timeInSecForIosWeb: 1,
-                                              backgroundColor: Colors.red,
-                                              textColor: Colors.white,
-                                              fontSize: 16.0,
+                                              backgroundColor:
+                                                  GluclasAppThemeData
+                                                      .errorColor,
+                                              textColor: GluclasAppThemeData
+                                                  .tertiaryColor,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallFontSize,
                                             );
                                           }
                                         });
@@ -1354,7 +1394,7 @@ class _Experiment extends State<Experiment> {
     doseInserted = false;
 
     showDialog(
-      barrierColor: Colors.black.withOpacity(0.9),
+      barrierColor: GluclasAppThemeData.barrierColor,
       context: navigatorKey.currentContext!,
       barrierDismissible: false,
       builder: (context) {
@@ -1364,8 +1404,9 @@ class _Experiment extends State<Experiment> {
           title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Insert glucose infusion',
-                  style: TextStyle(fontSize: 18)),
+              Text('Insert glucose infusion',
+                  style:
+                      TextStyle(fontSize: GluclasAppThemeData.mediumFontSize)),
               InkWell(
                 child: const Icon(Icons.close),
                 onTap: () {
@@ -1397,8 +1438,9 @@ class _Experiment extends State<Experiment> {
                           suggestionON
                               ? '$doseSuggestedString g'
                               : 'Suggestion OFF',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 22),
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: GluclasAppThemeData.mediumFontSize + 2),
                         ),
                       ],
                     )
@@ -1452,8 +1494,8 @@ class _Experiment extends State<Experiment> {
                       suggestionON
                           ? 'If you confirm without specifying an alternative dose, the effective dose will be the one suggested.'
                           : '',
-                      style: const TextStyle(
-                        color: Color.fromARGB(255, 100, 99, 99),
+                      style: TextStyle(
+                        color: GluclasAppThemeData.lineColor,
                       ),
                     ),
                   ),
@@ -1586,14 +1628,15 @@ class _Experiment extends State<Experiment> {
                                   }
                                   if (actualDose < 0 && doseSuggested < 0) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
+                                      SnackBar(
+                                        content: const Text(
                                           'Error: INSERT A VALID DOSE',
                                           style: TextStyle(
                                               fontWeight: FontWeight.bold),
                                         ),
-                                        duration: Duration(seconds: 5),
-                                        backgroundColor: Colors.red,
+                                        duration: const Duration(seconds: 5),
+                                        backgroundColor:
+                                            GluclasAppThemeData.errorColor,
                                       ),
                                     );
                                     doseInserted = false;

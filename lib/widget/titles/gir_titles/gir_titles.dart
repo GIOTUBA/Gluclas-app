@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:gluclas_app/widget/theme_data.dart';
 
 class DoseTitlesGlucose {
   static getTitleData() => FlTitlesData(
@@ -25,7 +26,7 @@ class DoseTitlesGlucose {
                 return Text(
                   value.toInt().toString(),
                   style: TextStyle(
-                    color: Color(0xff68737d),
+                    color: GluclasAppThemeData.chartNumbersColor,
                     fontWeight: FontWeight.bold,
                     fontSize: 8,
                   ),
@@ -38,7 +39,10 @@ class DoseTitlesGlucose {
             padding: EdgeInsets.only(
                 left: 35, top: 1), // Modifica la distanza verticale qui
             child: Text('Glucose Infusion [g/min]',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: GluclasAppThemeData.smallerFontSize,
+                    color: GluclasAppThemeData.textColor)),
           ),
           axisNameSize: 20,
         ),
@@ -65,7 +69,10 @@ class DoseTitlesGlucose {
               //  },
               ),
           axisNameWidget: Text('Time [minutes]',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: GluclasAppThemeData.smallerFontSize,
+                  color: GluclasAppThemeData.textColor)),
           axisNameSize: 15,
         ),
       );

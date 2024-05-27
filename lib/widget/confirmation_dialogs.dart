@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/home.dart';
 import 'package:gluclas_app/shared_preferences.dart';
+import 'package:gluclas_app/widget/theme_data.dart';
 import 'package:provider/provider.dart';
 import 'package:timer_count_down/timer_controller.dart';
-import 'package:gluclas_app/screens/home.dart';
 
 class ConfirmationDialogs {
   final CountdownController _controller;
@@ -29,16 +29,36 @@ class ConfirmationDialogs {
       builder: (BuildContext context) {
         var prefs = Provider.of<Preferences>(context, listen: false);
         return AlertDialog(
-          title: const Text('Back to home'),
-          content: const Text('Are you sure you want to go back to home?'),
+          title: const Text(
+            'Back to Home',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          content: Text(
+            'Are you sure you want to go back to home?',
+            style: TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
+          ),
+          actionsPadding:
+              const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
           actions: <Widget>[
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 15.0, vertical: 10.0),
+                textStyle:
+                    TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
+              ),
               child: const Text('Cancel'),
               onPressed: () {
                 Navigator.of(context).pop(); // Chiudi il dialogo
               },
             ),
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 15.0, vertical: 10.0),
+                textStyle:
+                    TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
+              ),
               child: const Text('Yes'),
               onPressed: () {
                 prefs.saveIsExperiment(false);
@@ -51,7 +71,8 @@ class ConfirmationDialogs {
                 Navigator.pushNamedAndRemoveUntil(
                   context,
                   HomePage.routename,
-                  (route) => false, // Remove all previous routes from the stack
+                  (route) =>
+                      false, // Rimuovi tutte le route precedenti dallo stack
                 );
               },
             ),
@@ -68,17 +89,36 @@ class ConfirmationDialogs {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Stop experiment'),
-          content: const Text(
-              'Are you sure you want to stop the experiment? If you confirm you will not be able to add new measurements or doses.'),
+          title: const Text(
+            'Stop Experiment',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          content: Text(
+            'Are you sure you want to stop the experiment? If you confirm you will not be able to add new measurements or infusions.',
+            style: TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
+          ),
+          actionsPadding:
+              const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
           actions: <Widget>[
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 15.0, vertical: 10.0),
+                textStyle:
+                    TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
+              ),
               child: const Text('Cancel'),
               onPressed: () {
                 Navigator.of(context).pop(); // Chiudi il dialogo
               },
             ),
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 15.0, vertical: 10.0),
+                textStyle:
+                    TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
+              ),
               child: const Text('Yes'),
               onPressed: () async {
                 // Chiama la funzione stopExperiment del repository
@@ -91,10 +131,12 @@ class ConfirmationDialogs {
                 _dosedialogTimerController.pause();
 
                 // Naviga alla tua pagina home e rimuovi tutte le route precedenti
+                // ignore: use_build_context_synchronously
                 Navigator.pushNamedAndRemoveUntil(
                   context,
                   HomePage.routename,
-                  (route) => false, // Remove all previous routes from the stack
+                  (route) =>
+                      false, // Rimuovi tutte le route precedenti dallo stack
                 );
               },
             ),
@@ -111,7 +153,10 @@ class ConfirmationDialogs {
         var prefs = Provider.of<Preferences>(context, listen: false);
         return AlertDialog(
           title: const Text('Confirm'),
-          content: const Text('Are you sure you want to go back?'),
+          content: Text(
+            'Are you sure you want to go back to home?',
+            style: TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
+          ),
           actions: <Widget>[
             ElevatedButton(
               child: const Text('Cancel'),

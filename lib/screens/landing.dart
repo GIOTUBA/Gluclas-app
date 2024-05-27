@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gluclas_app/widget/theme_data.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_info.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
@@ -28,7 +29,7 @@ class LandingPage extends StatelessWidget {
     var prefs = Provider.of<Preferences>(context, listen: false);
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color.fromRGBO(245, 245, 220, 1.0),
+        backgroundColor: GluclasAppThemeData.primaryColor,
       ),
       body: Center(
         child: Consumer<DatabaseRepository>(builder: (context, dbr, child) {
@@ -40,11 +41,12 @@ class LandingPage extends StatelessWidget {
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Center(
+                    Center(
                       child: Text(
                         'When you are ready, please press the button to start a new experiment',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 24),
+                        style: TextStyle(
+                            fontSize: GluclasAppThemeData.bigFontSize),
                       ),
                     ),
                     const SizedBox(height: 120),
@@ -77,8 +79,9 @@ class LandingPage extends StatelessWidget {
                                 builder: (context) => Experiment()),
                           );
                         },
-                        child: const Icon(Icons.play_arrow,
-                            size: 50, color: Colors.green),
+                        child: Icon(Icons.play_arrow,
+                            size: 50,
+                            color: GluclasAppThemeData.secondaryColor),
                         style: ElevatedButton.styleFrom(
                           shape: const CircleBorder(),
                           padding: const EdgeInsets.all(20),
@@ -91,11 +94,12 @@ class LandingPage extends StatelessWidget {
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Center(
+                    Center(
                       child: Text(
                         'When you are ready, please press the button to start a new experiment',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 24),
+                        style: TextStyle(
+                            fontSize: GluclasAppThemeData.bigFontSize),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -131,8 +135,9 @@ class LandingPage extends StatelessWidget {
                                 builder: (context) => Experiment()),
                           );
                         },
-                        child: const Icon(Icons.play_arrow,
-                            size: 50, color: Colors.green),
+                        child: Icon(Icons.play_arrow,
+                            size: 50,
+                            color: GluclasAppThemeData.secondaryColor),
                         style: ElevatedButton.styleFrom(
                           shape: const CircleBorder(),
                           padding: const EdgeInsets.all(20),
