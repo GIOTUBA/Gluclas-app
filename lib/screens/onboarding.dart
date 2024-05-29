@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/screens/landing.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:gluclas_app/widget/theme_data.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_ita.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_eng.dart';
 
 class OnboardingPage extends StatefulWidget {
   @override
@@ -43,7 +45,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   borderRadius: BorderRadius.circular(10.0),
                 ),
                 child: Text(
-                  'In the space below, you can provide additional information about the patient that may assist you later in determining the optimal glucose infusion (Patient ID and Type of Clamp are mandatory)',
+                  OnboardingStrings.onboardingDescription,
                   style: TextStyle(
                     fontSize: GluclasAppThemeData.smallFontSize + 1.5,
                     color: GluclasAppThemeData.textColor,
@@ -71,7 +73,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: TextField(
                   controller: _patientIdController,
                   decoration: InputDecoration(
-                    labelText: 'Patient ID',
+                    labelText: OnboardingStrings.patientID,
                     labelStyle: TextStyle(
                         color: GluclasAppThemeData.textColor,
                         fontSize: GluclasAppThemeData.smallFontSize),
@@ -98,7 +100,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: TextField(
                   controller: _groupController,
                   decoration: InputDecoration(
-                    labelText: 'Patient group',
+                    labelText: OnboardingStrings.patientGroup,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                     border: InputBorder.none,
                   ),
@@ -123,7 +125,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: TextField(
                   controller: _ageController,
                   decoration: InputDecoration(
-                    labelText: 'Age (Years)',
+                    labelText: OnboardingStrings.age,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                     border: InputBorder.none,
                   ),
@@ -148,7 +150,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: TextField(
                   controller: _weightController,
                   decoration: InputDecoration(
-                    labelText: 'Weight (Kg)',
+                    labelText: OnboardingStrings.weight,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                     border: InputBorder.none,
                   ),
@@ -173,7 +175,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: TextField(
                   controller: _heightController,
                   decoration: InputDecoration(
-                    labelText: 'Height (cm)',
+                    labelText: OnboardingStrings.height,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                     border: InputBorder.none,
                   ),
@@ -198,13 +200,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: DropdownButtonFormField<String>(
                   decoration: InputDecoration(
                     border: InputBorder.none,
-                    labelText: 'Gender',
+                    labelText: OnboardingStrings.gender,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                   ),
                   value: _genderController.text.isNotEmpty
                       ? _genderController.text
                       : null,
-                  items: ['Male', 'Female'].map((String gender) {
+                  items: [OnboardingStrings.male, OnboardingStrings.female]
+                      .map((String gender) {
                     return DropdownMenuItem<String>(
                       value: gender,
                       child: Text(gender,
@@ -237,16 +240,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: DropdownButtonFormField<String>(
                   decoration: InputDecoration(
                     border: InputBorder.none,
-                    labelText: 'Type of Clamp',
+                    labelText: OnboardingStrings.clampType,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                   ),
                   value: _typeOfClampController.text.isNotEmpty
                       ? _typeOfClampController.text
                       : null,
                   items: [
-                    'Hyperglycemic Clamp',
-                    'Euglycemic Clamp',
-                    'Hypoglycemic Clamp'
+                    OnboardingStrings.hyperglycemic,
+                    OnboardingStrings.euglycemic,
+                    OnboardingStrings.hypoglycemic
                   ].map((String clamp) {
                     return DropdownMenuItem<String>(
                       value: clamp,
@@ -285,7 +288,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     if (typeOfClamp.isNotEmpty) {
                       String gender = _genderController.text.isNotEmpty
                           ? _genderController.text
-                          : 'Not inserted';
+                          : OnboardingStrings.notInserted;
 
                       // Valida e converte l'età
                       int? age = validateAndParse(_ageController.text);
@@ -303,8 +306,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             _weightController.text.isNotEmpty ||
                             _heightController.text.isNotEmpty) {
                           Fluttertoast.showToast(
-                            msg:
-                                'Please enter valid numbers for Age, Weight, and Height',
+                            msg: OnboardingStrings.enterValidNumbers,
                             toastLength: Toast.LENGTH_SHORT,
                             gravity: ToastGravity.BOTTOM,
                             timeInSecForIosWeb: 1,
@@ -318,7 +320,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
                       String group = _groupController.text.isNotEmpty
                           ? _groupController.text
-                          : 'Not inserted';
+                          : OnboardingStrings.notInserted;
 
                       Navigator.push(
                         context,
@@ -336,7 +338,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       );
                     } else {
                       Fluttertoast.showToast(
-                        msg: 'Please select "Type of Clamp"',
+                        msg: OnboardingStrings.typeOfClampNotSelected,
                         toastLength: Toast.LENGTH_SHORT,
                         gravity: ToastGravity.BOTTOM,
                         timeInSecForIosWeb: 1,
@@ -348,7 +350,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     }
                   } else {
                     Fluttertoast.showToast(
-                      msg: 'Please fill in the "Patient ID" field',
+                      msg: OnboardingStrings.patientIDNotFilled,
                       toastLength: Toast.LENGTH_SHORT,
                       timeInSecForIosWeb: 1,
                       backgroundColor: GluclasAppThemeData.errorColor,
@@ -363,7 +365,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   width: screenWidth * 0.5,
                   padding: const EdgeInsets.symmetric(vertical: 16.0),
                   child: Text(
-                    'Confirm',
+                    OnboardingStrings.confirm,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: GluclasAppThemeData.textColor,

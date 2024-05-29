@@ -1,6 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:gluclas_app/widget/theme_data.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_data.dart';
 import 'package:gluclas_app/models/entities/experiment_info.dart';

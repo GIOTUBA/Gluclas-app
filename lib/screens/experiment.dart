@@ -10,6 +10,9 @@ import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_eu.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hyper.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hypo.dart';
 import 'package:gluclas_app/widget/confirmation_dialogs.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_eng.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_ita.dart';
+
 import 'package:provider/provider.dart';
 import 'package:timer_count_down/timer_controller.dart';
 import 'package:timer_count_down/timer_count_down.dart';
@@ -20,7 +23,7 @@ import 'package:gluclas_app/screens/home.dart';
 import 'package:gluclas_app/shared_preferences.dart';
 import 'package:gluclas_app/widget/PID.dart';
 import 'package:gluclas_app/widget/confirmation_dialogs.dart';
-import 'package:gluclas_app/widget/theme_data.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:lite_rolling_switch/lite_rolling_switch.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
@@ -161,7 +164,7 @@ class _Experiment extends State<Experiment> {
           actions: <Widget>[
             IconButton(
               icon: const Icon(Icons.backspace),
-              tooltip: 'back',
+              tooltip: ExperimentStrings.back,
               onPressed: () =>
                   dialogs.showConfirmationDialogBack(context), //MODIFICA QUA
             ),
@@ -193,10 +196,10 @@ class _Experiment extends State<Experiment> {
                 onSwipe: () {},
                 onTap: () {},
               ),
-              label: ('Suggestion'),
+              label: (ExperimentStrings.suggestion),
             ),
             BottomNavigationBarItem(
-              label: 'Add',
+              label: ExperimentStrings.add,
               icon: FloatingActionButton(
                 onPressed: () {
                   setState(() {
@@ -222,8 +225,10 @@ class _Experiment extends State<Experiment> {
                       ),
                     ),
                     itemBuilder: (BuildContext context) {
-                      return ['Add Measurement', 'Add Dose']
-                          .map((String choice) {
+                      return [
+                        ExperimentStrings.addMeasurement,
+                        ExperimentStrings.addInfusion
+                      ].map((String choice) {
                         return PopupMenuItem<String>(
                           value: choice,
                           child: Text(choice),
@@ -232,13 +237,13 @@ class _Experiment extends State<Experiment> {
                     },
                     onSelected: (String choice) {
                       // Azioni da eseguire quando un elemento viene selezionato
-                      if (choice == 'Add Measurement') {
+                      if (choice == ExperimentStrings.addMeasurement) {
                         //se c'è già un measurement associato a quel tempo
                         //(prenod measurement da provider)
 
                         showMeasurementDialog(context);
                         _measurementDialogClosedManually = false;
-                      } else if (choice == 'Add Dose') {
+                      } else if (choice == ExperimentStrings.addInfusion) {
                         // Aggiungi la logica per "Add Dose"
                         if (!doseInserted && measurementInserted) {
                           //se non ho ancora inserito dose e ho già inserito measure
@@ -247,7 +252,7 @@ class _Experiment extends State<Experiment> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: const Text(
-                                'Error: Dose already inser ted or Measurement missing.',
+                                ExperimentStrings.infusionAlreadyInserted,
                                 style: TextStyle(fontWeight: FontWeight.bold),
                               ),
                               duration: const Duration(seconds: 5),
@@ -300,7 +305,7 @@ class _Experiment extends State<Experiment> {
                           Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text('New measurement in ',
+                                Text(ExperimentStrings.newMeasurementIn,
                                     style: TextStyle(
                                         fontSize:
                                             GluclasAppThemeData.smallFontSize)),
@@ -524,19 +529,21 @@ class _Experiment extends State<Experiment> {
 
                           String typeOfClamp = data!.typeofclamp;
 
-                          if (typeOfClamp == 'Hyperglycemic Clamp') {
+                          if (typeOfClamp == ExperimentStrings.hyperglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
                               child: BgChartHyper(dataPoints: dataPoints),
                             );
-                          } else if (typeOfClamp == 'Euglycemic Clamp') {
+                          } else if (typeOfClamp ==
+                              ExperimentStrings.euglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
                               child: BgChartEu(dataPoints: dataPoints),
                             );
-                          } else if (typeOfClamp == 'Hypoglycemic Clamp') {
+                          } else if (typeOfClamp ==
+                              ExperimentStrings.hypoglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
@@ -562,7 +569,7 @@ class _Experiment extends State<Experiment> {
 
                           String typeOfClamp = data!.typeofclamp;
 
-                          if (typeOfClamp == 'Hyperglycemic Clamp') {
+                          if (typeOfClamp == ExperimentStrings.hyperglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
@@ -570,7 +577,8 @@ class _Experiment extends State<Experiment> {
                                   dataPointsActual: dataPointsActual,
                                   dataPointsSuggested: dataPointsSuggested),
                             );
-                          } else if (typeOfClamp == 'Euglycemic Clamp') {
+                          } else if (typeOfClamp ==
+                              ExperimentStrings.euglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
@@ -578,7 +586,8 @@ class _Experiment extends State<Experiment> {
                                   dataPointsActual: dataPoints,
                                   dataPointsSuggested: dataPointsSuggested),
                             );
-                          } else if (typeOfClamp == 'Hypoglycemic Clamp') {
+                          } else if (typeOfClamp ==
+                              ExperimentStrings.hypoglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
@@ -648,7 +657,7 @@ class _Experiment extends State<Experiment> {
                                             MainAxisAlignment.spaceEvenly,
                                         children: [
                                           Text(
-                                            "Last BG measurement (mg/dl) :",
+                                            ExperimentStrings.lastBG,
                                             style: TextStyle(
                                                 fontSize: GluclasAppThemeData
                                                     .smallerFontSize),
@@ -662,7 +671,7 @@ class _Experiment extends State<Experiment> {
                                             ),
                                           ),
                                           Text(
-                                            "At:",
+                                            ExperimentStrings.at,
                                             style: TextStyle(
                                                 fontSize: GluclasAppThemeData
                                                     .smallerFontSize),
@@ -694,7 +703,7 @@ class _Experiment extends State<Experiment> {
                                         children: [
                                           Text(
                                             doseAlreadyInserted
-                                                ? "Last IV glucose infusion (g/min) : "
+                                                ? ExperimentStrings.lastGIR
                                                 : '',
                                             style: TextStyle(
                                                 fontSize: GluclasAppThemeData
@@ -706,7 +715,7 @@ class _Experiment extends State<Experiment> {
                                                 ? (selectedIsSuggested
                                                     ? LastSuggestedDosedb_string
                                                     : LastManualDosedb_string)
-                                                : 'No glucose infusion recorded ',
+                                                : ExperimentStrings.noGIR,
                                             style: TextStyle(
                                               fontWeight: FontWeight.bold,
                                               fontSize: GluclasAppThemeData
@@ -715,7 +724,9 @@ class _Experiment extends State<Experiment> {
                                             ),
                                           ),
                                           Text(
-                                            doseAlreadyInserted ? "At:" : '',
+                                            doseAlreadyInserted
+                                                ? ExperimentStrings.at
+                                                : '',
                                             style: TextStyle(
                                                 fontSize: GluclasAppThemeData
                                                     .smallerFontSize),
@@ -756,7 +767,7 @@ class _Experiment extends State<Experiment> {
                                                   MainAxisAlignment.spaceEvenly,
                                               children: [
                                                 Text(
-                                                  "No BG measurement found   ",
+                                                  ExperimentStrings.noBG,
                                                   style: TextStyle(
                                                       fontSize:
                                                           GluclasAppThemeData
@@ -777,7 +788,7 @@ class _Experiment extends State<Experiment> {
                                               MainAxisAlignment.spaceEvenly,
                                           children: [
                                             Text(
-                                              "No glucose infusion recorded ",
+                                              ExperimentStrings.noGIR,
                                               style: TextStyle(
                                                   fontSize: GluclasAppThemeData
                                                       .smallerFontSize),
@@ -816,37 +827,42 @@ class _Experiment extends State<Experiment> {
                         return Column(
                           children: [
                             ListTile(
-                              title: Text('Experiment $idExp'),
+                              title: Text(
+                                  ExperimentStrings.experimentNumberWithID(
+                                      idExp)),
                             ),
                             const SizedBox(height: 10),
                             ListTile(
-                              title: const Text('Patient ID'),
+                              title: const Text(ExperimentStrings.patientID),
                               subtitle: Text(pzId),
                             ),
                             ListTile(
-                              title: const Text('Patient Group'),
+                              title: const Text(ExperimentStrings.patientGroup),
                               subtitle: Text(pzgroup),
                             ),
                             ListTile(
-                              title: const Text('Gender'),
+                              title: const Text(ExperimentStrings.gender),
                               subtitle: Text(pzgender),
                             ),
                             ListTile(
-                              title: const Text('Age'),
-                              subtitle: Text(
-                                  pzage == 0 ? 'Not inserted' : '$pzage Years'),
+                              title: const Text(ExperimentStrings.age),
+                              subtitle: Text(pzage == 0
+                                  ? ExperimentStrings.notInserted
+                                  : ExperimentStrings.pzAgewithAge(pzage)),
                             ),
                             ListTile(
-                              title: const Text('Height'),
+                              title: const Text(ExperimentStrings.height),
                               subtitle: Text(pzheight == 0
-                                  ? 'Not inserted'
-                                  : '$pzheight cm'),
+                                  ? ExperimentStrings.notInserted
+                                  : ExperimentStrings.pzHeightwithHeight(
+                                      pzheight)),
                             ),
                             ListTile(
-                              title: const Text('Weight'),
+                              title: const Text(ExperimentStrings.weight),
                               subtitle: Text(pzweight == 0
-                                  ? 'Not inserted'
-                                  : '$pzweight Kg'),
+                                  ? ExperimentStrings.notInserted
+                                  : ExperimentStrings.pzWeightwithWeight(
+                                      pzweight)),
                             ),
                           ],
                         );
@@ -882,7 +898,7 @@ class _Experiment extends State<Experiment> {
             title: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Insert a new measurement',
+                Text(ExperimentStrings.insertNewBG,
                     style: TextStyle(
                         fontSize: GluclasAppThemeData.smallFontSize + 2)),
                 InkWell(
@@ -905,7 +921,7 @@ class _Experiment extends State<Experiment> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Insert BG value (mg/dl)'),
+                          const Text(ExperimentStrings.insertBGValue),
                           TextField(
                             controller: inrController,
                             onChanged: (value) {
@@ -922,7 +938,7 @@ class _Experiment extends State<Experiment> {
                             },
                             decoration: InputDecoration(
                               errorText: measurement.isEmpty
-                                  ? 'Insert a value!'
+                                  ? ExperimentStrings.insertValue
                                   : null,
                               errorStyle: TextStyle(
                                   color: GluclasAppThemeData
@@ -946,7 +962,7 @@ class _Experiment extends State<Experiment> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Insert time'),
+                          const Text(ExperimentStrings.insertTime),
                           TextField(
                             controller: timeController,
                             decoration: const InputDecoration(
@@ -998,7 +1014,8 @@ class _Experiment extends State<Experiment> {
                                 //Consumer<appProvider>(builder: (context, provider, child) {
 
                                 return FloatingActionButton(
-                                    child: const Text('Confirm'),
+                                    child:
+                                        const Text(ExperimentStrings.confirm),
                                     onPressed: () async {
                                       //prendi last idData associato a quel EXP e poi incrementa QUAQUA
 
@@ -1009,8 +1026,7 @@ class _Experiment extends State<Experiment> {
                                         if (parsedValue < 20 ||
                                             parsedValue > 400) {
                                           Fluttertoast.showToast(
-                                            msg:
-                                                'The glucose value is out of the safe range, check the inserted value',
+                                            msg: ExperimentStrings.outOfRange,
                                             toastLength: Toast.LENGTH_SHORT,
                                             gravity: ToastGravity.BOTTOM,
                                             timeInSecForIosWeb: 1,
@@ -1115,7 +1131,7 @@ class _Experiment extends State<Experiment> {
                                           } else {
                                             Fluttertoast.showToast(
                                               msg:
-                                                  'Blood glucose measurement already inserted in the last 5 minutes, wait for the timer to expire',
+                                                  ExperimentStrings.fiveMinutes,
                                               toastLength: Toast.LENGTH_SHORT,
                                               gravity: ToastGravity.BOTTOM,
                                               timeInSecForIosWeb: 2,
@@ -1131,8 +1147,8 @@ class _Experiment extends State<Experiment> {
                                         }
                                       } else {
                                         Fluttertoast.showToast(
-                                          msg:
-                                              'Insert a value for the blood glucose measurement',
+                                          msg: ExperimentStrings
+                                              .insertValueforBG,
                                           toastLength: Toast.LENGTH_SHORT,
                                           gravity: ToastGravity.BOTTOM,
                                           timeInSecForIosWeb: 1,
@@ -1151,7 +1167,8 @@ class _Experiment extends State<Experiment> {
                                     //Consumer<appProvider>(builder: (context, provider, child) {
 
                                     FloatingActionButton(
-                                        child: const Text('Confirm'),
+                                        child: const Text(
+                                            ExperimentStrings.confirm),
                                         onPressed: () async {
                                           //prendi last idData associato a quel EXP e poi incrementa QUAQUA
                                           double? parsedValue =
@@ -1161,8 +1178,8 @@ class _Experiment extends State<Experiment> {
                                             if (parsedValue < 20 ||
                                                 parsedValue > 400) {
                                               Fluttertoast.showToast(
-                                                msg:
-                                                    'The glucose value is out of the safe range, check the inserted value',
+                                                msg: ExperimentStrings
+                                                    .outOfRange,
                                                 toastLength: Toast.LENGTH_SHORT,
                                                 gravity: ToastGravity.BOTTOM,
                                                 timeInSecForIosWeb: 1,
@@ -1211,13 +1228,6 @@ class _Experiment extends State<Experiment> {
                                                   await dbr
                                                       .findMeasurementByTic(
                                                           idexp, ticGlobal);
-
-                                              // _controller.start();
-
-                                              print(
-                                                  'IDEXP $idexp IDDATO $_idData');
-                                              print(
-                                                  'tic global prima volta $ticGlobal');
 
                                               double measurements =
                                                   double.parse(measurement);
@@ -1285,7 +1295,8 @@ class _Experiment extends State<Experiment> {
                                                     .showSnackBar(
                                                   SnackBar(
                                                     content: const Text(
-                                                      'Error: Measurement already inserted for this Ts.',
+                                                      ExperimentStrings
+                                                          .fiveMinutes,
                                                       style: TextStyle(
                                                           fontWeight:
                                                               FontWeight.bold),
@@ -1301,8 +1312,8 @@ class _Experiment extends State<Experiment> {
                                             }
                                           } else {
                                             Fluttertoast.showToast(
-                                              msg:
-                                                  'Insert a value for the blood glucose measurement',
+                                              msg: ExperimentStrings
+                                                  .insertValueforBG,
                                               toastLength: Toast.LENGTH_SHORT,
                                               gravity: ToastGravity.BOTTOM,
                                               timeInSecForIosWeb: 1,
@@ -1404,7 +1415,7 @@ class _Experiment extends State<Experiment> {
           title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Insert glucose infusion',
+              Text(ExperimentStrings.insertNewGIR,
                   style:
                       TextStyle(fontSize: GluclasAppThemeData.mediumFontSize)),
               InkWell(
@@ -1427,10 +1438,10 @@ class _Experiment extends State<Experiment> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Suggested Intravenous',
+                                ExperimentStrings.suggestedGIR,
                               ),
                               Text(
-                                'Glucose infusion: ',
+                                ExperimentStrings.glucoseInfusion,
                               ),
                             ]),
                         const SizedBox(width: 15),
@@ -1444,14 +1455,14 @@ class _Experiment extends State<Experiment> {
                         ),
                       ],
                     )
-                  : const Text('Suggestion OFF'),
+                  : const Text(ExperimentStrings.suggestionOFF),
               const SizedBox(height: 10),
               Row(
                 children: [
                   const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Administered infusion (g)'),
+                      Text(ExperimentStrings.administredGIR),
                     ],
                   ),
                   const SizedBox(width: 10),
@@ -1472,7 +1483,7 @@ class _Experiment extends State<Experiment> {
                   const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Insert time:'),
+                      Text(ExperimentStrings.insertTime),
                     ],
                   ),
                   const SizedBox(width: 10),
@@ -1492,7 +1503,7 @@ class _Experiment extends State<Experiment> {
                   Expanded(
                     child: Text(
                       suggestionON
-                          ? 'If you confirm without specifying an alternative dose, the effective dose will be the one suggested.'
+                          ? ExperimentStrings.confirmWithoutSpecifying
                           : '',
                       style: TextStyle(
                         color: GluclasAppThemeData.lineColor,
@@ -1630,7 +1641,7 @@ class _Experiment extends State<Experiment> {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: const Text(
-                                          'Error: INSERT A VALID DOSE',
+                                          ExperimentStrings.insertValidGIR,
                                           style: TextStyle(
                                               fontWeight: FontWeight.bold),
                                         ),
@@ -1651,7 +1662,7 @@ class _Experiment extends State<Experiment> {
                                     _doseDialogClosedManually = false;
                                   }
                                 },
-                                child: const Text('Confirm'),
+                                child: const Text(ExperimentStrings.confirm),
                               );
                             } else {
                               return const CircularProgressIndicator();

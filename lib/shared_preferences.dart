@@ -147,4 +147,13 @@ class Preferences {
     bool suggestionOn = _pref.getBool('suggestionON') ?? false;
     return suggestionOn;
   }
+
+  void setLanguageCode(String languageCode) {
+    _pref.setString('language_code', languageCode);
+  }
+
+  String getLanguageCode() {
+    String languageCode = _pref.getString('language_code') ?? '';
+    return languageCode;
+  }
 }

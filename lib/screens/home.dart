@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/onboarding.dart';
-// import 'package:provider/provider.dart';
-// import 'package:gluclas_app/appProvider.dart';
-// import 'package:gluclas_app/models/repository/databaseRepository.dart';
 import 'package:gluclas_app/screens/experiment.dart';
 import 'package:gluclas_app/screens/experiment_stopped.dart';
 import 'package:gluclas_app/shared_preferences.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_eng.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_ita.dart';
 import 'package:provider/provider.dart';
-import 'package:gluclas_app/widget/theme_data.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -24,10 +24,16 @@ class _HomePageState extends State<HomePage> {
   List<int> stoppedExperimentIDs =
       []; // Nuovo stato per gli esperimenti stoppati
 
+  // Variabile per selezionare la lingua
+
   @override
   Widget build(BuildContext context) {
+    // Seleziona la lingua in base alla variabile isItalian
+
     return Scaffold(
-      appBar: AppBar(backgroundColor: GluclasAppThemeData.primaryColor),
+      appBar: AppBar(
+        backgroundColor: GluclasAppThemeData.primaryColor,
+      ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.start,
@@ -37,9 +43,8 @@ class _HomePageState extends State<HomePage> {
               child: Container(
                 margin: const EdgeInsets.only(
                     top: 20, bottom: 10), // Aggiunto margine superiore
-                // Spazio tra i widget
                 child: Text(
-                  'Welcome to Gluclas 2.0',
+                  HomeStrings.welcome,
                   style: TextStyle(
                     fontSize: GluclasAppThemeData.biggestFontSize -
                         2, // Font più grande
@@ -49,32 +54,22 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-            // RIGA CONFERMA
-
             Expanded(
               flex: 1,
               child: Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: Center(
                   child: Text(
-                    'The app that helps monitor BG levels in glucose clamps. Click down below to get started',
+                    HomeStrings.appDescription,
                     style: TextStyle(
                       fontSize: GluclasAppThemeData.mediumFontSize,
                       color: GluclasAppThemeData.textColor,
-                      // Allinea il testo al centro
                     ),
                     textAlign: TextAlign.center,
                   ),
                 ),
               ),
             ),
-
-            // SizedBox(height: 5),
-
-            /* Divider(
-              color: Colors.transparent,
-              height: 20,
-            ),*/
             Expanded(
                 flex: 4,
                 child: Column(
@@ -85,8 +80,6 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         ElevatedButton(
                           onPressed: () async {
-                            //ID EXPERIMENT
-
                             Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -94,29 +87,23 @@ class _HomePageState extends State<HomePage> {
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: GluclasAppThemeData
-                                .tertiaryColor, // Colore del pulsante
+                            backgroundColor: GluclasAppThemeData.tertiaryColor,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 20, vertical: 15),
                             side: BorderSide(
                                 color: GluclasAppThemeData.secondaryColor,
                                 width: 4),
-                            // Aggiungi altri stili desiderati
                           ),
                           child: Row(
                             children: [
                               Icon(Icons.add_circle_outline,
                                   color: GluclasAppThemeData.secondaryColor,
                                   size: 30),
-                              const // Sostituisci con l'icona desiderata
-                              SizedBox(
-                                  width:
-                                      10), // Aggiungi spazio tra l'icona e il testo
+                              SizedBox(width: 10),
                               Text(
-                                ' Create new experiment',
+                                HomeStrings.createNewExperiment,
                                 style: TextStyle(
-                                  color: GluclasAppThemeData
-                                      .textColor, // Imposta il colore del testo su nero
+                                  color: GluclasAppThemeData.textColor,
                                   fontSize: GluclasAppThemeData.smallFontSize,
                                 ),
                               ),
@@ -157,14 +144,8 @@ class _HomePageState extends State<HomePage> {
                                               );
                                             }).toList();
                                           },
-                                          // icon: Icon(Icons.more_vert),
                                           offset: const Offset(0, 10),
                                           onSelected: (String choice) {
-                                            // Provider.of<appProvider>(context,
-                                            //         listen: false)
-                                            //     .returnSelectedID(
-                                            //         int.parse(choice));
-
                                             var prefs =
                                                 Provider.of<Preferences>(
                                                     context,
@@ -181,19 +162,15 @@ class _HomePageState extends State<HomePage> {
                                           },
                                           child: Row(
                                             children: [
-                                              Icon(
-                                                Icons.refresh_outlined,
-                                                color: GluclasAppThemeData
-                                                    .secondaryColor,
-                                              ), // Sostituisci con l'icona desiderata
-                                              const SizedBox(
-                                                  width:
-                                                      10), // Aggiungi spazio tra l'icona e il testo
+                                              Icon(Icons.refresh_outlined,
+                                                  color: GluclasAppThemeData
+                                                      .secondaryColor),
+                                              SizedBox(width: 10),
                                               Text(
-                                                ' Ongoing experiment ',
+                                                HomeStrings.ongoingExperiment,
                                                 style: TextStyle(
                                                   color: GluclasAppThemeData
-                                                      .textColor, // Imposta il colore del testo su nero
+                                                      .textColor,
                                                   fontSize: GluclasAppThemeData
                                                       .smallFontSize,
                                                 ),
@@ -213,10 +190,6 @@ class _HomePageState extends State<HomePage> {
                             });
                       })
                     ]),
-                    /*Divider(
-                      color: Colors.transparent,
-                      height: 20,
-                    ),*/
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -241,7 +214,6 @@ class _HomePageState extends State<HomePage> {
                                       ),
                                       child: InkWell(
                                         onTap: () async {
-                                          // Logica quando il contenitore viene toccato
                                           Navigator.push(
                                             context,
                                             MaterialPageRoute(
@@ -263,18 +235,12 @@ class _HomePageState extends State<HomePage> {
                                               }).toList();
                                             },
                                             onSelected: (String choice) {
-                                              // Provider.of<appProvider>(context,
-                                              //         listen: false)
-                                              //     .returnSelectedID(
-                                              //         int.parse(choice));
-
                                               var prefs =
                                                   Provider.of<Preferences>(
                                                       context,
                                                       listen: false);
                                               prefs.saveIdExperiment(
                                                   int.parse(choice));
-
                                               Navigator.push(
                                                 context,
                                                 MaterialPageRoute(
@@ -286,15 +252,13 @@ class _HomePageState extends State<HomePage> {
                                               children: [
                                                 Icon(Icons.stop_circle_outlined,
                                                     color: GluclasAppThemeData
-                                                        .fourthColor), // Sostituisci con l'icona desiderata
-                                                const SizedBox(
-                                                    width:
-                                                        10), // Aggiungi spazio tra l'icona e il testo
+                                                        .fourthColor),
+                                                SizedBox(width: 10),
                                                 Text(
-                                                  ' Stopped experiment ',
+                                                  HomeStrings.stoppedExperiment,
                                                   style: TextStyle(
                                                     color: GluclasAppThemeData
-                                                        .textColor, // Imposta il colore del testo su nero
+                                                        .textColor,
                                                     fontSize:
                                                         GluclasAppThemeData
                                                             .smallFontSize,
@@ -318,10 +282,6 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ],
                     ),
-                    /* Divider(
-                      color: Colors.transparent,
-                      height: 20,
-                    ),*/
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -348,108 +308,113 @@ class _HomePageState extends State<HomePage> {
                                       child: InkWell(
                                         onTap: () async {},
                                         child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 13, vertical: 15),
-                                            child: PopupMenuButton<String>(
-                                              itemBuilder:
-                                                  (BuildContext context) {
-                                                return stoppedExperimentIDs
-                                                    .map((int id) {
-                                                  return PopupMenuItem<String>(
-                                                    value: id.toString(),
-                                                    child: Text('Exp $id'),
-                                                  );
-                                                }).toList();
-                                              },
-                                              onSelected:
-                                                  (String choice) async {
-                                                int experimentID =
-                                                    int.parse(choice);
-
-                                                // Mostra una finestra di dialogo di conferma
-                                                bool confirmDelete =
-                                                    await showDialog(
-                                                  context: context,
-                                                  builder:
-                                                      (BuildContext context) {
-                                                    return AlertDialog(
-                                                      title: const Text(
-                                                          'Confirm deletion'),
-                                                      content: Text(
-                                                          'Are you sure you want to delete Experiment $experimentID?'),
-                                                      actions: [
-                                                        TextButton(
-                                                          onPressed: () {
-                                                            Navigator.of(
-                                                                    context)
-                                                                .pop(false);
-                                                          },
-                                                          child: const Text(
-                                                              'Cancel'),
-                                                        ),
-                                                        TextButton(
-                                                          onPressed: () {
-                                                            Navigator.of(
-                                                                    context)
-                                                                .pop(true);
-                                                          },
-                                                          child: const Text(
-                                                              'Confirm'),
-                                                        ),
-                                                      ],
-                                                    );
-                                                  },
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 13, vertical: 15),
+                                          child: PopupMenuButton<String>(
+                                            itemBuilder:
+                                                (BuildContext context) {
+                                              return stoppedExperimentIDs
+                                                  .map((int id) {
+                                                return PopupMenuItem<String>(
+                                                  value: id.toString(),
+                                                  child: Text('Exp $id'),
                                                 );
+                                              }).toList();
+                                            },
+                                            onSelected: (String choice) async {
+                                              int experimentID =
+                                                  int.parse(choice);
 
-                                                if (confirmDelete == true) {
-                                                  // Se l'utente ha confermato, elimina l'esperimento
-                                                  await Provider.of<
-                                                      DatabaseRepository>(
-                                                    context,
-                                                    listen: false,
-                                                  ).deleteStoppedExperiment(
-                                                      experimentID);
-
-                                                  setState(() {
-                                                    stoppedExperimentIDs
-                                                        .remove(experimentID);
-                                                  });
-
-                                                  ScaffoldMessenger.of(context)
-                                                      .showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Esperiment $experimentID has been deleted',
+                                              // Mostra una finestra di dialogo di conferma
+                                              bool confirmDelete =
+                                                  await showDialog(
+                                                context: context,
+                                                builder:
+                                                    (BuildContext context) {
+                                                  return AlertDialog(
+                                                    title: const Text(
+                                                        HomeStrings
+                                                            .confirmDeletion),
+                                                    content: Text(HomeStrings
+                                                        .confirmDeletionMessageWithID(
+                                                            experimentID)),
+                                                    actions: [
+                                                      TextButton(
+                                                        onPressed: () {
+                                                          Navigator.of(context)
+                                                              .pop(false);
+                                                        },
+                                                        child: const Text(
+                                                            HomeStrings.cancel),
                                                       ),
-                                                    ),
+                                                      TextButton(
+                                                        onPressed: () {
+                                                          Navigator.of(context)
+                                                              .pop(true);
+                                                        },
+                                                        child: const Text(
+                                                            HomeStrings
+                                                                .confirm),
+                                                      ),
+                                                    ],
                                                   );
-                                                }
-                                              },
-                                              child: Row(
-                                                children: [
-                                                  Icon(
-                                                      Icons
-                                                          .delete_forever_outlined,
-                                                      color: GluclasAppThemeData
-                                                          .fourthColor), // Sostituisci con l'icona desiderata
-                                                  SizedBox(
-                                                      width:
-                                                          10), // Aggiungi spazio tra l'icona e il testo
-                                                  Text(
-                                                    ' Delete Stopped experiment ',
-                                                    style: TextStyle(
-                                                      color: GluclasAppThemeData
-                                                          .textColor, // Imposta il colore del testo su nero
-                                                      fontSize:
-                                                          GluclasAppThemeData
-                                                              .smallFontSize,
-                                                    ),
+                                                },
+                                              );
+
+                                              if (confirmDelete == true) {
+                                                // Se l'utente ha confermato, elimina l'esperimento
+                                                await Provider.of<
+                                                            DatabaseRepository>(
+                                                        context,
+                                                        listen: false)
+                                                    .deleteStoppedExperiment(
+                                                        experimentID);
+
+                                                setState(() {
+                                                  stoppedExperimentIDs
+                                                      .remove(experimentID);
+                                                });
+
+                                                Fluttertoast.showToast(
+                                                  msg: HomeStrings
+                                                      .experimentDeleted(
+                                                          experimentID),
+                                                  toastLength:
+                                                      Toast.LENGTH_SHORT,
+                                                  timeInSecForIosWeb: 1,
+                                                  backgroundColor:
+                                                      GluclasAppThemeData
+                                                          .errorColor,
+                                                  textColor: GluclasAppThemeData
+                                                      .tertiaryColor,
+                                                  fontSize: GluclasAppThemeData
+                                                      .smallFontSize,
+                                                );
+                                              }
+                                            },
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                    Icons
+                                                        .delete_forever_outlined,
+                                                    color: GluclasAppThemeData
+                                                        .fourthColor),
+                                                SizedBox(width: 10),
+                                                Text(
+                                                  HomeStrings
+                                                      .deleteStoppedExperiment,
+                                                  style: TextStyle(
+                                                    color: GluclasAppThemeData
+                                                        .textColor,
+                                                    fontSize:
+                                                        GluclasAppThemeData
+                                                            .smallFontSize,
                                                   ),
-                                                ],
-                                              ),
-                                            )
-                                            // Mostra un widget vuoto se non ci sono esperimenti stoppati
+                                                ),
+                                              ],
                                             ),
+                                          ),
+                                        ),
                                       ),
                                     );
                                   } else {
@@ -465,7 +430,7 @@ class _HomePageState extends State<HomePage> {
                       ],
                     ),
                   ],
-                ))
+                )),
           ],
         ),
       ),

@@ -15,7 +15,7 @@ import 'package:gluclas_app/models/entities/entities.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/home.dart';
 import 'package:gluclas_app/shared_preferences.dart';
-import 'package:gluclas_app/widget/theme_data.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
 class ExperimentStopped extends StatefulWidget {
   const ExperimentStopped({super.key});

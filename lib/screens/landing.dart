@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:gluclas_app/widget/theme_data.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_eng.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_info.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
@@ -43,7 +44,7 @@ class LandingPage extends StatelessWidget {
                   children: [
                     Center(
                       child: Text(
-                        'When you are ready, please press the button to start a new experiment',
+                        LandingStrings.whenReady,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             fontSize: GluclasAppThemeData.bigFontSize),
@@ -96,7 +97,7 @@ class LandingPage extends StatelessWidget {
                   children: [
                     Center(
                       child: Text(
-                        'When you are ready, please press the button to start a new experiment',
+                        LandingStrings.whenReady,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             fontSize: GluclasAppThemeData.bigFontSize),

@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/home.dart';
 import 'package:gluclas_app/shared_preferences.dart';
-import 'package:gluclas_app/widget/theme_data.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_eng.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_ita.dart';
+
+import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:provider/provider.dart';
 import 'package:timer_count_down/timer_controller.dart';
 
@@ -30,11 +33,11 @@ class ConfirmationDialogs {
         var prefs = Provider.of<Preferences>(context, listen: false);
         return AlertDialog(
           title: const Text(
-            'Back to Home',
+            ConfirmationDialogsStrings.backToHome,
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           content: Text(
-            'Are you sure you want to go back to home?',
+            ConfirmationDialogsStrings.sureBack,
             style: TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
           ),
           actionsPadding:
@@ -47,7 +50,7 @@ class ConfirmationDialogs {
                 textStyle:
                     TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
               ),
-              child: const Text('Cancel'),
+              child: const Text(ConfirmationDialogsStrings.cancel),
               onPressed: () {
                 Navigator.of(context).pop(); // Chiudi il dialogo
               },
@@ -59,7 +62,7 @@ class ConfirmationDialogs {
                 textStyle:
                     TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
               ),
-              child: const Text('Yes'),
+              child: const Text(ConfirmationDialogsStrings.yes),
               onPressed: () {
                 prefs.saveIsExperiment(false);
                 (controller ?? _controller).pause();
@@ -90,11 +93,11 @@ class ConfirmationDialogs {
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text(
-            'Stop Experiment',
+            ConfirmationDialogsStrings.stopExperiment,
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           content: Text(
-            'Are you sure you want to stop the experiment? If you confirm you will not be able to add new measurements or infusions.',
+            ConfirmationDialogsStrings.sureStop,
             style: TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
           ),
           actionsPadding:
@@ -107,7 +110,7 @@ class ConfirmationDialogs {
                 textStyle:
                     TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
               ),
-              child: const Text('Cancel'),
+              child: const Text(ConfirmationDialogsStrings.cancel),
               onPressed: () {
                 Navigator.of(context).pop(); // Chiudi il dialogo
               },
@@ -119,7 +122,7 @@ class ConfirmationDialogs {
                 textStyle:
                     TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
               ),
-              child: const Text('Yes'),
+              child: const Text(ConfirmationDialogsStrings.yes),
               onPressed: () async {
                 // Chiama la funzione stopExperiment del repository
                 await repository.stopExperiment(experimentId);
@@ -152,20 +155,20 @@ class ConfirmationDialogs {
       builder: (BuildContext context) {
         var prefs = Provider.of<Preferences>(context, listen: false);
         return AlertDialog(
-          title: const Text('Confirm'),
+          title: const Text(ConfirmationDialogsStrings.backToHome),
           content: Text(
-            'Are you sure you want to go back to home?',
+            ConfirmationDialogsStrings.sureBack,
             style: TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
           ),
           actions: <Widget>[
             ElevatedButton(
-              child: const Text('Cancel'),
+              child: const Text(ConfirmationDialogsStrings.cancel),
               onPressed: () {
                 Navigator.of(context).pop(); // Chiudi il dialogo
               },
             ),
             ElevatedButton(
-              child: const Text('Yes'),
+              child: const Text(ConfirmationDialogsStrings.yes),
               onPressed: () {
                 prefs.saveIsExperiment(false);
                 prefs.setSuggestionOn(false);

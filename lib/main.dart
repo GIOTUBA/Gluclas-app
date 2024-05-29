@@ -3,9 +3,10 @@ import 'package:gluclas_app/models/database.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/experiment.dart';
 import 'package:gluclas_app/screens/home.dart';
+import 'package:gluclas_app/screens/intro.dart';
 import 'package:gluclas_app/shared_preferences.dart';
 import 'package:provider/provider.dart';
-import 'package:gluclas_app/widget/theme_data.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -39,7 +40,10 @@ class GluclasApp extends StatelessWidget {
   Widget build(BuildContext context) {
     var prefs = Provider.of<Preferences>(context, listen: false);
     bool thereIsExperiment = prefs.getIsExperiment();
-    Widget initialRoute = thereIsExperiment ? Experiment() : HomePage();
+    String languageCode = prefs.getLanguageCode();
+    // Widget initialRoute = thereIsExperiment ? Experiment() : HomePage();
+    Widget initialRoute =
+        languageCode == '' ? LanguageSelectionPage() : HomePage();
 
     return MaterialApp(
       title: 'Flutter Demo',

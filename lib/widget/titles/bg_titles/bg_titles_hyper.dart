@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:gluclas_app/widget/theme_data.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_eng.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
 class BgTitlesHyper {
   static getTitleData() => FlTitlesData(
@@ -45,7 +46,7 @@ class BgTitlesHyper {
           axisNameWidget: Padding(
             padding: EdgeInsets.only(
                 left: 35, top: 1), // Modifica la distanza verticale qui
-            child: Text('Blood Glucose [mg/dL]',
+            child: Text(ChartsTitlesStrings.BG,
                 style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: GluclasAppThemeData.smallerFontSize,
@@ -71,7 +72,7 @@ class BgTitlesHyper {
               //  return Container(); // Se non è un valore da visualizzare, restituisci un contenitore vuoto
               //  },
               ),
-          axisNameWidget: Text('Time [minutes]',
+          axisNameWidget: Text(ChartsTitlesStrings.time,
               style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: GluclasAppThemeData.smallerFontSize,
