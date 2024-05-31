@@ -148,12 +148,19 @@ class Preferences {
     return suggestionOn;
   }
 
-  void setLanguageCode(String languageCode) {
-    _pref.setString('language_code', languageCode);
+  bool getIsLanguageSelected() {
+    return _pref.getBool('IsLanguageSelected') ?? false;
+  }
+
+  void setIsLanguageSelected(bool value) {
+    _pref.setBool('IsLanguageSelected', value);
   }
 
   String getLanguageCode() {
-    String languageCode = _pref.getString('language_code') ?? '';
-    return languageCode;
+    return _pref.getString('LanguageCode') ?? 'en';
+  }
+
+  void setLanguageCode(String languageCode) {
+    _pref.setString('LanguageCode', languageCode);
   }
 }

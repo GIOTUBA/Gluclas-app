@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
+import 'package:gluclas_app/screens/intro.dart';
 import 'package:gluclas_app/screens/onboarding.dart';
 import 'package:gluclas_app/screens/experiment.dart';
 import 'package:gluclas_app/screens/experiment_stopped.dart';
 import 'package:gluclas_app/shared_preferences.dart';
-import 'package:gluclas_app/widget/theme_data_and_strings/strings_eng.dart';
-import 'package:gluclas_app/widget/theme_data_and_strings/strings_ita.dart';
+import 'package:gluclas_app/widget/confirmation_dialogs.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
@@ -29,10 +33,27 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     // Seleziona la lingua in base alla variabile isItalian
+    final languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
+    final isEnglish = languageProvider.currentLanguage == 'en';
+    final isItalian = languageProvider.currentLanguage == 'it';
+    final isGerman = languageProvider.currentLanguage == 'de';
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: GluclasAppThemeData.primaryColor,
+        actions: <Widget>[
+          IconButton(
+              icon: const Icon(Icons.backspace),
+              onPressed: () {
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  LanguageSelectionPage.routename,
+                  (route) =>
+                      false, // Rimuovi tutte le route precedenti dallo stack
+                );
+              }),
+        ],
       ),
       body: Center(
         child: Column(
@@ -44,10 +65,14 @@ class _HomePageState extends State<HomePage> {
                 margin: const EdgeInsets.only(
                     top: 20, bottom: 10), // Aggiunto margine superiore
                 child: Text(
-                  HomeStrings.welcome,
+                  isEnglish
+                      ? HomeStringsEn.welcome
+                      : isItalian
+                          ? HomeStringsIt.welcome
+                          : HomeStringsDe.welcome,
                   style: TextStyle(
                     fontSize: GluclasAppThemeData.biggestFontSize -
-                        2, // Font più grande
+                        3, // Font più grande
                     fontWeight: FontWeight.bold,
                     color: GluclasAppThemeData.textColor,
                   ),
@@ -60,7 +85,11 @@ class _HomePageState extends State<HomePage> {
                 margin: const EdgeInsets.only(bottom: 10),
                 child: Center(
                   child: Text(
-                    HomeStrings.appDescription,
+                    isEnglish
+                        ? HomeStringsEn.appDescription
+                        : isItalian
+                            ? HomeStringsIt.appDescription
+                            : HomeStringsDe.appDescription,
                     style: TextStyle(
                       fontSize: GluclasAppThemeData.mediumFontSize,
                       color: GluclasAppThemeData.textColor,
@@ -101,7 +130,11 @@ class _HomePageState extends State<HomePage> {
                                   size: 30),
                               SizedBox(width: 10),
                               Text(
-                                HomeStrings.createNewExperiment,
+                                isEnglish
+                                    ? HomeStringsEn.createNewExperiment
+                                    : isItalian
+                                        ? HomeStringsIt.createNewExperiment
+                                        : HomeStringsDe.createNewExperiment,
                                 style: TextStyle(
                                   color: GluclasAppThemeData.textColor,
                                   fontSize: GluclasAppThemeData.smallFontSize,
@@ -131,7 +164,6 @@ class _HomePageState extends State<HomePage> {
                                           width: 4),
                                     ),
                                     child: InkWell(
-                                      onTap: () async {},
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 15, vertical: 15),
@@ -153,11 +185,11 @@ class _HomePageState extends State<HomePage> {
                                             prefs.saveIdExperiment(
                                                 int.parse(choice));
                                             prefs.saveIsExperiment(true);
-                                            Navigator.push(
+                                            Navigator.pushNamedAndRemoveUntil(
                                               context,
-                                              MaterialPageRoute(
-                                                  builder: (context) =>
-                                                      Experiment()),
+                                              Experiment.routename,
+                                              (route) =>
+                                                  false, // Rimuovi tutte le route precedenti dallo stack
                                             );
                                           },
                                           child: Row(
@@ -167,7 +199,14 @@ class _HomePageState extends State<HomePage> {
                                                       .secondaryColor),
                                               SizedBox(width: 10),
                                               Text(
-                                                HomeStrings.ongoingExperiment,
+                                                isEnglish
+                                                    ? HomeStringsEn
+                                                        .ongoingExperiment
+                                                    : isItalian
+                                                        ? HomeStringsIt
+                                                            .ongoingExperiment
+                                                        : HomeStringsDe
+                                                            .ongoingExperiment,
                                                 style: TextStyle(
                                                   color: GluclasAppThemeData
                                                       .textColor,
@@ -213,14 +252,6 @@ class _HomePageState extends State<HomePage> {
                                             width: 4),
                                       ),
                                       child: InkWell(
-                                        onTap: () async {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                                builder: (context) =>
-                                                    ExperimentStopped()),
-                                          );
-                                        },
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 25, vertical: 15),
@@ -241,11 +272,11 @@ class _HomePageState extends State<HomePage> {
                                                       listen: false);
                                               prefs.saveIdExperiment(
                                                   int.parse(choice));
-                                              Navigator.push(
+                                              Navigator.pushNamedAndRemoveUntil(
                                                 context,
-                                                MaterialPageRoute(
-                                                    builder: (context) =>
-                                                        ExperimentStopped()),
+                                                ExperimentStopped.routename,
+                                                (route) =>
+                                                    false, // Rimuovi tutte le route precedenti dallo stack
                                               );
                                             },
                                             child: Row(
@@ -255,7 +286,14 @@ class _HomePageState extends State<HomePage> {
                                                         .fourthColor),
                                                 SizedBox(width: 10),
                                                 Text(
-                                                  HomeStrings.stoppedExperiment,
+                                                  isEnglish
+                                                      ? HomeStringsEn
+                                                          .stoppedExperiment
+                                                      : isItalian
+                                                          ? HomeStringsIt
+                                                              .stoppedExperiment
+                                                          : HomeStringsDe
+                                                              .stoppedExperiment,
                                                   style: TextStyle(
                                                     color: GluclasAppThemeData
                                                         .textColor,
@@ -332,29 +370,57 @@ class _HomePageState extends State<HomePage> {
                                                 builder:
                                                     (BuildContext context) {
                                                   return AlertDialog(
-                                                    title: const Text(
-                                                        HomeStrings
-                                                            .confirmDeletion),
-                                                    content: Text(HomeStrings
-                                                        .confirmDeletionMessageWithID(
-                                                            experimentID)),
+                                                    title: Text(
+                                                      isEnglish
+                                                          ? HomeStringsEn
+                                                              .confirmDeletion
+                                                          : isItalian
+                                                              ? HomeStringsIt
+                                                                  .confirmDeletion
+                                                              : HomeStringsDe
+                                                                  .confirmDeletion,
+                                                    ),
+                                                    content: Text(
+                                                      isEnglish
+                                                          ? HomeStringsEn
+                                                              .confirmDeletionMessageWithID(
+                                                                  experimentID)
+                                                          : isItalian
+                                                              ? HomeStringsIt
+                                                                  .confirmDeletionMessageWithID(
+                                                                      experimentID)
+                                                              : HomeStringsDe
+                                                                  .confirmDeletionMessageWithID(
+                                                                      experimentID),
+                                                    ),
                                                     actions: [
                                                       TextButton(
                                                         onPressed: () {
                                                           Navigator.of(context)
                                                               .pop(false);
                                                         },
-                                                        child: const Text(
-                                                            HomeStrings.cancel),
+                                                        child: Text(isEnglish
+                                                            ? HomeStringsEn
+                                                                .cancel
+                                                            : isItalian
+                                                                ? HomeStringsIt
+                                                                    .cancel
+                                                                : HomeStringsDe
+                                                                    .cancel),
                                                       ),
                                                       TextButton(
                                                         onPressed: () {
                                                           Navigator.of(context)
                                                               .pop(true);
                                                         },
-                                                        child: const Text(
-                                                            HomeStrings
-                                                                .confirm),
+                                                        child: Text(isEnglish
+                                                            ? HomeStringsEn
+                                                                .confirm
+                                                            : isItalian
+                                                                ? HomeStringsIt
+                                                                    .confirm
+                                                                : HomeStringsDe
+                                                                    .confirmDeletion),
                                                       ),
                                                     ],
                                                   );
@@ -376,9 +442,13 @@ class _HomePageState extends State<HomePage> {
                                                 });
 
                                                 Fluttertoast.showToast(
-                                                  msg: HomeStrings
-                                                      .experimentDeleted(
-                                                          experimentID),
+                                                  msg: isEnglish
+                                                      ? HomeStringsEn
+                                                          .experimentDeleted(
+                                                              experimentID)
+                                                      : HomeStringsIt
+                                                          .experimentDeleted(
+                                                              experimentID),
                                                   toastLength:
                                                       Toast.LENGTH_SHORT,
                                                   timeInSecForIosWeb: 1,
@@ -401,8 +471,14 @@ class _HomePageState extends State<HomePage> {
                                                         .fourthColor),
                                                 SizedBox(width: 10),
                                                 Text(
-                                                  HomeStrings
-                                                      .deleteStoppedExperiment,
+                                                  isEnglish
+                                                      ? HomeStringsEn
+                                                          .deleteStoppedExperiment
+                                                      : isItalian
+                                                          ? HomeStringsIt
+                                                              .deleteStoppedExperiment
+                                                          : HomeStringsDe
+                                                              .deleteStoppedExperiment,
                                                   style: TextStyle(
                                                     color: GluclasAppThemeData
                                                         .textColor,

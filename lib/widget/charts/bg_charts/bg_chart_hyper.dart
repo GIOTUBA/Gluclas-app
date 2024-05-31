@@ -38,7 +38,7 @@ class _MeasurementLineChartWidgetState extends State<BgChartHyper> {
                         minY: 135,
                         maxY: 275,
                         lineTouchData: LineTouchData(enabled: true),
-                        titlesData: BgTitlesHyper.getTitleData(),
+                        titlesData: BgTitlesHyper.getTitleData(context),
                         gridData: FlGridData(
                           show: true,
                           verticalInterval: 5,

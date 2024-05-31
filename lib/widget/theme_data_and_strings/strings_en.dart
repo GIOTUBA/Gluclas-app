@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class HomeStrings {
+class HomeStringsEn {
   // HOME
 
   static const String welcome = 'Welcome to Gluclas 2.0';
@@ -20,7 +20,7 @@ class HomeStrings {
       'Are you sure you want to delete Experiment $experimentID?';
 }
 
-class OnboardingStrings {
+class OnboardingStringsEn {
   // ONBOARDING
 
   static const String onboardingDescription =
@@ -46,14 +46,14 @@ class OnboardingStrings {
   static const String notInserted = 'Not inserted';
 }
 
-class LandingStrings {
+class LandingStringsEn {
   // LANDING
 
   static const String whenReady =
       'When you are ready, please press the button to start a new experiment';
 }
 
-class ExperimentStrings {
+class ExperimentStringsEn {
   // EXPERIMENT
 
   static const String back = 'back';
@@ -73,6 +73,7 @@ class ExperimentStrings {
   static const String noBG = 'No BG measurement recorded    ';
   static const String infusionAlreadyInserted =
       'Error: Infusion already inserted or Measurement missing.';
+  static String experimentStopped = 'Experiment Stopped';
 
   // DRAWER
 
@@ -109,13 +110,13 @@ class ExperimentStrings {
   static const String suggestedGIR = 'Suggested Intravenous';
   static const String glucoseInfusion = 'Glucose infusion: ';
   static const String suggestionOFF = 'Suggestion OFF';
-  static const String administredGIR = 'Administered infusion (g)';
+  static const String administredGIR = 'Administered infusion (g/min)';
   static const String confirmWithoutSpecifying =
       'If you confirm without specifying an alternative dose, the effective dose will be the one suggested.';
   static const String insertValidGIR = 'Error: INSERT A VALID DOSE';
 }
 
-class ConfirmationDialogsStrings {
+class ConfirmationDialogsStringsEn {
 // CONFIRMATION DIALOGS
 
 // BACK TO HOME
@@ -131,10 +132,10 @@ class ConfirmationDialogsStrings {
   static const String stop = 'Stop';
 }
 
-class ChartsTitlesStrings {
+class ChartsTitlesStringsEn {
   static const String BG = 'Blood Glucose [mg/dL]';
   static const String time = 'Time [minutes]';
-  static const String GIR = 'Glucose Infusion Rate [mg/min]';
-  static const String suggestedGIR = 'Suggested Intravenous';
+  static const String GIR = 'GIR [mg/min]';
+  static const String suggestedGIR = 'Suggested Infusion';
   static const String administredGIR = 'Administered infusion';
 }

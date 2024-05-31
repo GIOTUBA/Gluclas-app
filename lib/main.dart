@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/models/database.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/experiment.dart';
+import 'package:gluclas_app/screens/experiment_stopped.dart';
 import 'package:gluclas_app/screens/home.dart';
 import 'package:gluclas_app/screens/intro.dart';
 import 'package:gluclas_app/shared_preferences.dart';
@@ -16,8 +18,11 @@ Future<void> main() async {
   await preferences.init();
   final AppDatabase database =
       await $FloorAppDatabase.databaseBuilder('database.db').build();
-  //This creates a new DatabaseRepository from the AppDatabase instance just initialized
   final databaseRepository = DatabaseRepository(database: database);
+
+  // Initialize LanguageProvider and load the saved language
+  final languageProvider = LanguageProvider();
+  await languageProvider.loadLanguage();
 
   runApp(MultiProvider(
     providers: [
@@ -26,6 +31,9 @@ Future<void> main() async {
       ),
       ChangeNotifierProvider<DatabaseRepository>(
         create: (context) => databaseRepository,
+      ),
+      ChangeNotifierProvider(
+        create: (_) => languageProvider,
       ),
     ],
     child: GluclasApp(),
@@ -39,11 +47,19 @@ class GluclasApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var prefs = Provider.of<Preferences>(context, listen: false);
+    var languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
     bool thereIsExperiment = prefs.getIsExperiment();
-    String languageCode = prefs.getLanguageCode();
+    bool languageBool = prefs.getIsLanguageSelected();
     // Widget initialRoute = thereIsExperiment ? Experiment() : HomePage();
-    Widget initialRoute =
-        languageCode == '' ? LanguageSelectionPage() : HomePage();
+    Widget initialRoute;
+    if (!languageBool) {
+      initialRoute = LanguageSelectionPage();
+    } else if (thereIsExperiment) {
+      initialRoute = Experiment();
+    } else {
+      initialRoute = HomePage();
+    }
 
     return MaterialApp(
       title: 'Flutter Demo',
@@ -52,7 +68,11 @@ class GluclasApp extends StatelessWidget {
       home: initialRoute,
       routes: <String, WidgetBuilder>{
         HomePage.routename: (context) => HomePage(),
+        LanguageSelectionPage.routename: (context) => LanguageSelectionPage(),
+        ExperimentStopped.routename: (context) => ExperimentStopped(),
+        Experiment.routename: (context) => Experiment(),
       },
+      locale: Locale(languageProvider.currentLanguage),
       navigatorKey: navigatorKey, // Setting a global key for navigator
     );
   }

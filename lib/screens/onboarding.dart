@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/screens/landing.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:gluclas_app/widget/theme_data_and_strings/strings_ita.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
-import 'package:gluclas_app/widget/theme_data_and_strings/strings_eng.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
+import 'package:provider/provider.dart';
 
 class OnboardingPage extends StatefulWidget {
   @override
@@ -22,7 +25,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     MediaQueryData mediaQueryData = MediaQuery.of(context);
-    // Ottieni le dimensioni dello schermo
+    final languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
+    final isEnglish = languageProvider.currentLanguage == 'en';
+    final isItalian = languageProvider.currentLanguage == 'it';
+    final isGerman = languageProvider.currentLanguage == 'de';
+
     Size screenSize = mediaQueryData.size;
     double screenWidth = screenSize.width;
     return Scaffold(
@@ -45,7 +53,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   borderRadius: BorderRadius.circular(10.0),
                 ),
                 child: Text(
-                  OnboardingStrings.onboardingDescription,
+                  isEnglish
+                      ? OnboardingStringsEn.onboardingDescription
+                      : isItalian
+                          ? OnboardingStringsIt.onboardingDescription
+                          : OnboardingStringsDe.onboardingDescription,
                   style: TextStyle(
                     fontSize: GluclasAppThemeData.smallFontSize + 1.5,
                     color: GluclasAppThemeData.textColor,
@@ -73,7 +85,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: TextField(
                   controller: _patientIdController,
                   decoration: InputDecoration(
-                    labelText: OnboardingStrings.patientID,
+                    labelText: isEnglish
+                        ? OnboardingStringsEn.patientID
+                        : isItalian
+                            ? OnboardingStringsIt.patientID
+                            : OnboardingStringsDe.patientID,
                     labelStyle: TextStyle(
                         color: GluclasAppThemeData.textColor,
                         fontSize: GluclasAppThemeData.smallFontSize),
@@ -100,7 +116,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: TextField(
                   controller: _groupController,
                   decoration: InputDecoration(
-                    labelText: OnboardingStrings.patientGroup,
+                    labelText: isEnglish
+                        ? OnboardingStringsEn.patientGroup
+                        : isItalian
+                            ? OnboardingStringsIt.patientGroup
+                            : OnboardingStringsDe.patientGroup,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                     border: InputBorder.none,
                   ),
@@ -125,7 +145,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: TextField(
                   controller: _ageController,
                   decoration: InputDecoration(
-                    labelText: OnboardingStrings.age,
+                    labelText: isEnglish
+                        ? OnboardingStringsEn.age
+                        : isItalian
+                            ? OnboardingStringsIt.age
+                            : OnboardingStringsDe.age,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                     border: InputBorder.none,
                   ),
@@ -150,7 +174,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: TextField(
                   controller: _weightController,
                   decoration: InputDecoration(
-                    labelText: OnboardingStrings.weight,
+                    labelText: isEnglish
+                        ? OnboardingStringsEn.weight
+                        : isItalian
+                            ? OnboardingStringsIt.weight
+                            : OnboardingStringsDe.weight,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                     border: InputBorder.none,
                   ),
@@ -175,7 +203,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: TextField(
                   controller: _heightController,
                   decoration: InputDecoration(
-                    labelText: OnboardingStrings.height,
+                    labelText: isEnglish
+                        ? OnboardingStringsEn.height
+                        : isItalian
+                            ? OnboardingStringsIt.height
+                            : OnboardingStringsDe.height,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                     border: InputBorder.none,
                   ),
@@ -200,14 +232,28 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: DropdownButtonFormField<String>(
                   decoration: InputDecoration(
                     border: InputBorder.none,
-                    labelText: OnboardingStrings.gender,
+                    labelText: isEnglish
+                        ? OnboardingStringsEn.gender
+                        : isItalian
+                            ? OnboardingStringsIt.gender
+                            : OnboardingStringsDe.gender,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                   ),
                   value: _genderController.text.isNotEmpty
                       ? _genderController.text
                       : null,
-                  items: [OnboardingStrings.male, OnboardingStrings.female]
-                      .map((String gender) {
+                  items: [
+                    isEnglish
+                        ? OnboardingStringsEn.male
+                        : isItalian
+                            ? OnboardingStringsIt.male
+                            : OnboardingStringsDe.male,
+                    isEnglish
+                        ? OnboardingStringsEn.female
+                        : isItalian
+                            ? OnboardingStringsIt.female
+                            : OnboardingStringsDe.female
+                  ].map((String gender) {
                     return DropdownMenuItem<String>(
                       value: gender,
                       child: Text(gender,
@@ -240,16 +286,32 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: DropdownButtonFormField<String>(
                   decoration: InputDecoration(
                     border: InputBorder.none,
-                    labelText: OnboardingStrings.clampType,
+                    labelText: isEnglish
+                        ? OnboardingStringsEn.clampType
+                        : isItalian
+                            ? OnboardingStringsIt.clampType
+                            : OnboardingStringsDe.clampType,
                     labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
                   ),
                   value: _typeOfClampController.text.isNotEmpty
                       ? _typeOfClampController.text
                       : null,
                   items: [
-                    OnboardingStrings.hyperglycemic,
-                    OnboardingStrings.euglycemic,
-                    OnboardingStrings.hypoglycemic
+                    isEnglish
+                        ? OnboardingStringsEn.hyperglycemic
+                        : isItalian
+                            ? OnboardingStringsIt.hyperglycemic
+                            : OnboardingStringsDe.hyperglycemic,
+                    isEnglish
+                        ? OnboardingStringsEn.euglycemic
+                        : isItalian
+                            ? OnboardingStringsIt.euglycemic
+                            : OnboardingStringsDe.euglycemic,
+                    isEnglish
+                        ? OnboardingStringsEn.hypoglycemic
+                        : isItalian
+                            ? OnboardingStringsIt.hypoglycemic
+                            : OnboardingStringsDe.hypoglycemic
                   ].map((String clamp) {
                     return DropdownMenuItem<String>(
                       value: clamp,
@@ -288,7 +350,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     if (typeOfClamp.isNotEmpty) {
                       String gender = _genderController.text.isNotEmpty
                           ? _genderController.text
-                          : OnboardingStrings.notInserted;
+                          : isEnglish
+                              ? OnboardingStringsEn.notInserted
+                              : isItalian
+                                  ? OnboardingStringsIt.notInserted
+                                  : OnboardingStringsDe.notInserted;
 
                       // Valida e converte l'età
                       int? age = validateAndParse(_ageController.text);
@@ -306,7 +372,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             _weightController.text.isNotEmpty ||
                             _heightController.text.isNotEmpty) {
                           Fluttertoast.showToast(
-                            msg: OnboardingStrings.enterValidNumbers,
+                            msg: isEnglish
+                                ? OnboardingStringsEn.enterValidNumbers
+                                : isItalian
+                                    ? OnboardingStringsIt.enterValidNumbers
+                                    : OnboardingStringsDe.enterValidNumbers,
                             toastLength: Toast.LENGTH_SHORT,
                             gravity: ToastGravity.BOTTOM,
                             timeInSecForIosWeb: 1,
@@ -320,7 +390,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
                       String group = _groupController.text.isNotEmpty
                           ? _groupController.text
-                          : OnboardingStrings.notInserted;
+                          : isEnglish
+                              ? OnboardingStringsEn.notInserted
+                              : isItalian
+                                  ? OnboardingStringsIt.notInserted
+                                  : OnboardingStringsDe.notInserted;
 
                       Navigator.push(
                         context,
@@ -338,7 +412,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       );
                     } else {
                       Fluttertoast.showToast(
-                        msg: OnboardingStrings.typeOfClampNotSelected,
+                        msg: isEnglish
+                            ? OnboardingStringsEn.typeOfClampNotSelected
+                            : isItalian
+                                ? OnboardingStringsIt.typeOfClampNotSelected
+                                : OnboardingStringsDe.typeOfClampNotSelected,
                         toastLength: Toast.LENGTH_SHORT,
                         gravity: ToastGravity.BOTTOM,
                         timeInSecForIosWeb: 1,
@@ -350,7 +428,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     }
                   } else {
                     Fluttertoast.showToast(
-                      msg: OnboardingStrings.patientIDNotFilled,
+                      msg: isEnglish
+                          ? OnboardingStringsEn.patientIDNotFilled
+                          : isItalian
+                              ? OnboardingStringsIt.patientIDNotFilled
+                              : OnboardingStringsDe.patientIDNotFilled,
                       toastLength: Toast.LENGTH_SHORT,
                       timeInSecForIosWeb: 1,
                       backgroundColor: GluclasAppThemeData.errorColor,
@@ -365,7 +447,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   width: screenWidth * 0.5,
                   padding: const EdgeInsets.symmetric(vertical: 16.0),
                   child: Text(
-                    OnboardingStrings.confirm,
+                    isEnglish
+                        ? OnboardingStringsEn.confirm
+                        : isItalian
+                            ? OnboardingStringsIt.confirm
+                            : OnboardingStringsDe.confirm,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: GluclasAppThemeData.textColor,

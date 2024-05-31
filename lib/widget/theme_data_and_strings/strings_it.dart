@@ -5,7 +5,7 @@ class HomeStringsIt {
 
   static const String welcome = 'Benvenuti in Gluclas 2.0';
   static const String appDescription =
-      'L\'app che aiuta a monitorare i livelli di glicemia nei clamps di glucosio. Clicca qui sotto per iniziare';
+      'L\'app che aiuta a monitorare i livelli di glicemia nei clamp glicemici. Clicca qui sotto per iniziare';
   static const String createNewExperiment = 'Crea nuovo esperimento';
   static const String ongoingExperiment = 'Esperimenti in corso';
   static const String stoppedExperiment = 'Esperimenti fermati';
@@ -15,7 +15,7 @@ class HomeStringsIt {
   static const String confirm = 'Conferma';
 
   static String experimentDeleted(int experimentID) =>
-      'Esperimento $experimentID è stato eliminato';
+      'L\' Esperimento $experimentID è stato eliminato';
   static String confirmDeletionMessageWithID(int experimentID) =>
       'Sei sicuro di voler eliminare l\'esperimento $experimentID?';
 }
@@ -34,9 +34,9 @@ class OnboardingStringsIt {
   static const String gender = 'Genere';
   static const String male = 'Maschio';
   static const String female = 'Femmina';
-  static const String hyperglycemic = 'Clamp iperglicemico';
-  static const String euglycemic = 'Clamp euglicemico';
-  static const String hypoglycemic = 'Clamp ipoglicemico';
+  static const String hyperglycemic = 'Clamp Iperglicemico';
+  static const String euglycemic = 'Clamp Euglicemico';
+  static const String hypoglycemic = 'Clamp Ipoglicemico';
   static const String confirm = 'Conferma';
   static const String typeOfClampNotSelected = 'Seleziona "Tipo di Clamp"';
   static const String patientIDNotFilled = 'Compila il campo "ID paziente"';
@@ -58,19 +58,21 @@ class ExperimentStringsIt {
   static const String add = 'Aggiungi';
   static const String addMeasurement = 'Aggiungi Misurazione';
   static const String addInfusion = 'Aggiungi Infusione';
-  static const String stop = 'Ferma';
+  static const String stop = 'Stop';
   static const String newMeasurementIn = 'Nuova misurazione in ';
-  static const String hyperglycemic = 'Clamp iperglicemico';
-  static const String euglycemic = 'Clamp euglicemico';
-  static const String hypoglycemic = 'Clamp ipoglicemico';
+  static const String hyperglycemic = 'Clamp Iperglicemico';
+  static const String euglycemic = 'Clamp Euglicemico';
+  static const String hypoglycemic = 'Clamp Ipoglicemico';
   static const String lastGIR =
       'Ultima infusione di glucosio endovenoso (g/min) : ';
   static const String lastBG = 'Ultima misurazione di glicemia (mg/dl) :';
-  static const String noGIR = 'Nessuna infusione di glucosio registrata ';
+  static const String noGIR =
+      'Nessuna infusione di glucosio intravenoso registrata ';
   static const String at = 'Alle: ';
   static const String noBG = 'Nessuna misurazione di glicemia registrata    ';
   static const String infusionAlreadyInserted =
-      'Errore: Infusione già inserita o Misurazione mancante.';
+      'Errore: Infusione già inserita o misurazione mancante.';
+  static String experimentStopped = 'Esperimento Fermato';
 
   // DRAWER
 
@@ -104,13 +106,13 @@ class ExperimentStringsIt {
   // GIR DIALOG
 
   static const String insertNewGIR = 'Inserisci infusione di glucosio';
-  static const String suggestedGIR = 'Infusione endovenosa suggerita';
+  static const String suggestedGIR = 'Infusione  suggerita';
   static const String glucoseInfusion = 'Infusione di glucosio: ';
   static const String suggestionOFF = 'Suggerimento OFF';
-  static const String administredGIR = 'Infusione somministrata (g)';
+  static const String administredGIR = 'Infusione somministrata (g/min)';
   static const String confirmWithoutSpecifying =
-      'Se confermi senza specificare una dose alternativa, la dose effettiva sarà quella suggerita.';
-  static const String insertValidGIR = 'Errore: INSERISCI UNA DOSE VALIDA';
+      'Se confermi senza specificare un valore alternativo, l\' infusione effettiva sarà quella suggerita.';
+  static const String insertValidGIR = 'Errore: INSERISCI UNA VALORE VALIDO';
 }
 
 class ConfirmationDialogsStringsIt {
@@ -132,7 +134,7 @@ class ConfirmationDialogsStringsIt {
 class ChartsTitlesStringsIt {
   static const String BG = 'Glicemia [mg/dL]';
   static const String time = 'Tempo [minuti]';
-  static const String GIR = 'Velocità di Infusione di Glucosio [mg/min]';
-  static const String suggestedGIR = 'Infusione Endovenosa Suggerita';
+  static const String GIR = 'GIR [mg/min]';
+  static const String suggestedGIR = 'Infusione  Suggerita';
   static const String administredGIR = 'Infusione Somministrata';
 }

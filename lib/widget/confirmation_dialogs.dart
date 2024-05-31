@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/home.dart';
 import 'package:gluclas_app/shared_preferences.dart';
-import 'package:gluclas_app/widget/theme_data_and_strings/strings_eng.dart';
-import 'package:gluclas_app/widget/theme_data_and_strings/strings_ita.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
 
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:provider/provider.dart';
@@ -31,13 +33,27 @@ class ConfirmationDialogs {
       context: context,
       builder: (BuildContext context) {
         var prefs = Provider.of<Preferences>(context, listen: false);
+        final languageProvider =
+            Provider.of<LanguageProvider>(context, listen: false);
+        final isEnglish = languageProvider.currentLanguage == 'en';
+        final isItalian = languageProvider.currentLanguage == 'it';
+        final isGerman = languageProvider.currentLanguage == 'de';
+
         return AlertDialog(
-          title: const Text(
-            ConfirmationDialogsStrings.backToHome,
+          title: Text(
+            isEnglish
+                ? ConfirmationDialogsStringsEn.backToHome
+                : isItalian
+                    ? ConfirmationDialogsStringsIt.backToHome
+                    : ConfirmationDialogsStringsDe.backToHome,
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           content: Text(
-            ConfirmationDialogsStrings.sureBack,
+            isEnglish
+                ? ConfirmationDialogsStringsEn.sureBack
+                : isItalian
+                    ? ConfirmationDialogsStringsIt.sureBack
+                    : ConfirmationDialogsStringsDe.sureBack,
             style: TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
           ),
           actionsPadding:
@@ -50,7 +66,13 @@ class ConfirmationDialogs {
                 textStyle:
                     TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
               ),
-              child: const Text(ConfirmationDialogsStrings.cancel),
+              child: Text(
+                isEnglish
+                    ? ConfirmationDialogsStringsEn.cancel
+                    : isItalian
+                        ? ConfirmationDialogsStringsIt.cancel
+                        : ConfirmationDialogsStringsDe.cancel,
+              ),
               onPressed: () {
                 Navigator.of(context).pop(); // Chiudi il dialogo
               },
@@ -62,7 +84,13 @@ class ConfirmationDialogs {
                 textStyle:
                     TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
               ),
-              child: const Text(ConfirmationDialogsStrings.yes),
+              child: Text(
+                isEnglish
+                    ? ConfirmationDialogsStringsEn.yes
+                    : isItalian
+                        ? ConfirmationDialogsStringsIt.yes
+                        : ConfirmationDialogsStringsDe.yes,
+              ),
               onPressed: () {
                 prefs.saveIsExperiment(false);
                 (controller ?? _controller).pause();
@@ -91,13 +119,24 @@ class ConfirmationDialogs {
     showDialog(
       context: context,
       builder: (BuildContext context) {
+        final languageProvider =
+            Provider.of<LanguageProvider>(context, listen: false);
+        final isEnglish = languageProvider.currentLanguage == 'en';
+        final isItalian = languageProvider.currentLanguage == 'it';
+        final isGerman = languageProvider.currentLanguage == 'de';
         return AlertDialog(
-          title: const Text(
-            ConfirmationDialogsStrings.stopExperiment,
+          title: Text(
+            isEnglish
+                ? ConfirmationDialogsStringsEn.stopExperiment
+                : ConfirmationDialogsStringsIt.stopExperiment,
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           content: Text(
-            ConfirmationDialogsStrings.sureStop,
+            isEnglish
+                ? ConfirmationDialogsStringsEn.sureStop
+                : isItalian
+                    ? ConfirmationDialogsStringsIt.sureStop
+                    : ConfirmationDialogsStringsDe.sureStop,
             style: TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
           ),
           actionsPadding:
@@ -110,7 +149,11 @@ class ConfirmationDialogs {
                 textStyle:
                     TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
               ),
-              child: const Text(ConfirmationDialogsStrings.cancel),
+              child: Text(isEnglish
+                  ? ConfirmationDialogsStringsEn.cancel
+                  : isItalian
+                      ? ConfirmationDialogsStringsIt.cancel
+                      : ConfirmationDialogsStringsDe.cancel),
               onPressed: () {
                 Navigator.of(context).pop(); // Chiudi il dialogo
               },
@@ -122,7 +165,11 @@ class ConfirmationDialogs {
                 textStyle:
                     TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
               ),
-              child: const Text(ConfirmationDialogsStrings.yes),
+              child: Text(isEnglish
+                  ? ConfirmationDialogsStringsEn.yes
+                  : isItalian
+                      ? ConfirmationDialogsStringsIt.yes
+                      : ConfirmationDialogsStringsDe.yes),
               onPressed: () async {
                 // Chiama la funzione stopExperiment del repository
                 await repository.stopExperiment(experimentId);
@@ -153,22 +200,45 @@ class ConfirmationDialogs {
     showDialog(
       context: context,
       builder: (BuildContext context) {
+        final languageProvider =
+            Provider.of<LanguageProvider>(context, listen: false);
+        final isEnglish = languageProvider.currentLanguage == 'en';
+        final isItalian = languageProvider.currentLanguage == 'it';
+        final isGerman = languageProvider.currentLanguage == 'de';
         var prefs = Provider.of<Preferences>(context, listen: false);
         return AlertDialog(
-          title: const Text(ConfirmationDialogsStrings.backToHome),
+          title: Text(isEnglish
+              ? ConfirmationDialogsStringsEn.backToHome
+              : isItalian
+                  ? ConfirmationDialogsStringsIt.backToHome
+                  : ConfirmationDialogsStringsDe.backToHome),
           content: Text(
-            ConfirmationDialogsStrings.sureBack,
+            isEnglish
+                ? ConfirmationDialogsStringsEn.sureBack
+                : isItalian
+                    ? ConfirmationDialogsStringsIt.sureBack
+                    : ConfirmationDialogsStringsDe.sureBack,
             style: TextStyle(fontSize: GluclasAppThemeData.smallFontSize),
           ),
           actions: <Widget>[
             ElevatedButton(
-              child: const Text(ConfirmationDialogsStrings.cancel),
+              child: Text(
+                isEnglish
+                    ? ConfirmationDialogsStringsEn.cancel
+                    : isItalian
+                        ? ConfirmationDialogsStringsIt.cancel
+                        : ConfirmationDialogsStringsDe.cancel,
+              ),
               onPressed: () {
                 Navigator.of(context).pop(); // Chiudi il dialogo
               },
             ),
             ElevatedButton(
-              child: const Text(ConfirmationDialogsStrings.yes),
+              child: Text(isEnglish
+                  ? ConfirmationDialogsStringsEn.yes
+                  : isItalian
+                      ? ConfirmationDialogsStringsIt.yes
+                      : ConfirmationDialogsStringsDe.yes),
               onPressed: () {
                 prefs.saveIsExperiment(false);
                 prefs.setSuggestionOn(false);

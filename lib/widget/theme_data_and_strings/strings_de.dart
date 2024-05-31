@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+
+class HomeStringsDe {
+  // HOME
+
+  static const String welcome = 'Willkommen bei Gluclas 2.0';
+  static const String appDescription =
+      'Die App, die hilft, BG-Werte bei Glukoseklemmen zu überwachen. Klicken Sie unten, um loszulegen';
+  static const String createNewExperiment = 'Neues Experiment erstellen';
+  static const String ongoingExperiment = 'Laufende Experimente';
+  static const String stoppedExperiment = 'Gestoppte Experimente';
+  static const String deleteStoppedExperiment = 'Gestoppte Experimente löschen';
+  static const String confirmDeletion = 'Löschung bestätigen';
+  static const String cancel = 'Abbrechen';
+  static const String confirm = 'Bestätigen';
+
+  static String experimentDeleted(int experimentID) =>
+      'Experiment $experimentID wurde gelöscht';
+  static String confirmDeletionMessageWithID(int experimentID) =>
+      'Sind Sie sicher, dass Sie Experiment $experimentID löschen möchten?';
+}
+
+class OnboardingStringsDe {
+  // ONBOARDING
+
+  static const String onboardingDescription =
+      'Im folgenden Bereich können Sie zusätzliche Informationen über den Patienten angeben, die Ihnen später bei der Bestimmung der optimalen Glukoseinfusion helfen können (Patienten-ID und Klemmentyp sind obligatorisch)';
+  static const String patientID = 'Patienten-ID';
+  static const String patientGroup = 'Patientengruppe';
+  static const String clampType = 'Klemmentyp';
+  static const String age = 'Alter (Jahre)';
+  static const String weight = 'Gewicht (Kg)';
+  static const String height = 'Größe (cm)';
+  static const String gender = 'Geschlecht';
+  static const String male = 'Männlich';
+  static const String female = 'Weiblich';
+  static const String hyperglycemic = 'Hyperglykämische Klemme';
+  static const String euglycemic = 'Euglykämische Klemme';
+  static const String hypoglycemic = 'Hypoglykämische Klemme';
+  static const String confirm = 'Bestätigen';
+  static const String typeOfClampNotSelected =
+      'Bitte wählen Sie "Klemmentyp" aus';
+  static const String patientIDNotFilled =
+      'Bitte füllen Sie das Feld "Patienten-ID" aus';
+  static const String enterValidNumbers =
+      'Bitte geben Sie gültige Zahlen für Alter, Gewicht und Größe ein';
+  static const String notInserted = 'Nicht eingefügt';
+}
+
+class LandingStringsDe {
+  // LANDING
+
+  static const String whenReady =
+      'Wenn Sie bereit sind, drücken Sie bitte die Taste, um ein neues Experiment zu starten';
+}
+
+class ExperimentStringsDe {
+  // EXPERIMENT
+
+  static const String back = 'Zurück';
+  static const String suggestion = 'Vorschlag';
+  static const String add = 'Hinzufügen';
+  static const String addMeasurement = 'Messung hinzufügen';
+  static const String addInfusion = 'Infusion hinzufügen';
+  static const String stop = 'Stoppen';
+  static const String newMeasurementIn = 'Neue Messung in ';
+  static const String hyperglycemic = 'Hyperglykämische Klemme';
+  static const String euglycemic = 'Euglykämische Klemme';
+  static const String hypoglycemic = 'Hypoglykämische Klemme';
+  static const String lastGIR = 'Letzte IV-Glukoseinfusion (g/min): ';
+  static const String lastBG = 'Letzte BG-Messung (mg/dl):';
+  static const String noGIR = 'Keine Glukoseinfusion aufgezeichnet ';
+  static const String at = 'Um: ';
+  static const String noBG = 'Keine BG-Messung aufgezeichnet ';
+  static const String infusionAlreadyInserted =
+      'Fehler: Infusion bereits eingefügt oder Messung fehlt.';
+  static String experimentStopped = 'Experiment gestoppt';
+
+  // DRAWER
+
+  static const String patientID = 'Patienten-ID';
+  static const String patientGroup = 'Patientengruppe';
+  static const String clampType = 'Klemmentyp';
+  static const String age = 'Alter (Jahre)';
+  static const String weight = 'Gewicht (Kg)';
+  static const String height = 'Größe (cm)';
+  static const String gender = 'Geschlecht';
+  static const String notInserted = 'Nicht eingefügt';
+  static String experimentNumberWithID(int idExp) => 'Experiment $idExp';
+  static String pzAgewithAge(int age) => '$age Jahre';
+  static String pzWeightwithWeight(int weight) => '$weight Kg';
+  static String pzHeightwithHeight(int height) => '$height cm';
+
+  //BG DIALOG
+
+  static const String insertNewBG = 'Neue Messung einfügen';
+  static const String insertBGValue = 'BG-Wert einfügen (mg/dl)';
+  static const String insertValue = 'Wert einfügen!';
+  static const String insertTime = 'Zeit einfügen';
+  static const String confirm = 'Bestätigen';
+  static const String outOfRange =
+      'Der Glukosewert liegt außerhalb des sicheren Bereichs, überprüfen Sie den eingegebenen Wert';
+  static const String fiveMinutes =
+      'Blutglukosemessung bereits in den letzten 5 Minuten eingefügt, warten Sie, bis der Timer abläuft';
+  static const String insertValueforBG =
+      'Wert für die Blutglukosemessung einfügen';
+
+  //GIR DIALOG
+
+  static const String insertNewGIR = 'Glukoseinfusion einfügen';
+  static const String suggestedGIR = 'Vorgeschlagene Infusion';
+  static const String glucoseInfusion = 'Glukoseinfusion: ';
+  static const String suggestionOFF = 'Vorschlag AUS';
+  static const String administredGIR = 'Verabreichte Infusion (g/min)';
+  static const String confirmWithoutSpecifying =
+      'Wenn Sie ohne Angabe einer alternativen Dosis bestätigen, wird die tatsächliche Dosis die vorgeschlagene sein.';
+  static const String insertValidGIR = 'Fehler: GÜLTIGE DOSIS EINTRAGEN';
+}
+
+class ConfirmationDialogsStringsDe {
+// CONFIRMATION DIALOGS
+
+// BACK TO HOME
+  static const String backToHome = 'Zurück zur Startseite';
+  static const String sureBack =
+      'Sind Sie sicher, dass Sie zur Startseite zurückkehren möchten?';
+  static const String yes = 'Ja';
+  static const String cancel = 'Abbrechen';
+
+// STOP EXPERIMENT
+  static const String stopExperiment = 'Experiment stoppen';
+  static const String sureStop =
+      'Sind Sie sicher, dass Sie das Experiment stoppen möchten? Wenn Sie bestätigen, können Sie keine neuen Messungen oder Infusionen hinzufügen.';
+  static const String stop = 'Stoppen';
+}
+
+class ChartsTitlesStringsDe {
+  static const String BG = 'Blutglukose [mg/dL]';
+  static const String time = 'Zeit [Minuten]';
+  static const String GIR = 'GIR [mg/min]';
+  static const String suggestedGIR = 'Vorgeschlagene Infusion';
+  static const String administredGIR = 'Verabreichte Infusion';
+}

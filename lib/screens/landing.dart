@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:gluclas_app/widget/theme_data_and_strings/strings_eng.dart';
+import 'package:gluclas_app/language_provider.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_info.dart';
@@ -28,6 +31,12 @@ class LandingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var prefs = Provider.of<Preferences>(context, listen: false);
+    final languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
+
+    final isEnglish = languageProvider.currentLanguage == 'en';
+    final isItalian = languageProvider.currentLanguage == 'it';
+    final isGerman = languageProvider.currentLanguage == 'de';
     return Scaffold(
       appBar: AppBar(
         backgroundColor: GluclasAppThemeData.primaryColor,
@@ -44,7 +53,11 @@ class LandingPage extends StatelessWidget {
                   children: [
                     Center(
                       child: Text(
-                        LandingStrings.whenReady,
+                        isEnglish
+                            ? LandingStringsEn.whenReady
+                            : isItalian
+                                ? LandingStringsIt.whenReady
+                                : LandingStringsDe.whenReady,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             fontSize: GluclasAppThemeData.bigFontSize),
@@ -97,7 +110,11 @@ class LandingPage extends StatelessWidget {
                   children: [
                     Center(
                       child: Text(
-                        LandingStrings.whenReady,
+                        isEnglish
+                            ? LandingStringsEn.whenReady
+                            : isItalian
+                                ? LandingStringsIt.whenReady
+                                : LandingStringsDe.whenReady,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             fontSize: GluclasAppThemeData.bigFontSize),

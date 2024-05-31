@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/app_provider.dart';
+import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_eu.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_hyper.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_hypo.dart';
@@ -10,8 +11,9 @@ import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_eu.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hyper.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hypo.dart';
 import 'package:gluclas_app/widget/confirmation_dialogs.dart';
-import 'package:gluclas_app/widget/theme_data_and_strings/strings_eng.dart';
-import 'package:gluclas_app/widget/theme_data_and_strings/strings_ita.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
 
 import 'package:provider/provider.dart';
 import 'package:timer_count_down/timer_controller.dart';
@@ -29,6 +31,8 @@ import 'package:fluttertoast/fluttertoast.dart';
 
 class Experiment extends StatefulWidget {
   const Experiment({super.key});
+  static const routename = 'Experiment';
+
   @override
   State<Experiment> createState() => _Experiment();
 }
@@ -67,13 +71,13 @@ class _Experiment extends State<Experiment> {
 
   //// SAMPLING TIME
 
-  int samplingTime = 1350;
+  int samplingTime = 300;
 
   //// SAMPLING TIME
 
   int remainingSeconds = 0;
-  int duration_measurmentDialog = 20;
-  int duration_doseDialog = 20;
+  int duration_measurmentDialog = 50;
+  int duration_doseDialog = 50;
   bool scelgoio = false;
 
   @override
@@ -142,7 +146,12 @@ class _Experiment extends State<Experiment> {
       _dosedialogTimerController,
     );
 
-    //idExo e accedo
+    final languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
+
+    final isEnglish = languageProvider.currentLanguage == 'en';
+    final isItalian = languageProvider.currentLanguage == 'it';
+    final isGerman = languageProvider.currentLanguage == 'de';
 
     return Scaffold(
         appBar: AppBar(
@@ -164,7 +173,11 @@ class _Experiment extends State<Experiment> {
           actions: <Widget>[
             IconButton(
               icon: const Icon(Icons.backspace),
-              tooltip: ExperimentStrings.back,
+              tooltip: isEnglish
+                  ? ExperimentStringsEn.back
+                  : isItalian
+                      ? ExperimentStringsIt.back
+                      : ExperimentStringsDe.back,
               onPressed: () =>
                   dialogs.showConfirmationDialogBack(context), //MODIFICA QUA
             ),
@@ -196,10 +209,18 @@ class _Experiment extends State<Experiment> {
                 onSwipe: () {},
                 onTap: () {},
               ),
-              label: (ExperimentStrings.suggestion),
+              label: (isEnglish
+                  ? ExperimentStringsEn.suggestion
+                  : isItalian
+                      ? ExperimentStringsIt.suggestion
+                      : ExperimentStringsDe.suggestion),
             ),
             BottomNavigationBarItem(
-              label: ExperimentStrings.add,
+              label: isEnglish
+                  ? ExperimentStringsEn.add
+                  : isItalian
+                      ? ExperimentStringsIt.add
+                      : ExperimentStringsDe.add,
               icon: FloatingActionButton(
                 onPressed: () {
                   setState(() {
@@ -226,8 +247,16 @@ class _Experiment extends State<Experiment> {
                     ),
                     itemBuilder: (BuildContext context) {
                       return [
-                        ExperimentStrings.addMeasurement,
-                        ExperimentStrings.addInfusion
+                        isEnglish
+                            ? ExperimentStringsEn.addMeasurement
+                            : isItalian
+                                ? ExperimentStringsIt.addMeasurement
+                                : ExperimentStringsDe.addMeasurement,
+                        isEnglish
+                            ? ExperimentStringsEn.addInfusion
+                            : isItalian
+                                ? ExperimentStringsIt.addInfusion
+                                : ExperimentStringsDe.addInfusion
                       ].map((String choice) {
                         return PopupMenuItem<String>(
                           value: choice,
@@ -237,13 +266,17 @@ class _Experiment extends State<Experiment> {
                     },
                     onSelected: (String choice) {
                       // Azioni da eseguire quando un elemento viene selezionato
-                      if (choice == ExperimentStrings.addMeasurement) {
+                      if (choice == ExperimentStringsEn.addMeasurement ||
+                          choice == ExperimentStringsIt.addMeasurement ||
+                          choice == ExperimentStringsDe.addMeasurement) {
                         //se c'è già un measurement associato a quel tempo
                         //(prenod measurement da provider)
 
                         showMeasurementDialog(context);
                         _measurementDialogClosedManually = false;
-                      } else if (choice == ExperimentStrings.addInfusion) {
+                      } else if (choice == ExperimentStringsEn.addInfusion ||
+                          choice == ExperimentStringsIt.addInfusion ||
+                          choice == ExperimentStringsDe.addInfusion) {
                         // Aggiungi la logica per "Add Dose"
                         if (!doseInserted && measurementInserted) {
                           //se non ho ancora inserito dose e ho già inserito measure
@@ -251,8 +284,15 @@ class _Experiment extends State<Experiment> {
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: const Text(
-                                ExperimentStrings.infusionAlreadyInserted,
+                              content: Text(
+                                isEnglish
+                                    ? ExperimentStringsEn
+                                        .infusionAlreadyInserted
+                                    : isItalian
+                                        ? ExperimentStringsIt
+                                            .infusionAlreadyInserted
+                                        : ExperimentStringsDe
+                                            .infusionAlreadyInserted,
                                 style: TextStyle(fontWeight: FontWeight.bold),
                               ),
                               duration: const Duration(seconds: 5),
@@ -305,7 +345,14 @@ class _Experiment extends State<Experiment> {
                           Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(ExperimentStrings.newMeasurementIn,
+                                Text(
+                                    isEnglish
+                                        ? ExperimentStringsEn.newMeasurementIn
+                                        : isItalian
+                                            ? ExperimentStringsIt
+                                                .newMeasurementIn
+                                            : ExperimentStringsDe
+                                                .newMeasurementIn,
                                     style: TextStyle(
                                         fontSize:
                                             GluclasAppThemeData.smallFontSize)),
@@ -529,21 +576,30 @@ class _Experiment extends State<Experiment> {
 
                           String typeOfClamp = data!.typeofclamp;
 
-                          if (typeOfClamp == ExperimentStrings.hyperglycemic) {
+                          if (typeOfClamp ==
+                                  ExperimentStringsEn.hyperglycemic ||
+                              typeOfClamp ==
+                                  ExperimentStringsIt.hyperglycemic ||
+                              typeOfClamp ==
+                                  ExperimentStringsDe.hyperglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
                               child: BgChartHyper(dataPoints: dataPoints),
                             );
                           } else if (typeOfClamp ==
-                              ExperimentStrings.euglycemic) {
+                                  ExperimentStringsEn.euglycemic ||
+                              typeOfClamp == ExperimentStringsIt.euglycemic ||
+                              typeOfClamp == ExperimentStringsDe.euglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
                               child: BgChartEu(dataPoints: dataPoints),
                             );
                           } else if (typeOfClamp ==
-                              ExperimentStrings.hypoglycemic) {
+                                  ExperimentStringsEn.hypoglycemic ||
+                              typeOfClamp == ExperimentStringsIt.hypoglycemic ||
+                              typeOfClamp == ExperimentStringsDe.hypoglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
@@ -569,7 +625,12 @@ class _Experiment extends State<Experiment> {
 
                           String typeOfClamp = data!.typeofclamp;
 
-                          if (typeOfClamp == ExperimentStrings.hyperglycemic) {
+                          if (typeOfClamp ==
+                                  ExperimentStringsEn.hyperglycemic ||
+                              typeOfClamp ==
+                                  ExperimentStringsIt.hyperglycemic ||
+                              typeOfClamp ==
+                                  ExperimentStringsDe.hyperglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
@@ -578,7 +639,9 @@ class _Experiment extends State<Experiment> {
                                   dataPointsSuggested: dataPointsSuggested),
                             );
                           } else if (typeOfClamp ==
-                              ExperimentStrings.euglycemic) {
+                                  ExperimentStringsEn.euglycemic ||
+                              typeOfClamp == ExperimentStringsIt.euglycemic ||
+                              typeOfClamp == ExperimentStringsDe.euglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
@@ -587,7 +650,9 @@ class _Experiment extends State<Experiment> {
                                   dataPointsSuggested: dataPointsSuggested),
                             );
                           } else if (typeOfClamp ==
-                              ExperimentStrings.hypoglycemic) {
+                                  ExperimentStringsEn.hypoglycemic ||
+                              typeOfClamp == ExperimentStringsIt.hypoglycemic ||
+                              typeOfClamp == ExperimentStringsDe.hypoglycemic) {
                             return Container(
                               height: MediaQuery.of(context).size.height * 0.27,
                               color: GluclasAppThemeData.primaryColor,
@@ -657,7 +722,12 @@ class _Experiment extends State<Experiment> {
                                             MainAxisAlignment.spaceEvenly,
                                         children: [
                                           Text(
-                                            ExperimentStrings.lastBG,
+                                            isEnglish
+                                                ? ExperimentStringsEn.lastBG
+                                                : isItalian
+                                                    ? ExperimentStringsIt.lastBG
+                                                    : ExperimentStringsDe
+                                                        .lastBG,
                                             style: TextStyle(
                                                 fontSize: GluclasAppThemeData
                                                     .smallerFontSize),
@@ -671,7 +741,11 @@ class _Experiment extends State<Experiment> {
                                             ),
                                           ),
                                           Text(
-                                            ExperimentStrings.at,
+                                            isEnglish
+                                                ? ExperimentStringsEn.at
+                                                : isItalian
+                                                    ? ExperimentStringsIt.at
+                                                    : ExperimentStringsDe.at,
                                             style: TextStyle(
                                                 fontSize: GluclasAppThemeData
                                                     .smallerFontSize),
@@ -703,7 +777,14 @@ class _Experiment extends State<Experiment> {
                                         children: [
                                           Text(
                                             doseAlreadyInserted
-                                                ? ExperimentStrings.lastGIR
+                                                ? isEnglish
+                                                    ? ExperimentStringsEn
+                                                        .lastGIR
+                                                    : isItalian
+                                                        ? ExperimentStringsIt
+                                                            .lastGIR
+                                                        : ExperimentStringsDe
+                                                            .lastGIR
                                                 : '',
                                             style: TextStyle(
                                                 fontSize: GluclasAppThemeData
@@ -715,7 +796,13 @@ class _Experiment extends State<Experiment> {
                                                 ? (selectedIsSuggested
                                                     ? LastSuggestedDosedb_string
                                                     : LastManualDosedb_string)
-                                                : ExperimentStrings.noGIR,
+                                                : isEnglish
+                                                    ? ExperimentStringsEn.noGIR
+                                                    : isItalian
+                                                        ? ExperimentStringsIt
+                                                            .noGIR
+                                                        : ExperimentStringsDe
+                                                            .noGIR,
                                             style: TextStyle(
                                               fontWeight: FontWeight.bold,
                                               fontSize: GluclasAppThemeData
@@ -725,7 +812,11 @@ class _Experiment extends State<Experiment> {
                                           ),
                                           Text(
                                             doseAlreadyInserted
-                                                ? ExperimentStrings.at
+                                                ? isEnglish
+                                                    ? ExperimentStringsEn.at
+                                                    : isItalian
+                                                        ? ExperimentStringsIt.at
+                                                        : ExperimentStringsDe.at
                                                 : '',
                                             style: TextStyle(
                                                 fontSize: GluclasAppThemeData
@@ -767,7 +858,13 @@ class _Experiment extends State<Experiment> {
                                                   MainAxisAlignment.spaceEvenly,
                                               children: [
                                                 Text(
-                                                  ExperimentStrings.noBG,
+                                                  isEnglish
+                                                      ? ExperimentStringsEn.noBG
+                                                      : isItalian
+                                                          ? ExperimentStringsIt
+                                                              .noBG
+                                                          : ExperimentStringsDe
+                                                              .noBG,
                                                   style: TextStyle(
                                                       fontSize:
                                                           GluclasAppThemeData
@@ -788,7 +885,13 @@ class _Experiment extends State<Experiment> {
                                               MainAxisAlignment.spaceEvenly,
                                           children: [
                                             Text(
-                                              ExperimentStrings.noGIR,
+                                              isEnglish
+                                                  ? ExperimentStringsEn.noGIR
+                                                  : isItalian
+                                                      ? ExperimentStringsIt
+                                                          .noGIR
+                                                      : ExperimentStringsDe
+                                                          .noGIR,
                                               style: TextStyle(
                                                   fontSize: GluclasAppThemeData
                                                       .smallerFontSize),
@@ -827,43 +930,101 @@ class _Experiment extends State<Experiment> {
                         return Column(
                           children: [
                             ListTile(
-                              title: Text(
-                                  ExperimentStrings.experimentNumberWithID(
-                                      idExp)),
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.experimentNumberWithID(
+                                      idExp)
+                                  : isItalian
+                                      ? ExperimentStringsIt
+                                          .experimentNumberWithID(idExp)
+                                      : ExperimentStringsDe
+                                          .experimentNumberWithID(idExp)),
                             ),
                             const SizedBox(height: 10),
                             ListTile(
-                              title: const Text(ExperimentStrings.patientID),
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.patientID
+                                  : isItalian
+                                      ? ExperimentStringsIt.patientID
+                                      : ExperimentStringsDe.patientID),
                               subtitle: Text(pzId),
                             ),
                             ListTile(
-                              title: const Text(ExperimentStrings.patientGroup),
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.patientGroup
+                                  : isItalian
+                                      ? ExperimentStringsIt.patientGroup
+                                      : ExperimentStringsDe.patientGroup),
                               subtitle: Text(pzgroup),
                             ),
                             ListTile(
-                              title: const Text(ExperimentStrings.gender),
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.gender
+                                  : isItalian
+                                      ? ExperimentStringsIt.gender
+                                      : ExperimentStringsDe.gender),
                               subtitle: Text(pzgender),
                             ),
                             ListTile(
-                              title: const Text(ExperimentStrings.age),
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.age
+                                  : isItalian
+                                      ? ExperimentStringsIt.age
+                                      : ExperimentStringsDe.age),
                               subtitle: Text(pzage == 0
-                                  ? ExperimentStrings.notInserted
-                                  : ExperimentStrings.pzAgewithAge(pzage)),
+                                  ? isEnglish
+                                      ? ExperimentStringsEn.notInserted
+                                      : isItalian
+                                          ? ExperimentStringsIt.notInserted
+                                          : ExperimentStringsDe.notInserted
+                                  : isEnglish
+                                      ? ExperimentStringsEn.pzAgewithAge(pzage)
+                                      : isItalian
+                                          ? ExperimentStringsIt.pzAgewithAge(
+                                              pzage)
+                                          : ExperimentStringsDe.pzAgewithAge(
+                                              pzage)),
                             ),
                             ListTile(
-                              title: const Text(ExperimentStrings.height),
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.height
+                                  : isItalian
+                                      ? ExperimentStringsIt.height
+                                      : ExperimentStringsDe.height),
                               subtitle: Text(pzheight == 0
-                                  ? ExperimentStrings.notInserted
-                                  : ExperimentStrings.pzHeightwithHeight(
-                                      pzheight)),
+                                  ? isEnglish
+                                      ? ExperimentStringsEn.notInserted
+                                      : isItalian
+                                          ? ExperimentStringsIt.notInserted
+                                          : ExperimentStringsDe.notInserted
+                                  : isEnglish
+                                      ? ExperimentStringsEn.pzHeightwithHeight(
+                                          pzheight)
+                                      : isItalian
+                                          ? ExperimentStringsIt
+                                              .pzHeightwithHeight(pzheight)
+                                          : ExperimentStringsDe
+                                              .pzWeightwithWeight(pzweight)),
                             ),
                             ListTile(
-                              title: const Text(ExperimentStrings.weight),
-                              subtitle: Text(pzweight == 0
-                                  ? ExperimentStrings.notInserted
-                                  : ExperimentStrings.pzWeightwithWeight(
-                                      pzweight)),
-                            ),
+                                title: Text(isEnglish
+                                    ? ExperimentStringsEn.weight
+                                    : isItalian
+                                        ? ExperimentStringsIt.weight
+                                        : ExperimentStringsDe.weight),
+                                subtitle: Text(pzweight == 0
+                                    ? isEnglish
+                                        ? ExperimentStringsEn.notInserted
+                                        : isItalian
+                                            ? ExperimentStringsIt.notInserted
+                                            : ExperimentStringsDe.notInserted
+                                    : isEnglish
+                                        ? ExperimentStringsEn
+                                            .pzWeightwithWeight(pzweight)
+                                        : isItalian
+                                            ? ExperimentStringsIt
+                                                .pzWeightwithWeight(pzweight)
+                                            : ExperimentStringsDe
+                                                .pzWeightwithWeight(pzweight))),
                           ],
                         );
                       } else {
@@ -890,6 +1051,11 @@ class _Experiment extends State<Experiment> {
       builder: (BuildContext context) {
         String measurement = ''; // Variabile per memorizzare il valore inserito
         bool confirmClicked = false;
+        final languageProvider =
+            Provider.of<LanguageProvider>(context, listen: false);
+        final isEnglish = languageProvider.currentLanguage == 'en';
+        final isItalian = languageProvider.currentLanguage == 'it';
+        final isGerman = languageProvider.currentLanguage == 'de';
 
         _measurementdialogTimerController.start(); //parte secondo timer
         _dosedialog = true;
@@ -898,9 +1064,14 @@ class _Experiment extends State<Experiment> {
             title: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(ExperimentStrings.insertNewBG,
-                    style: TextStyle(
-                        fontSize: GluclasAppThemeData.smallFontSize + 2)),
+                Text(
+                    isEnglish
+                        ? ExperimentStringsEn.insertNewBG
+                        : isItalian
+                            ? ExperimentStringsIt.insertNewBG
+                            : ExperimentStringsDe.insertNewBG,
+                    style:
+                        TextStyle(fontSize: GluclasAppThemeData.smallFontSize)),
                 InkWell(
                   child: const Icon(Icons.close),
                   onTap: () {
@@ -921,7 +1092,13 @@ class _Experiment extends State<Experiment> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(ExperimentStrings.insertBGValue),
+                          Text(
+                            isEnglish
+                                ? ExperimentStringsEn.insertBGValue
+                                : isItalian
+                                    ? ExperimentStringsIt.insertBGValue
+                                    : ExperimentStringsDe.insertBGValue,
+                          ),
                           TextField(
                             controller: inrController,
                             onChanged: (value) {
@@ -938,7 +1115,11 @@ class _Experiment extends State<Experiment> {
                             },
                             decoration: InputDecoration(
                               errorText: measurement.isEmpty
-                                  ? ExperimentStrings.insertValue
+                                  ? isEnglish
+                                      ? ExperimentStringsEn.insertValue
+                                      : isItalian
+                                          ? ExperimentStringsIt.insertValue
+                                          : ExperimentStringsDe.insertValue
                                   : null,
                               errorStyle: TextStyle(
                                   color: GluclasAppThemeData
@@ -962,7 +1143,11 @@ class _Experiment extends State<Experiment> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(ExperimentStrings.insertTime),
+                          Text(isEnglish
+                              ? ExperimentStringsEn.insertTime
+                              : isItalian
+                                  ? ExperimentStringsIt.insertTime
+                                  : ExperimentStringsDe.insertTime),
                           TextField(
                             controller: timeController,
                             decoration: const InputDecoration(
@@ -1013,9 +1198,12 @@ class _Experiment extends State<Experiment> {
 
                                 //Consumer<appProvider>(builder: (context, provider, child) {
 
-                                return FloatingActionButton(
-                                    child:
-                                        const Text(ExperimentStrings.confirm),
+                                return TextButton(
+                                    child: Text(isEnglish
+                                        ? ExperimentStringsEn.confirm
+                                        : isItalian
+                                            ? ExperimentStringsIt.confirm
+                                            : ExperimentStringsDe.confirm),
                                     onPressed: () async {
                                       //prendi last idData associato a quel EXP e poi incrementa QUAQUA
 
@@ -1026,7 +1214,13 @@ class _Experiment extends State<Experiment> {
                                         if (parsedValue < 20 ||
                                             parsedValue > 400) {
                                           Fluttertoast.showToast(
-                                            msg: ExperimentStrings.outOfRange,
+                                            msg: isEnglish
+                                                ? ExperimentStringsEn.outOfRange
+                                                : isItalian
+                                                    ? ExperimentStringsIt
+                                                        .outOfRange
+                                                    : ExperimentStringsDe
+                                                        .outOfRange,
                                             toastLength: Toast.LENGTH_SHORT,
                                             gravity: ToastGravity.BOTTOM,
                                             timeInSecForIosWeb: 1,
@@ -1130,8 +1324,14 @@ class _Experiment extends State<Experiment> {
                                             }
                                           } else {
                                             Fluttertoast.showToast(
-                                              msg:
-                                                  ExperimentStrings.fiveMinutes,
+                                              msg: isEnglish
+                                                  ? ExperimentStringsEn
+                                                      .fiveMinutes
+                                                  : isItalian
+                                                      ? ExperimentStringsIt
+                                                          .fiveMinutes
+                                                      : ExperimentStringsDe
+                                                          .fiveMinutes,
                                               toastLength: Toast.LENGTH_SHORT,
                                               gravity: ToastGravity.BOTTOM,
                                               timeInSecForIosWeb: 2,
@@ -1147,8 +1347,14 @@ class _Experiment extends State<Experiment> {
                                         }
                                       } else {
                                         Fluttertoast.showToast(
-                                          msg: ExperimentStrings
-                                              .insertValueforBG,
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn
+                                                  .insertValueforBG
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .insertValueforBG
+                                                  : ExperimentStringsDe
+                                                      .insertValueforBG,
                                           toastLength: Toast.LENGTH_SHORT,
                                           gravity: ToastGravity.BOTTOM,
                                           timeInSecForIosWeb: 1,
@@ -1166,9 +1372,12 @@ class _Experiment extends State<Experiment> {
 
                                     //Consumer<appProvider>(builder: (context, provider, child) {
 
-                                    FloatingActionButton(
-                                        child: const Text(
-                                            ExperimentStrings.confirm),
+                                    TextButton(
+                                        child: Text(isEnglish
+                                            ? ExperimentStringsEn.confirm
+                                            : isItalian
+                                                ? ExperimentStringsIt.confirm
+                                                : ExperimentStringsDe.confirm),
                                         onPressed: () async {
                                           //prendi last idData associato a quel EXP e poi incrementa QUAQUA
                                           double? parsedValue =
@@ -1178,8 +1387,14 @@ class _Experiment extends State<Experiment> {
                                             if (parsedValue < 20 ||
                                                 parsedValue > 400) {
                                               Fluttertoast.showToast(
-                                                msg: ExperimentStrings
-                                                    .outOfRange,
+                                                msg: isEnglish
+                                                    ? ExperimentStringsEn
+                                                        .outOfRange
+                                                    : isItalian
+                                                        ? ExperimentStringsIt
+                                                            .outOfRange
+                                                        : ExperimentStringsDe
+                                                            .outOfRange,
                                                 toastLength: Toast.LENGTH_SHORT,
                                                 gravity: ToastGravity.BOTTOM,
                                                 timeInSecForIosWeb: 1,
@@ -1294,9 +1509,15 @@ class _Experiment extends State<Experiment> {
                                                 ScaffoldMessenger.of(context)
                                                     .showSnackBar(
                                                   SnackBar(
-                                                    content: const Text(
-                                                      ExperimentStrings
-                                                          .fiveMinutes,
+                                                    content: Text(
+                                                      isEnglish
+                                                          ? ExperimentStringsEn
+                                                              .fiveMinutes
+                                                          : isItalian
+                                                              ? ExperimentStringsIt
+                                                                  .fiveMinutes
+                                                              : ExperimentStringsDe
+                                                                  .fiveMinutes,
                                                       style: TextStyle(
                                                           fontWeight:
                                                               FontWeight.bold),
@@ -1312,8 +1533,14 @@ class _Experiment extends State<Experiment> {
                                             }
                                           } else {
                                             Fluttertoast.showToast(
-                                              msg: ExperimentStrings
-                                                  .insertValueforBG,
+                                              msg: isEnglish
+                                                  ? ExperimentStringsEn
+                                                      .insertValueforBG
+                                                  : isItalian
+                                                      ? ExperimentStringsIt
+                                                          .insertValueforBG
+                                                      : ExperimentStringsDe
+                                                          .insertValueforBG,
                                               toastLength: Toast.LENGTH_SHORT,
                                               gravity: ToastGravity.BOTTOM,
                                               timeInSecForIosWeb: 1,
@@ -1356,6 +1583,12 @@ class _Experiment extends State<Experiment> {
     var prefs = Provider.of<Preferences>(context, listen: false);
     int idExp = prefs.getIdExperiment();
     bool suggestionON = prefs.getSuggestionOn();
+
+    final languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
+    final isEnglish = languageProvider.currentLanguage == 'en';
+    final isItalian = languageProvider.currentLanguage == 'it';
+    final isGerman = languageProvider.currentLanguage == 'de';
 
     var databaseRepository =
         Provider.of<DatabaseRepository>(context, listen: false);
@@ -1415,9 +1648,14 @@ class _Experiment extends State<Experiment> {
           title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(ExperimentStrings.insertNewGIR,
-                  style:
-                      TextStyle(fontSize: GluclasAppThemeData.mediumFontSize)),
+              Text(
+                  isEnglish
+                      ? ExperimentStringsEn.insertNewGIR
+                      : isItalian
+                          ? ExperimentStringsIt.insertNewGIR
+                          : ExperimentStringsDe.insertNewGIR,
+                  style: TextStyle(
+                      fontSize: GluclasAppThemeData.mediumFontSize - 3)),
               InkWell(
                 child: const Icon(Icons.close),
                 onTap: () {
@@ -1434,35 +1672,57 @@ class _Experiment extends State<Experiment> {
               suggestionON
                   ? Row(
                       children: [
-                        const Column(
+                        Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                ExperimentStrings.suggestedGIR,
+                                isEnglish
+                                    ? ExperimentStringsEn.suggestedGIR
+                                    : isItalian
+                                        ? ExperimentStringsIt.suggestedGIR
+                                        : ExperimentStringsDe.suggestedGIR,
+                                style: TextStyle(
+                                    fontSize:
+                                        GluclasAppThemeData.smallerFontSize -
+                                            1),
                               ),
-                              Text(
-                                ExperimentStrings.glucoseInfusion,
-                              ),
+                              // Text(
+                              //   isEnglish
+                              //       ? ExperimentStringsEn.glucoseInfusion
+                              //       : ExperimentStringsIt.glucoseInfusion,
+                              // ),
                             ]),
                         const SizedBox(width: 15),
                         Text(
                           suggestionON
-                              ? '$doseSuggestedString g'
-                              : 'Suggestion OFF',
+                              ? '$doseSuggestedString g/min'
+                              : isEnglish
+                                  ? ExperimentStringsEn.suggestionOFF
+                                  : isItalian
+                                      ? ExperimentStringsIt.suggestionOFF
+                                      : ExperimentStringsDe.suggestionOFF,
                           style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: GluclasAppThemeData.mediumFontSize + 2),
+                              fontSize: GluclasAppThemeData.smallFontSize + 2),
                         ),
                       ],
                     )
-                  : const Text(ExperimentStrings.suggestionOFF),
+                  : Text(isEnglish
+                      ? ExperimentStringsEn.suggestionOFF
+                      : isItalian
+                          ? ExperimentStringsIt.suggestionOFF
+                          : ExperimentStringsDe.suggestionOFF),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(ExperimentStrings.administredGIR),
+                      Text(isEnglish
+                          ? ExperimentStringsEn.administredGIR
+                          : isItalian
+                              ? ExperimentStringsIt.administredGIR
+                              : ExperimentStringsDe.administredGIR),
                     ],
                   ),
                   const SizedBox(width: 10),
@@ -1480,10 +1740,14 @@ class _Experiment extends State<Experiment> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(ExperimentStrings.insertTime),
+                      Text(isEnglish
+                          ? ExperimentStringsEn.insertTime
+                          : isItalian
+                              ? ExperimentStringsIt.insertTime
+                              : ExperimentStringsDe.insertTime),
                     ],
                   ),
                   const SizedBox(width: 10),
@@ -1503,7 +1767,11 @@ class _Experiment extends State<Experiment> {
                   Expanded(
                     child: Text(
                       suggestionON
-                          ? ExperimentStrings.confirmWithoutSpecifying
+                          ? isEnglish
+                              ? ExperimentStringsEn.confirmWithoutSpecifying
+                              : isItalian
+                                  ? ExperimentStringsIt.confirmWithoutSpecifying
+                                  : ExperimentStringsDe.confirmWithoutSpecifying
                           : '',
                       style: TextStyle(
                         color: GluclasAppThemeData.lineColor,
@@ -1640,8 +1908,15 @@ class _Experiment extends State<Experiment> {
                                   if (actualDose < 0 && doseSuggested < 0) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: const Text(
-                                          ExperimentStrings.insertValidGIR,
+                                        content: Text(
+                                          isEnglish
+                                              ? ExperimentStringsEn
+                                                  .insertValidGIR
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .insertValidGIR
+                                                  : ExperimentStringsDe
+                                                      .insertValidGIR,
                                           style: TextStyle(
                                               fontWeight: FontWeight.bold),
                                         ),
@@ -1662,7 +1937,11 @@ class _Experiment extends State<Experiment> {
                                     _doseDialogClosedManually = false;
                                   }
                                 },
-                                child: const Text(ExperimentStrings.confirm),
+                                child: Text(isEnglish
+                                    ? ExperimentStringsEn.confirm
+                                    : isItalian
+                                        ? ExperimentStringsIt.confirm
+                                        : ExperimentStringsDe.confirm),
                               );
                             } else {
                               return const CircularProgressIndicator();

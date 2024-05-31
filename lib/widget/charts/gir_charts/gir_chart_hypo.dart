@@ -1,5 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:gluclas_app/language_provider.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_data.dart';
@@ -23,6 +27,22 @@ class _DoseLineChartWidgetState extends State<GirChartHypo> {
   Widget build(BuildContext context) {
     return Consumer<DatabaseRepository>(builder: (context, dbr, child) {
       var prefs = Provider.of<Preferences>(context, listen: false);
+      final languageProvider =
+          Provider.of<LanguageProvider>(context, listen: false);
+      final isEnglish = languageProvider.currentLanguage == 'en';
+      final isItalian = languageProvider.currentLanguage == 'it';
+      final isGerman = languageProvider.currentLanguage == 'de';
+
+      final administredGIR = isEnglish
+          ? ChartsTitlesStringsEn.administredGIR
+          : isItalian
+              ? ChartsTitlesStringsIt.administredGIR
+              : ChartsTitlesStringsDe.administredGIR;
+      final suggestedGIR = isEnglish
+          ? ChartsTitlesStringsEn.suggestedGIR
+          : isItalian
+              ? ChartsTitlesStringsIt.suggestedGIR
+              : ChartsTitlesStringsDe.suggestedGIR;
       int idExp = prefs.getIdExperiment();
       return FutureBuilder<List<ExperimentData>>(
           future: dbr.findExperimentDataWithoutWrongDose(idExp),
@@ -46,10 +66,9 @@ class _DoseLineChartWidgetState extends State<GirChartHypo> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Text('Actual Infusion',
+                        Text(administredGIR,
                             style: TextStyle(
-                                fontSize:
-                                    GluclasAppThemeData.mediumFontSize - 2)),
+                                fontSize: GluclasAppThemeData.smallFontSize)),
                         const SizedBox(width: 16),
                         Container(
                           width: 12,
@@ -62,10 +81,9 @@ class _DoseLineChartWidgetState extends State<GirChartHypo> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Text('Suggested Infusion',
+                        Text(suggestedGIR,
                             style: TextStyle(
-                                fontSize:
-                                    GluclasAppThemeData.mediumFontSize - 2)),
+                                fontSize: GluclasAppThemeData.smallFontSize)),
                       ],
                     ),
                   ),
@@ -83,7 +101,8 @@ class _DoseLineChartWidgetState extends State<GirChartHypo> {
                               minY: -0.05,
                               maxY: 1,
                               lineTouchData: LineTouchData(enabled: true),
-                              titlesData: DoseTitlesGlucose.getTitleData(),
+                              titlesData:
+                                  DoseTitlesGlucose.getTitleData(context),
                               gridData: FlGridData(
                                 show: true,
                                 verticalInterval: 5,
