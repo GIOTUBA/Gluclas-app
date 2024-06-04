@@ -21,6 +21,8 @@ import 'package:gluclas_app/screens/home.dart';
 import 'package:gluclas_app/shared_preferences.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
+// This page shows the choesen experiment stopped, it doesn't have the timer and it doesn't permit to insert new blood glucose values of glucose infusion rates
+
 class ExperimentStopped extends StatefulWidget {
   const ExperimentStopped({super.key});
   static const routename = 'ExperimentStopped';
@@ -45,7 +47,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
   bool measurementInserted = false;
   bool doseInserted = false;
-  int remainingSeconds = 300;
   //final int duration_global = 30; //nel mio caso 24h
   final int duration_measurmentDialog = 15;
   final int duration_doseDialog = 10;
@@ -59,6 +60,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     });
   }
 
+  @override
   Widget build(BuildContext context) {
     MediaQueryData mediaQueryData = MediaQuery.of(context);
     // Ottieni le dimensioni dello schermo
@@ -116,6 +118,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 ],
               ),
               Divider(height: 10, color: GluclasAppThemeData.trasparentColor),
+
+              // Blood Glucose Chart
               Consumer<DatabaseRepository>(
                 builder: (context, dbr, child) {
                   return FutureBuilder(
@@ -152,6 +156,14 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                             color: GluclasAppThemeData.primaryColor,
                             child: BgChartHypo(dataPoints: dataPoints),
                           );
+                        } else if (typeOfClamp == ExperimentStringsEn.isoIV ||
+                            typeOfClamp == ExperimentStringsIt.isoIV ||
+                            typeOfClamp == ExperimentStringsDe.isoIV) {
+                          return Container(
+                            height: MediaQuery.of(context).size.height * 0.27,
+                            color: GluclasAppThemeData.primaryColor,
+                            child: BgChartHyper(dataPoints: dataPoints),
+                          );
                         } else {
                           return const CircularProgressIndicator();
                         }
@@ -162,7 +174,10 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                   );
                 },
               ),
+
               const Divider(height: 20, color: Colors.transparent),
+
+              // Glucose Infusion Rate Chart
               Consumer<DatabaseRepository>(
                 builder: (context, dbr, child) {
                   return FutureBuilder(
@@ -208,6 +223,17 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                               dataPointsSuggested: dataPointsSuggested,
                             ),
                           );
+                        } else if (typeOfClamp == ExperimentStringsEn.isoIV ||
+                            typeOfClamp == ExperimentStringsIt.isoIV ||
+                            typeOfClamp == ExperimentStringsDe.isoIV) {
+                          return Container(
+                            height: MediaQuery.of(context).size.height * 0.27,
+                            color: GluclasAppThemeData.primaryColor,
+                            child: GirChartHyper(
+                              dataPointsActual: dataPointsActual,
+                              dataPointsSuggested: dataPointsSuggested,
+                            ),
+                          );
                         } else {
                           return const CircularProgressIndicator();
                         }
@@ -218,11 +244,12 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                   );
                 },
               ),
+
               const Divider(height: 20, color: Colors.transparent),
+
               Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                 return FutureBuilder(
-                    future: dbr.findLastExperimentDataByIdExp(
-                        idExp), // da cambiare provider in db per trovare ultimo dato sennò al restart non trova dati. HO TOLO LA RICHIESTA DI IDDATA TATNO SI PRENDE COMUNQUE L'ULTIMO DATO DELL'ESPERIMENTO SOLO CON L'IDEXP
+                    future: dbr.findLastExperimentDataByIdExp(idExp),
                     builder: (context, snapshot) {
                       if (snapshot.hasData) {
                         final data = snapshot.data;
@@ -256,6 +283,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
+                              // Last measurement Card, shows the last blood glucose measurement and the time of the measurement.
                               Expanded(
                                 child: Card(
                                   shape: RoundedRectangleBorder(
@@ -309,6 +337,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                   ),
                                 ),
                               ),
+
+                              // Last dose Card, shows the last glucose infusion rate and the time of the dose.
                               Expanded(
                                 child: Card(
                                   shape: RoundedRectangleBorder(

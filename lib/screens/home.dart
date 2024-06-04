@@ -7,12 +7,13 @@ import 'package:gluclas_app/screens/onboarding.dart';
 import 'package:gluclas_app/screens/experiment.dart';
 import 'package:gluclas_app/screens/experiment_stopped.dart';
 import 'package:gluclas_app/shared_preferences.dart';
-import 'package:gluclas_app/widget/confirmation_dialogs.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
+
+// This is the homepage of the app, where the user can create a new experiment, access ongoing experiments, access stopped experiments and delete stopped experiments
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -49,8 +50,7 @@ class _HomePageState extends State<HomePage> {
                 Navigator.pushNamedAndRemoveUntil(
                   context,
                   LanguageSelectionPage.routename,
-                  (route) =>
-                      false, // Rimuovi tutte le route precedenti dallo stack
+                  (route) => false, //  PER IL DEBUG, DA TOGLIERE NELLA VERA APP
                 );
               }),
         ],
@@ -70,7 +70,7 @@ class _HomePageState extends State<HomePage> {
                       : isItalian
                           ? HomeStringsIt.welcome
                           : HomeStringsDe.welcome,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: GluclasAppThemeData.biggestFontSize -
                         3, // Font più grande
                     fontWeight: FontWeight.bold,
@@ -90,7 +90,7 @@ class _HomePageState extends State<HomePage> {
                         : isItalian
                             ? HomeStringsIt.appDescription
                             : HomeStringsDe.appDescription,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: GluclasAppThemeData.mediumFontSize,
                       color: GluclasAppThemeData.textColor,
                     ),
@@ -99,6 +99,9 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
+
+            // BUTTON TO CREATE NEW EXPERIMENT
+
             Expanded(
                 flex: 4,
                 child: Column(
@@ -119,23 +122,23 @@ class _HomePageState extends State<HomePage> {
                             backgroundColor: GluclasAppThemeData.tertiaryColor,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 20, vertical: 15),
-                            side: BorderSide(
+                            side: const BorderSide(
                                 color: GluclasAppThemeData.secondaryColor,
                                 width: 4),
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.add_circle_outline,
+                              const Icon(Icons.add_circle_outline,
                                   color: GluclasAppThemeData.secondaryColor,
                                   size: 30),
-                              SizedBox(width: 10),
+                              const SizedBox(width: 10),
                               Text(
                                 isEnglish
                                     ? HomeStringsEn.createNewExperiment
                                     : isItalian
                                         ? HomeStringsIt.createNewExperiment
                                         : HomeStringsDe.createNewExperiment,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   color: GluclasAppThemeData.textColor,
                                   fontSize: GluclasAppThemeData.smallFontSize,
                                 ),
@@ -145,6 +148,9 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ],
                     ),
+
+                    // BUTTON TO ACCESS THE ONGOING EXPERIMENTS
+
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Consumer<DatabaseRepository>(
                           builder: (context, dbr, child) {
@@ -194,10 +200,10 @@ class _HomePageState extends State<HomePage> {
                                           },
                                           child: Row(
                                             children: [
-                                              Icon(Icons.refresh_outlined,
+                                              const Icon(Icons.refresh_outlined,
                                                   color: GluclasAppThemeData
                                                       .secondaryColor),
-                                              SizedBox(width: 10),
+                                              const SizedBox(width: 10),
                                               Text(
                                                 isEnglish
                                                     ? HomeStringsEn
@@ -207,7 +213,7 @@ class _HomePageState extends State<HomePage> {
                                                             .ongoingExperiment
                                                         : HomeStringsDe
                                                             .ongoingExperiment,
-                                                style: TextStyle(
+                                                style: const TextStyle(
                                                   color: GluclasAppThemeData
                                                       .textColor,
                                                   fontSize: GluclasAppThemeData
@@ -229,6 +235,9 @@ class _HomePageState extends State<HomePage> {
                             });
                       })
                     ]),
+
+                    // BUTTON TO ACCESS THE STOPPED EXPERIMENTS
+
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -281,10 +290,11 @@ class _HomePageState extends State<HomePage> {
                                             },
                                             child: Row(
                                               children: [
-                                                Icon(Icons.stop_circle_outlined,
+                                                const Icon(
+                                                    Icons.stop_circle_outlined,
                                                     color: GluclasAppThemeData
                                                         .fourthColor),
-                                                SizedBox(width: 10),
+                                                const SizedBox(width: 10),
                                                 Text(
                                                   isEnglish
                                                       ? HomeStringsEn
@@ -294,7 +304,7 @@ class _HomePageState extends State<HomePage> {
                                                               .stoppedExperiment
                                                           : HomeStringsDe
                                                               .stoppedExperiment,
-                                                  style: TextStyle(
+                                                  style: const TextStyle(
                                                     color: GluclasAppThemeData
                                                         .textColor,
                                                     fontSize:
@@ -320,6 +330,9 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ],
                     ),
+
+                    // BUTTON TO DELETE STOPPED EXPERIMENTS
+
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -429,6 +442,7 @@ class _HomePageState extends State<HomePage> {
 
                                               if (confirmDelete == true) {
                                                 // Se l'utente ha confermato, elimina l'esperimento
+                                                // ignore: use_build_context_synchronously
                                                 await Provider.of<
                                                             DatabaseRepository>(
                                                         context,
@@ -464,12 +478,12 @@ class _HomePageState extends State<HomePage> {
                                             },
                                             child: Row(
                                               children: [
-                                                Icon(
+                                                const Icon(
                                                     Icons
                                                         .delete_forever_outlined,
                                                     color: GluclasAppThemeData
                                                         .fourthColor),
-                                                SizedBox(width: 10),
+                                                const SizedBox(width: 10),
                                                 Text(
                                                   isEnglish
                                                       ? HomeStringsEn
@@ -479,7 +493,7 @@ class _HomePageState extends State<HomePage> {
                                                               .deleteStoppedExperiment
                                                           : HomeStringsDe
                                                               .deleteStoppedExperiment,
-                                                  style: TextStyle(
+                                                  style: const TextStyle(
                                                     color: GluclasAppThemeData
                                                         .textColor,
                                                     fontSize:

@@ -22,7 +22,7 @@ class ConfirmationDialogs {
     this._dosedialogTimerController,
   );
 
-// Funzione per mostrare il dialogo di conferma
+// Function to show a confirmation dialog when the user wants to go back to the home page
   void showConfirmationDialogBack(
     BuildContext context, {
     CountdownController? controller,
@@ -113,6 +113,7 @@ class ConfirmationDialogs {
     );
   }
 
+// Function to show a confirmation dialog when the user wants to stop the experiment
   void showConfirmationDialogStopped(
       BuildContext context, DatabaseRepository repository, int experimentId) {
     var prefs = Provider.of<Preferences>(context, listen: false);
@@ -128,7 +129,9 @@ class ConfirmationDialogs {
           title: Text(
             isEnglish
                 ? ConfirmationDialogsStringsEn.stopExperiment
-                : ConfirmationDialogsStringsIt.stopExperiment,
+                : isItalian
+                    ? ConfirmationDialogsStringsIt.stopExperiment
+                    : ConfirmationDialogsStringsDe.stopExperiment,
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           content: Text(
@@ -196,6 +199,7 @@ class ConfirmationDialogs {
     );
   }
 
+// Function to show a confirmation dialog when the user wants to go back to the home page (no timers)
   static void showConfirmationDialog(BuildContext context) {
     showDialog(
       context: context,

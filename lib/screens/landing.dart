@@ -10,6 +10,8 @@ import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/experiment.dart';
 import 'package:gluclas_app/shared_preferences.dart';
 
+// This is the landing page, a transition page between the onboarding and the experiment
+
 class LandingPage extends StatelessWidget {
   final String pzId;
   final String pzgender;
@@ -59,7 +61,7 @@ class LandingPage extends StatelessWidget {
                                 ? LandingStringsIt.whenReady
                                 : LandingStringsDe.whenReady,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                             fontSize: GluclasAppThemeData.bigFontSize),
                       ),
                     ),
@@ -90,16 +92,16 @@ class LandingPage extends StatelessWidget {
                           Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(
-                                builder: (context) => Experiment()),
+                                builder: (context) => const Experiment()),
                           );
                         },
-                        child: Icon(Icons.play_arrow,
-                            size: 50,
-                            color: GluclasAppThemeData.secondaryColor),
                         style: ElevatedButton.styleFrom(
                           shape: const CircleBorder(),
                           padding: const EdgeInsets.all(20),
                         ),
+                        child: const Icon(Icons.play_arrow,
+                            size: 50,
+                            color: GluclasAppThemeData.secondaryColor),
                       ),
                     ),
                   ],
@@ -116,7 +118,7 @@ class LandingPage extends StatelessWidget {
                                 ? LandingStringsIt.whenReady
                                 : LandingStringsDe.whenReady,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                             fontSize: GluclasAppThemeData.bigFontSize),
                       ),
                     ),
@@ -153,13 +155,13 @@ class LandingPage extends StatelessWidget {
                                 builder: (context) => Experiment()),
                           );
                         },
-                        child: Icon(Icons.play_arrow,
-                            size: 50,
-                            color: GluclasAppThemeData.secondaryColor),
                         style: ElevatedButton.styleFrom(
                           shape: const CircleBorder(),
                           padding: const EdgeInsets.all(20),
                         ),
+                        child: const Icon(Icons.play_arrow,
+                            size: 50,
+                            color: GluclasAppThemeData.secondaryColor),
                       ),
                     ),
                   ],

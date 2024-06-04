@@ -37,6 +37,7 @@ class OnboardingStringsDe {
   static const String hyperglycemic = 'Hyperglykämische Klemme';
   static const String euglycemic = 'Euglykämische Klemme';
   static const String hypoglycemic = 'Hypoglykämische Klemme';
+  static const String isoIV = 'Iso-IV-Klemme';
   static const String confirm = 'Bestätigen';
   static const String typeOfClampNotSelected =
       'Bitte wählen Sie "Klemmentyp" aus';
@@ -67,6 +68,7 @@ class ExperimentStringsDe {
   static const String hyperglycemic = 'Hyperglykämische Klemme';
   static const String euglycemic = 'Euglykämische Klemme';
   static const String hypoglycemic = 'Hypoglykämische Klemme';
+  static const String isoIV = 'Iso-IV-Klemme';
   static const String lastGIR = 'Letzte IV-Glukoseinfusion (g/min): ';
   static const String lastBG = 'Letzte BG-Messung (mg/dl):';
   static const String noGIR = 'Keine Glukoseinfusion aufgezeichnet ';

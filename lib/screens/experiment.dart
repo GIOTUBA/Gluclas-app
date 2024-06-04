@@ -7,9 +7,11 @@ import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_eu.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_hyper.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_hypo.dart';
+import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_40g_chart.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_eu.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hyper.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hypo.dart';
+import 'package:gluclas_app/widget/charts/gir_charts/gir_iso-iv_40g_chart.dart';
 import 'package:gluclas_app/widget/confirmation_dialogs.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
@@ -29,6 +31,9 @@ import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:lite_rolling_switch/lite_rolling_switch.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
+// This is the Experiment page, the main page of the app where the experiment is conducted. The user can add blood glucose measurements
+// and insulin infusions. The page also displays the blood glucose and insulin infusion rate charts.
+
 class Experiment extends StatefulWidget {
   const Experiment({super.key});
   static const routename = 'Experiment';
@@ -38,6 +43,7 @@ class Experiment extends StatefulWidget {
 }
 
 class _Experiment extends State<Experiment> {
+  late PIDController pidController;
   _Experiment();
 
   final CountdownController _controller = CountdownController(autoStart: true);
@@ -83,6 +89,7 @@ class _Experiment extends State<Experiment> {
   @override
   void initState() {
     super.initState();
+    pidController = PIDController(0, 0, 0, samplingTime / 60, 0);
     WidgetsBinding.instance?.addPostFrameCallback((_) {
       showMeasurementDialog(context);
       // fetchTstart(Provider.of<appProvider>(context, listen: false).ID);
@@ -188,6 +195,7 @@ class _Experiment extends State<Experiment> {
           backgroundColor: GluclasAppThemeData.primaryColor,
 
           items: [
+            // Button to turn on/off the suggestion
             BottomNavigationBarItem(
               icon: LiteRollingSwitch(
                 value: suggestionON,
@@ -215,6 +223,8 @@ class _Experiment extends State<Experiment> {
                       ? ExperimentStringsIt.suggestion
                       : ExperimentStringsDe.suggestion),
             ),
+
+            // Button to add a new measurement or infusion
             BottomNavigationBarItem(
               label: isEnglish
                   ? ExperimentStringsEn.add
@@ -307,6 +317,8 @@ class _Experiment extends State<Experiment> {
                 ),
               ),
             ),
+
+            // Button to stop the experiment
             BottomNavigationBarItem(
                 icon:
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -362,8 +374,7 @@ class _Experiment extends State<Experiment> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                //////////FIRST COUNTDOWN /////////////
-                                ///
+                                // FIRST COUNTDOWN, shows the remaining time for the next BG measurement. At the end of the timer the user is asked to insert a new measurement by showing the measurement dialog.
                                 Consumer<DatabaseRepository>(
                                   builder: (context, dbr, child) {
                                     return FutureBuilder<List<ExperimentInfo?>>(
@@ -416,7 +427,8 @@ class _Experiment extends State<Experiment> {
 
                                                         return Text(
                                                           '${minutes.toString().padLeft(2, '0')}m ${seconds.toString().padLeft(2, '0')}s',
-                                                          style: TextStyle(
+                                                          style:
+                                                              const TextStyle(
                                                             fontSize:
                                                                 GluclasAppThemeData
                                                                         .bigFontSize +
@@ -473,7 +485,7 @@ class _Experiment extends State<Experiment> {
                                   },
                                 ),
 
-                                ////////// SECOND COUTNDOWN //////////
+                                // Second countdown, calculates the remaining time for the measurement dialog to close automatically (the second countdown is not visibile). At the end of the timer the dialog is closed.
                                 Opacity(
                                   opacity: showSecondCountdown ? 1.0 : 0.0,
                                   child: Countdown(
@@ -481,16 +493,6 @@ class _Experiment extends State<Experiment> {
                                         _measurementdialogTimerController,
                                     seconds: duration_measurmentDialog,
                                     build: (BuildContext context, double time) {
-                                      //SAVE TIMER IN SP
-                                      int hours = (time / 3600).floor();
-                                      int minutes =
-                                          ((time % 3600) / 60).floor();
-                                      int seconds = (time % 60).floor();
-                                      var prefs = Provider.of<Preferences>(
-                                          context,
-                                          listen: false);
-                                      //prefs.saveTimerMeasurement(
-                                      //'$hours:$minutes:$seconds');
                                       return Text(
                                         '${time.toStringAsFixed(1)}s',
                                         style: TextStyle(
@@ -517,23 +519,13 @@ class _Experiment extends State<Experiment> {
                                   ),
                                 ),
 
-                                ////////////////////THIRD COUNTDOWN ////////////7
+                                // Third countdown, calculates the remaining time for the dose dialog to close automatically (the third countdown is not visibile). At the end of the timer the dialog is closed.
                                 Opacity(
                                   opacity: showThirdCountdown ? 1.0 : 0.0,
                                   child: Countdown(
                                     controller: _dosedialogTimerController,
                                     seconds: duration_doseDialog,
                                     build: (BuildContext context, double time) {
-                                      //SAVE TIMER IN SP
-                                      int hours = (time / 3600).floor();
-                                      int minutes =
-                                          ((time % 3600) / 60).floor();
-                                      int seconds = (time % 60).floor();
-                                      var prefs = Provider.of<Preferences>(
-                                          context,
-                                          listen: false);
-                                      //prefs.saveTimerDose(
-                                      //  '$hours:$minutes:$seconds');
                                       return Text(
                                         '${time.toStringAsFixed(1)}s',
                                         style: TextStyle(
@@ -567,6 +559,7 @@ class _Experiment extends State<Experiment> {
                       ),
                     )),
 
+                // Blood glucose chart
                 Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                   return FutureBuilder(
                       future: dbr.findOneExperiment(idExp),
@@ -605,6 +598,14 @@ class _Experiment extends State<Experiment> {
                               color: GluclasAppThemeData.primaryColor,
                               child: BgChartHypo(dataPoints: dataPoints),
                             );
+                          } else if (typeOfClamp == ExperimentStringsEn.isoIV ||
+                              typeOfClamp == ExperimentStringsIt.isoIV ||
+                              typeOfClamp == ExperimentStringsDe.isoIV) {
+                            return Container(
+                              height: MediaQuery.of(context).size.height * 0.27,
+                              color: GluclasAppThemeData.primaryColor,
+                              child: BgChartISO(dataPoints: dataPoints),
+                            );
                           } else {
                             return const CircularProgressIndicator();
                           }
@@ -616,6 +617,7 @@ class _Experiment extends State<Experiment> {
 
                 Divider(height: 20, color: GluclasAppThemeData.trasparentColor),
 
+                // GIR chart
                 Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                   return FutureBuilder(
                       future: dbr.findOneExperiment(idExp),
@@ -660,6 +662,16 @@ class _Experiment extends State<Experiment> {
                                   dataPointsActual: dataPoints,
                                   dataPointsSuggested: dataPointsSuggested),
                             );
+                          } else if (typeOfClamp == ExperimentStringsEn.isoIV ||
+                              typeOfClamp == ExperimentStringsIt.isoIV ||
+                              typeOfClamp == ExperimentStringsDe.isoIV) {
+                            return Container(
+                              height: MediaQuery.of(context).size.height * 0.27,
+                              color: GluclasAppThemeData.primaryColor,
+                              child: GirChartISO(
+                                  dataPointsActual: dataPoints,
+                                  dataPointsSuggested: dataPointsSuggested),
+                            );
                           } else {
                             return const CircularProgressIndicator();
                           }
@@ -671,10 +683,10 @@ class _Experiment extends State<Experiment> {
 
                 Divider(height: 20, color: GluclasAppThemeData.trasparentColor),
 
+                // Last measurement Card, shows the last blood glucose measurement and the time of the measurement.
                 Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                   return FutureBuilder(
-                      future: dbr.findLastExperimentDataByIdExp(
-                          idExp), // da cambiare provider in db per trovare ultimo dato sennò al restart non trova dati. HO TOLO LA RICHIESTA DI IDDATA TATNO SI PRENDE COMUNQUE L'ULTIMO DATO DELL'ESPERIMENTO SOLO CON L'IDEXP
+                      future: dbr.findLastExperimentDataByIdExp(idExp), //
                       builder: (context, snapshot) {
                         if (snapshot.hasData) {
                           final data = snapshot.data;
@@ -709,6 +721,7 @@ class _Experiment extends State<Experiment> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
+                                // Last measurement Card, shows the last blood glucose measurement and the time of the measurement.
                                 Expanded(
                                   child: Card(
                                     shape: RoundedRectangleBorder(
@@ -763,6 +776,8 @@ class _Experiment extends State<Experiment> {
                                     ),
                                   ),
                                 ),
+
+                                // Last dose Card, shows the last insulin infusion and the time of the infusion.
                                 Expanded(
                                   child: Card(
                                     shape: RoundedRectangleBorder(
@@ -845,6 +860,7 @@ class _Experiment extends State<Experiment> {
                               child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
+                              // Last measurement Card in case of no blood glucose measurements
                               Expanded(
                                   child: Card(
                                       shape: RoundedRectangleBorder(
@@ -871,6 +887,8 @@ class _Experiment extends State<Experiment> {
                                                               .smallerFontSize),
                                                 ),
                                               ])))),
+
+                              // Last dose Card in case of no insulin infusions
                               Expanded(
                                   child: Card(
                                       shape: RoundedRectangleBorder(
@@ -908,6 +926,8 @@ class _Experiment extends State<Experiment> {
             ),
           ),
         ),
+
+        // Drawer with patient information
         drawer: Drawer(
           backgroundColor: GluclasAppThemeData.primaryColor,
           child: Column(
@@ -1037,7 +1057,7 @@ class _Experiment extends State<Experiment> {
         ));
   }
 
-  /// THIS FUNCTION SHOWS THE DIALOG FOR THE SUGGESTED DOSE AND INSERTS THE VALUE IN THE DATABASE
+  /// THIS FUNCTION SHOWS THE DIALOG FOR THE BLOOD GLUCOSE MEASUREMENT, ASKS THE USER THE VALUE AND THE TIME OF INSERTION  AND INSERTS THEM IN THE DATABASE
 
   void showMeasurementDialog(BuildContext context) {
     TextEditingController inrController = TextEditingController();
@@ -1574,11 +1594,64 @@ class _Experiment extends State<Experiment> {
     return formattedTime;
   }
 
-  /// THIS FUNCTION SHOWS THE DIALOG FOR THE SUGGESTED DOSE AND INSERTS THE VALUE IN THE DATABASE
+  /// THIS FUNCTION SHOWS THE DIALOG FOR THE SUGGESTED INTRAVENOUS GLUCOSE INFUSION RATE, ASKS THE USER TO CONFIRM THE VALUE OR INSERT ANOTHER ONE, TOGHETER WITH THE TIME OF INSERTION, AND INSERTS THEM IN THE DATABASE
   void showDoseDialog(BuildContext context) async {
     TextEditingController actualDoseController = TextEditingController();
     TextEditingController timedoseController =
         TextEditingController(text: getCurrentTime());
+    List<double> referenceCurve = [
+      153.590330400000,
+      153.590344837830,
+      153.590485164979,
+      153.590883355729,
+      153.591611345565,
+      153.592687532534,
+      153.594095460449,
+      154.628215812256,
+      159.290866474421,
+      166.432026414745,
+      174.529939701110,
+      182.627179298575,
+      190.177182801130,
+      196.889852004403,
+      202.636305637793,
+      207.378082223446,
+      211.132354294916,
+      213.950429745826,
+      215.903857282322,
+      217.075124372321,
+      217.551302526059,
+      217.419691181942,
+      216.764873173858,
+      215.666791506738,
+      214.199572148840,
+      212.430890708785,
+      210.421731254235,
+      208.226422350343,
+      205.892863291821,
+      203.462875014883,
+      200.972626861650,
+      198.453103298125,
+      195.930584654626,
+      193.427123588339,
+      190.961004759882,
+      188.547179569243,
+      186.197671031165,
+      183.921946240433,
+      181.726505533748,
+      179.613415819224,
+      177.586905784978,
+      175.649957769803,
+      173.804134672001,
+      172.049887374908,
+      170.386781346057,
+      168.813672825089,
+      167.328851077616,
+      165.930156030184,
+      164.615076880998,
+      163.380835310664,
+      162.224455839271
+    ];
 
     var prefs = Provider.of<Preferences>(context, listen: false);
     int idExp = prefs.getIdExperiment();
@@ -1598,12 +1671,10 @@ class _Experiment extends State<Experiment> {
             .findLastExperimentDataByIdExp(idExp);
 
     var penultimateExperimentData =
-        // ignore: use_build_context_synchronously
         await Provider.of<DatabaseRepository>(context, listen: false)
             .getLastTwoLines(idExp);
 
     double lastMeasurement = lastExperimentData?.measurements ?? 0.0;
-    //  double sumError = lastExperimentData?.sum_error ?? 0.0;
     double sumError = penultimateExperimentData.length > 1
         ? penultimateExperimentData[1]?.sum_error ?? 0.0
         : 0.0;
@@ -1612,16 +1683,16 @@ class _Experiment extends State<Experiment> {
         ? penultimateExperimentData[1]?.measurements ?? lastMeasurement
         : lastMeasurement;
 
-    // Creazione del PIDController con i parametri desiderati
-    PIDController pidController = PIDController(
-        0, 0, 0, samplingTime / 60, 0); // metti  samplingTime / 60
     await pidController.setParametersFromExperiment(databaseRepository, idExp);
 
-    // Calcolo dell'azione di controllo ottimale
+    pidController.updateOgttCurve(referenceCurve);
+
     ControlAction controlAction = pidController.calculate(
         lastMeasurement, penultimateMeasurement, sumError);
 
-    _dosedialogTimerController.start(); //parte terzo timer
+    print("time index ${pidController.timeIndex}");
+
+    _dosedialogTimerController.start();
     double doseSuggested = -0.1;
     if (suggestionON == true) {
       doseSuggested = controlAction.action;
@@ -1632,8 +1703,7 @@ class _Experiment extends State<Experiment> {
     }
 
     String doseSuggestedString = doseSuggested.toStringAsFixed(3);
-    // Sostituisci con il valore da una lista
-    double actualDose = -0.1; // Variabile per l'input utente
+    double actualDose = -0.1;
     _doseDialogClosedManually = false;
     doseInserted = false;
 
@@ -1686,11 +1756,11 @@ class _Experiment extends State<Experiment> {
                                         GluclasAppThemeData.smallerFontSize -
                                             1),
                               ),
-                              // Text(
-                              //   isEnglish
-                              //       ? ExperimentStringsEn.glucoseInfusion
-                              //       : ExperimentStringsIt.glucoseInfusion,
-                              // ),
+                              Text(
+                                isEnglish
+                                    ? ExperimentStringsEn.glucoseInfusion
+                                    : ExperimentStringsIt.glucoseInfusion,
+                              ),
                             ]),
                         const SizedBox(width: 15),
                         Text(

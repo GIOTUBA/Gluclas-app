@@ -11,7 +11,6 @@ class GluclasAppThemeData {
   static const textColor = Colors.black;
   static const errorColor = Colors.red;
   static const gridColor = Color.fromARGB(255, 218, 220, 220);
-  static const PIDdoseColor = Color.fromARGB(255, 4, 251, 168);
   static const lineColor = Color.fromRGBO(137, 134, 134, 1);
   static final shadowColor = Colors.grey.withOpacity(0.3);
   static const trasparentColor = Colors.transparent;

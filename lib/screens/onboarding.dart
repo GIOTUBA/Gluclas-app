@@ -8,6 +8,8 @@ import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
 import 'package:provider/provider.dart';
 
+// This is the onboarding page, where the user gives information about the patient, patientID and type of clamp are mandatory for the experiment to start
+
 class OnboardingPage extends StatefulWidget {
   @override
   _OnboardingPageState createState() => _OnboardingPageState();
@@ -58,7 +60,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       : isItalian
                           ? OnboardingStringsIt.onboardingDescription
                           : OnboardingStringsDe.onboardingDescription,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: GluclasAppThemeData.smallFontSize + 1.5,
                     color: GluclasAppThemeData.textColor,
                     fontStyle: FontStyle.italic,
@@ -82,6 +84,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     ),
                   ],
                 ),
+
+                // patientID text field
+
                 child: TextField(
                   controller: _patientIdController,
                   decoration: InputDecoration(
@@ -90,12 +95,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         : isItalian
                             ? OnboardingStringsIt.patientID
                             : OnboardingStringsDe.patientID,
-                    labelStyle: TextStyle(
+                    labelStyle: const TextStyle(
                         color: GluclasAppThemeData.textColor,
                         fontSize: GluclasAppThemeData.smallFontSize),
                     border: InputBorder.none,
                   ),
-                  style: TextStyle(color: GluclasAppThemeData.textColor),
+                  style: const TextStyle(color: GluclasAppThemeData.textColor),
                 ),
               ),
               Container(
@@ -113,6 +118,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     ),
                   ],
                 ),
+
+                // patientGroup text field
+
                 child: TextField(
                   controller: _groupController,
                   decoration: InputDecoration(
@@ -142,6 +150,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     ),
                   ],
                 ),
+
+                // age text field
+
                 child: TextField(
                   controller: _ageController,
                   decoration: InputDecoration(
@@ -171,6 +182,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     ),
                   ],
                 ),
+
+                // weight text field
+
                 child: TextField(
                   controller: _weightController,
                   decoration: InputDecoration(
@@ -200,6 +214,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     ),
                   ],
                 ),
+
+                // height text field
+
                 child: TextField(
                   controller: _heightController,
                   decoration: InputDecoration(
@@ -229,6 +246,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     ),
                   ],
                 ),
+
+                // gender dropdown
+
                 child: DropdownButtonFormField<String>(
                   decoration: InputDecoration(
                     border: InputBorder.none,
@@ -268,6 +288,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   },
                 ),
               ),
+
+              // type of clamp dropdown
+
               Container(
                 margin: const EdgeInsets.symmetric(vertical: 5.0),
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -311,7 +334,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         ? OnboardingStringsEn.hypoglycemic
                         : isItalian
                             ? OnboardingStringsIt.hypoglycemic
-                            : OnboardingStringsDe.hypoglycemic
+                            : OnboardingStringsDe.hypoglycemic,
+                    isEnglish
+                        ? OnboardingStringsEn.isoIV
+                        : isItalian
+                            ? OnboardingStringsIt.isoIV
+                            : OnboardingStringsDe.isoIV,
                   ].map((String clamp) {
                     return DropdownMenuItem<String>(
                       value: clamp,
@@ -327,7 +355,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   },
                 ),
               ),
+
               const SizedBox(height: 18.0),
+
+              // Confirm button, if the patientID and type of clamp are not filled, a toast message will be shown
+
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: GluclasAppThemeData.tertiaryColor,
@@ -468,6 +500,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     ;
   }
 
+  // function to validate and parse the text entered in the text field
   int? validateAndParse(String text) {
     // Controlla se il testo è vuoto
     if (text.isEmpty) {

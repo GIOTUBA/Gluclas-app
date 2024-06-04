@@ -1,8 +1,9 @@
-import 'package:gluclas_app/models/database.dart';
-
+import 'dart:convert';
+import 'package:floor/floor.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:gluclas_app/models/database.dart';
 import 'package:gluclas_app/models/entities/entities.dart';
+import 'package:gluclas_app/models/entities/ogtt_curve.dart';
 
 class DatabaseRepository extends ChangeNotifier {
   //The state of the database is just the AppDatabase
@@ -18,16 +19,8 @@ class DatabaseRepository extends ChangeNotifier {
 
   //Default constructor
   DatabaseRepository({required this.database}) {}
-  //////////////// QUIZ ////////////////
-  //This methods wraps the Quizs() method of the QuizDao
-  /* Future<void> addExperiment() async {
-    ExperimentInfo exp1 = ExperimentInfo(
-      0,
-      '',
-      '',
-    );
-  }*/
 
+  // Insert methods for ExperimentInfo
   Future<void> insertExperimentInfo(ExperimentInfo experimentInfo) async {
     await database.experimentInfoDao.insertExperimentInfo(experimentInfo);
     notifyListeners();
@@ -43,11 +36,6 @@ class DatabaseRepository extends ChangeNotifier {
     return results;
   }
 
-/*
-  Future<int?> findOneExperimentInfoTIC(int id) async {
-    return await database.experimentInfoDao.findOneExperimentInfoTIC(id);
-  }*/
-
   Future<List<int>> findAllExperimentID() async {
     List<int> results = await database.experimentInfoDao.findAllExperimentID();
     return results;
@@ -58,8 +46,8 @@ class DatabaseRepository extends ChangeNotifier {
         await database.experimentInfoDao.findAllExperiment();
     return results;
   }
-//EXPERIMENT DATA
 
+  // Insert methods for ExperimentData
   Future<void> insertExperimentData(ExperimentData experimentData) async {
     await database.experimentDataDao.insertExperimentData(experimentData);
     notifyListeners();
@@ -87,6 +75,24 @@ class DatabaseRepository extends ChangeNotifier {
     return results;
   }
 
+  // Insert methods for OgttCurve
+  Future<void> saveOgttCurve(int experimentId, List<double> curveData) async {
+    String curveDataJson = jsonEncode(curveData);
+    await database.ogttCurveDao
+        .insertOgttCurve(OgttCurve(0, experimentId, curveDataJson));
+    notifyListeners();
+  }
+
+  Future<List<double>?> getOgttCurve(int experimentId) async {
+    OgttCurve? curve =
+        await database.ogttCurveDao.findCurveByExperimentId(experimentId);
+    if (curve != null) {
+      List<dynamic> curveDataList = jsonDecode(curve.curveData);
+      return curveDataList.cast<double>();
+    }
+    return null;
+  }
+
   //DATA
   Future<ExperimentData?> findLastExperimentDataById(
       int idExperiment, int id) async {
@@ -96,17 +102,10 @@ class DatabaseRepository extends ChangeNotifier {
   }
 
   Future<void> updateExperimentData(ExperimentData experimentData) async {
-    // experimentData.suggested_dose = 1;
     database.experimentDataDao.updateExperimentData(experimentData);
     notifyListeners();
   }
 
-/*
-  Future<void> updateExperimentDataTIC(ExperimentData experimentData) async {
-    experimentData.time_tic = experimentData.time_tic + 24;
-    database.experimentDataDao.updateExperimentData(experimentData);
-    notifyListeners();
-  }*/
   Future<int> updateExperimentInfoTIC(ExperimentInfo experimentInfo) async {
     experimentInfo.ticGlobal = experimentInfo.ticGlobal + 5;
     database.experimentInfoDao.updateOneExperiment(experimentInfo);
@@ -189,6 +188,4 @@ class DatabaseRepository extends ChangeNotifier {
     return await database.experimentDataDao
         .findExperimentDataWithoutWrongDose(idExperiment);
   }
-
-//DatabaseRepository
 }

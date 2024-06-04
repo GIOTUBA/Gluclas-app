@@ -65,6 +65,8 @@ class _$AppDatabase extends AppDatabase {
 
   ExperimentDataDao? _experimentDataDaoInstance;
 
+  OgttCurveDao? _ogttCurveDaoInstance;
+
   Future<sqflite.Database> open(
     String path,
     List<Migration> migrations, [
@@ -90,6 +92,8 @@ class _$AppDatabase extends AppDatabase {
             'CREATE TABLE IF NOT EXISTS `ExperimentInfo` (`ID` INTEGER NOT NULL, `pzId` TEXT NOT NULL, `pzgender` TEXT NOT NULL, `ticGlobal` INTEGER NOT NULL, `tStart` INTEGER NOT NULL, `stopped` INTEGER NOT NULL, `pzage` INTEGER NOT NULL, `pzweight` INTEGER NOT NULL, `pzheight` INTEGER NOT NULL, `typeofclamp` TEXT NOT NULL, `pzgroup` TEXT NOT NULL, PRIMARY KEY (`ID`))');
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `ExperimentData` (`ID` INTEGER NOT NULL, `measurements` REAL NOT NULL, `time_measurement` INTEGER NOT NULL, `IDExperiment` INTEGER NOT NULL, `time_tic` INTEGER NOT NULL, `suggested_dose` REAL NOT NULL, `manual_dose` REAL NOT NULL, `selectedIsSuggested` INTEGER NOT NULL, `time_dose` INTEGER NOT NULL, `sum_error` REAL NOT NULL, `isDoseAlreadyInserted` INTEGER NOT NULL, FOREIGN KEY (`IDExperiment`) REFERENCES `ExperimentInfo` (`ID`) ON UPDATE NO ACTION ON DELETE NO ACTION, PRIMARY KEY (`ID`, `IDExperiment`))');
+        await database.execute(
+            'CREATE TABLE IF NOT EXISTS `OgttCurve` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `experimentId` INTEGER NOT NULL, `curveData` TEXT NOT NULL, FOREIGN KEY (`experimentId`) REFERENCES `ExperimentInfo` (`ID`) ON UPDATE NO ACTION ON DELETE NO ACTION)');
 
         await callback?.onCreate?.call(database, version);
       },
@@ -107,6 +111,11 @@ class _$AppDatabase extends AppDatabase {
   ExperimentDataDao get experimentDataDao {
     return _experimentDataDaoInstance ??=
         _$ExperimentDataDao(database, changeListener);
+  }
+
+  @override
+  OgttCurveDao get ogttCurveDao {
+    return _ogttCurveDaoInstance ??= _$OgttCurveDao(database, changeListener);
   }
 }
 
@@ -449,6 +458,43 @@ class _$ExperimentDataDao extends ExperimentDataDao {
   Future<void> updateExperimentData(ExperimentData experimentData) async {
     await _experimentDataUpdateAdapter.update(
         experimentData, OnConflictStrategy.replace);
+  }
+}
+
+class _$OgttCurveDao extends OgttCurveDao {
+  _$OgttCurveDao(
+    this.database,
+    this.changeListener,
+  )   : _queryAdapter = QueryAdapter(database),
+        _ogttCurveInsertionAdapter = InsertionAdapter(
+            database,
+            'OgttCurve',
+            (OgttCurve item) => <String, Object?>{
+                  'id': item.id,
+                  'experimentId': item.experimentId,
+                  'curveData': item.curveData
+                });
+
+  final sqflite.DatabaseExecutor database;
+
+  final StreamController<String> changeListener;
+
+  final QueryAdapter _queryAdapter;
+
+  final InsertionAdapter<OgttCurve> _ogttCurveInsertionAdapter;
+
+  @override
+  Future<OgttCurve?> findCurveByExperimentId(int experimentId) async {
+    return _queryAdapter.query(
+        'SELECT * FROM OgttCurve WHERE experimentId = ?1',
+        mapper: (Map<String, Object?> row) => OgttCurve(row['id'] as int,
+            row['experimentId'] as int, row['curveData'] as String),
+        arguments: [experimentId]);
+  }
+
+  @override
+  Future<void> insertOgttCurve(OgttCurve curve) async {
+    await _ogttCurveInsertionAdapter.insert(curve, OnConflictStrategy.replace);
   }
 }
 

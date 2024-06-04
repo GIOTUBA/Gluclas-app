@@ -37,6 +37,7 @@ class OnboardingStringsIt {
   static const String hyperglycemic = 'Clamp Iperglicemico';
   static const String euglycemic = 'Clamp Euglicemico';
   static const String hypoglycemic = 'Clamp Ipoglicemico';
+  static const String isoIV = 'Clamp Iso-IV';
   static const String confirm = 'Conferma';
   static const String typeOfClampNotSelected = 'Seleziona "Tipo di Clamp"';
   static const String patientIDNotFilled = 'Compila il campo "ID paziente"';
@@ -63,6 +64,7 @@ class ExperimentStringsIt {
   static const String hyperglycemic = 'Clamp Iperglicemico';
   static const String euglycemic = 'Clamp Euglicemico';
   static const String hypoglycemic = 'Clamp Ipoglicemico';
+  static const String isoIV = 'Clamp Iso-IV';
   static const String lastGIR =
       'Ultima infusione di glucosio endovenoso (g/min) : ';
   static const String lastBG = 'Ultima misurazione di glicemia (mg/dl) :';
