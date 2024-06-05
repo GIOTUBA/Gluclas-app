@@ -9,16 +9,11 @@ class DatabaseRepository extends ChangeNotifier {
   //The state of the database is just the AppDatabase
   final AppDatabase database;
 
-  int totalSteps = 0;
-  late DateTime firstFetch = DateTime(1600);
-  late DateTime lastFetch = DateTime(1600);
-  int triggerInfo = 8000;
-
   //initializzation flag
   bool doneInit = false;
 
   //Default constructor
-  DatabaseRepository({required this.database}) {}
+  DatabaseRepository({required this.database});
 
   // Insert methods for ExperimentInfo
   Future<void> insertExperimentInfo(ExperimentInfo experimentInfo) async {
@@ -26,7 +21,7 @@ class DatabaseRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<int> findLastExperimentId() async {
+  Future<int?> findLastExperimentId() async {
     int? id = await database.experimentInfoDao.findLastExperimentId();
     return id!;
   }
@@ -75,25 +70,23 @@ class DatabaseRepository extends ChangeNotifier {
     return results;
   }
 
-  // Insert methods for OgttCurve
-  Future<void> saveOgttCurve(int experimentId, List<double> curveData) async {
-    String curveDataJson = jsonEncode(curveData);
-    await database.ogttCurveDao
-        .insertOgttCurve(OgttCurve(0, experimentId, curveDataJson));
-    notifyListeners();
+  Future<OgttCurve?> getOgttCurveForExperimentAndPatient(
+      int experimentId, int patientId) {
+    return database.ogttCurveDao
+        .findCurveByExperimentAndPazientId(experimentId, patientId);
   }
 
-  Future<List<double>?> getOgttCurve(int experimentId) async {
-    OgttCurve? curve =
-        await database.ogttCurveDao.findCurveByExperimentId(experimentId);
-    if (curve != null) {
-      List<dynamic> curveDataList = jsonDecode(curve.curveData);
-      return curveDataList.cast<double>();
-    }
-    return null;
+  Future<void> addOgttCurve(
+      List<double> curveData, int experimentId, int patientId) {
+    final encodedData = OgttCurve.encodeCurveData(curveData);
+    final ogttCurve = OgttCurve(
+        experimentId: experimentId,
+        patientId: patientId,
+        curveData: encodedData);
+    return database.ogttCurveDao.insertOgttCurve(ogttCurve);
   }
 
-  //DATA
+  //DATA1
   Future<ExperimentData?> findLastExperimentDataById(
       int idExperiment, int id) async {
     final results = await database.experimentDataDao

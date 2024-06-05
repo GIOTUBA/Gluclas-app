@@ -6,6 +6,8 @@ abstract class OgttCurveDao {
   @Insert(onConflict: OnConflictStrategy.replace)
   Future<void> insertOgttCurve(OgttCurve curve);
 
-  @Query('SELECT * FROM OgttCurve WHERE IDExperiment = :idExperiment')
-  Future<OgttCurve?> findCurveByExperimentId(int idExperiment);
+  @Query(
+      'SELECT * FROM OgttCurve WHERE IDExperiment = :idExperiment AND pzID = :patientId')
+  Future<OgttCurve?> findCurveByExperimentAndPazientId(
+      int idExperiment, int patientId);
 }

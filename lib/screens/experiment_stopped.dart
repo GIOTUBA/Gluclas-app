@@ -7,6 +7,7 @@ import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_eu.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_hyper.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_hypo.dart';
+import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_40g_chart.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_eu.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hyper.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hypo.dart';
@@ -19,6 +20,8 @@ import 'package:gluclas_app/models/entities/entities.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/home.dart';
 import 'package:gluclas_app/shared_preferences.dart';
+import 'package:gluclas_app/widget/charts/gir_charts/gir_iso-iv_40g_chart.dart';
+
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
 // This page shows the choesen experiment stopped, it doesn't have the timer and it doesn't permit to insert new blood glucose values of glucose infusion rates
@@ -76,378 +79,227 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     final isGerman = languageProvider.currentLanguage == 'de';
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: GluclasAppThemeData.primaryColor,
-        actions: <Widget>[
-          IconButton(
-            icon: const Icon(Icons.backspace),
-            tooltip: isEnglish
-                ? ExperimentStringsEn.back
-                : isItalian
-                    ? ExperimentStringsIt.back
-                    : ExperimentStringsDe.back,
-            onPressed: () =>
-                ConfirmationDialogs.showConfirmationDialog(context),
-          ),
-        ],
-      ),
+        appBar: AppBar(
+          backgroundColor: GluclasAppThemeData.primaryColor,
+          centerTitle: true,
+          title: Consumer<DatabaseRepository>(builder: (context, dbr, child) {
+            return FutureBuilder<ExperimentInfo?>(
+              future: dbr.findOneExperiment(idExp),
+              builder: (context, snapshot) {
+                if (snapshot.hasData) {
+                  final data = snapshot.data;
+                  return Text(data!.typeofclamp);
+                } else {
+                  return const CircularProgressIndicator();
+                }
+              },
+            );
+          }),
+          actions: <Widget>[
+            IconButton(
+              icon: const Icon(Icons.backspace),
+              tooltip: isEnglish
+                  ? ExperimentStringsEn.back
+                  : isItalian
+                      ? ExperimentStringsIt.back
+                      : ExperimentStringsDe.back,
+              onPressed: () =>
+                  ConfirmationDialogs.showConfirmationDialog(context),
+            ),
+          ],
+        ),
 
-      /// BODY ////
-      body: Center(
-        child: FractionallySizedBox(
-          child: ListView(
-            padding: const EdgeInsets.all(8),
-            children: <Widget>[
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Column(
-                    children: [
-                      Text(
-                        isEnglish
-                            ? ExperimentStringsEn.experimentStopped
-                            : isItalian
-                                ? ExperimentStringsIt.experimentStopped
-                                : ExperimentStringsDe.experimentStopped,
-                        style: TextStyle(
-                            fontSize: 20,
-                            color: GluclasAppThemeData.fourthColor),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              Divider(height: 10, color: GluclasAppThemeData.trasparentColor),
+        /// BODY ////
+        body: Center(
+          child: FractionallySizedBox(
+            child: ListView(
+              padding: const EdgeInsets.all(8),
+              children: <Widget>[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Column(
+                      children: [
+                        Text(
+                          isEnglish
+                              ? ExperimentStringsEn.experimentStopped
+                              : isItalian
+                                  ? ExperimentStringsIt.experimentStopped
+                                  : ExperimentStringsDe.experimentStopped,
+                          style: TextStyle(
+                              fontSize: 20,
+                              color: GluclasAppThemeData.fourthColor),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                Divider(height: 10, color: GluclasAppThemeData.trasparentColor),
 
-              // Blood Glucose Chart
-              Consumer<DatabaseRepository>(
-                builder: (context, dbr, child) {
+                // Blood glucose chart
+                Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                   return FutureBuilder(
-                    future: dbr.findOneExperiment(idExp),
-                    builder: (context, snapshot) {
-                      if (snapshot.hasData) {
-                        final data = snapshot.data;
+                      future: dbr.findOneExperiment(idExp),
+                      builder: (context, snapshot) {
+                        if (snapshot.hasData) {
+                          final data = snapshot.data;
 
-                        String typeOfClamp = data!.typeofclamp;
+                          String typeOfClamp = data!.typeofclamp;
 
-                        if (typeOfClamp == ExperimentStringsEn.hyperglycemic ||
-                            typeOfClamp == ExperimentStringsIt.hyperglycemic ||
-                            typeOfClamp == ExperimentStringsDe.hyperglycemic) {
-                          return Container(
-                            height: MediaQuery.of(context).size.height * 0.27,
-                            color: GluclasAppThemeData.primaryColor,
-                            child: BgChartHyper(dataPoints: dataPoints),
-                          );
-                        } else if (typeOfClamp ==
-                                ExperimentStringsEn.euglycemic ||
-                            typeOfClamp == ExperimentStringsIt.euglycemic ||
-                            typeOfClamp == ExperimentStringsDe.euglycemic) {
-                          return Container(
-                            height: MediaQuery.of(context).size.height * 0.27,
-                            color: GluclasAppThemeData.primaryColor,
-                            child: BgChartEu(dataPoints: dataPoints),
-                          );
-                        } else if (typeOfClamp ==
-                                ExperimentStringsEn.hypoglycemic ||
-                            typeOfClamp == ExperimentStringsIt.hypoglycemic ||
-                            typeOfClamp == ExperimentStringsDe.hypoglycemic) {
-                          return Container(
-                            height: MediaQuery.of(context).size.height * 0.27,
-                            color: GluclasAppThemeData.primaryColor,
-                            child: BgChartHypo(dataPoints: dataPoints),
-                          );
-                        } else if (typeOfClamp == ExperimentStringsEn.isoIV ||
-                            typeOfClamp == ExperimentStringsIt.isoIV ||
-                            typeOfClamp == ExperimentStringsDe.isoIV) {
-                          return Container(
-                            height: MediaQuery.of(context).size.height * 0.27,
-                            color: GluclasAppThemeData.primaryColor,
-                            child: BgChartHyper(dataPoints: dataPoints),
-                          );
+                          if (typeOfClamp ==
+                                  ExperimentStringsEn.hyperglycemic ||
+                              typeOfClamp ==
+                                  ExperimentStringsIt.hyperglycemic ||
+                              typeOfClamp ==
+                                  ExperimentStringsDe.hyperglycemic) {
+                            return Container(
+                              height: MediaQuery.of(context).size.height * 0.27,
+                              color: GluclasAppThemeData.primaryColor,
+                              child: BgChartHyper(dataPoints: dataPoints),
+                            );
+                          } else if (typeOfClamp ==
+                                  ExperimentStringsEn.euglycemic ||
+                              typeOfClamp == ExperimentStringsIt.euglycemic ||
+                              typeOfClamp == ExperimentStringsDe.euglycemic) {
+                            return Container(
+                              height: MediaQuery.of(context).size.height * 0.27,
+                              color: GluclasAppThemeData.primaryColor,
+                              child: BgChartEu(dataPoints: dataPoints),
+                            );
+                          } else if (typeOfClamp ==
+                                  ExperimentStringsEn.hypoglycemic ||
+                              typeOfClamp == ExperimentStringsIt.hypoglycemic ||
+                              typeOfClamp == ExperimentStringsDe.hypoglycemic) {
+                            return Container(
+                              height: MediaQuery.of(context).size.height * 0.27,
+                              color: GluclasAppThemeData.primaryColor,
+                              child: BgChartHypo(dataPoints: dataPoints),
+                            );
+                          } else if (typeOfClamp == ExperimentStringsEn.isoIV ||
+                              typeOfClamp == ExperimentStringsIt.isoIV ||
+                              typeOfClamp == ExperimentStringsDe.isoIV) {
+                            return Container(
+                              height: MediaQuery.of(context).size.height * 0.27,
+                              color: GluclasAppThemeData.primaryColor,
+                              child: BgChartISO(dataPoints: dataPoints),
+                            );
+                          } else {
+                            return const CircularProgressIndicator();
+                          }
                         } else {
                           return const CircularProgressIndicator();
                         }
-                      } else {
-                        return const CircularProgressIndicator();
-                      }
-                    },
-                  );
-                },
-              ),
+                      });
+                }),
 
-              const Divider(height: 20, color: Colors.transparent),
+                Divider(height: 20, color: GluclasAppThemeData.trasparentColor),
 
-              // Glucose Infusion Rate Chart
-              Consumer<DatabaseRepository>(
-                builder: (context, dbr, child) {
+                // GIR chart
+                Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                   return FutureBuilder(
-                    future: dbr.findOneExperiment(idExp),
-                    builder: (context, snapshot) {
-                      if (snapshot.hasData) {
-                        final data = snapshot.data;
+                      future: dbr.findOneExperiment(idExp),
+                      builder: (context, snapshot) {
+                        if (snapshot.hasData) {
+                          final data = snapshot.data;
 
-                        String typeOfClamp = data!.typeofclamp;
+                          String typeOfClamp = data!.typeofclamp;
 
-                        if (typeOfClamp == ExperimentStringsEn.hyperglycemic ||
-                            typeOfClamp == ExperimentStringsIt.hyperglycemic ||
-                            typeOfClamp == ExperimentStringsDe.hyperglycemic) {
-                          return Container(
-                            height: MediaQuery.of(context).size.height * 0.27,
-                            color: GluclasAppThemeData.primaryColor,
-                            child: GirChartHyper(
-                              dataPointsActual: dataPointsActual,
-                              dataPointsSuggested: dataPointsSuggested,
-                            ),
-                          );
-                        } else if (typeOfClamp ==
-                                ExperimentStringsEn.euglycemic ||
-                            typeOfClamp == ExperimentStringsIt.euglycemic ||
-                            typeOfClamp == ExperimentStringsDe.euglycemic) {
-                          return Container(
-                            height: MediaQuery.of(context).size.height * 0.27,
-                            color: GluclasAppThemeData.primaryColor,
-                            child: GirChartEu(
-                              dataPointsActual: dataPoints,
-                              dataPointsSuggested: dataPointsSuggested,
-                            ),
-                          );
-                        } else if (typeOfClamp ==
-                                ExperimentStringsEn.hypoglycemic ||
-                            typeOfClamp == ExperimentStringsIt.hypoglycemic ||
-                            typeOfClamp == ExperimentStringsDe.hypoglycemic) {
-                          return Container(
-                            height: MediaQuery.of(context).size.height * 0.27,
-                            color: GluclasAppThemeData.primaryColor,
-                            child: GirChartHypo(
-                              dataPointsActual: dataPoints,
-                              dataPointsSuggested: dataPointsSuggested,
-                            ),
-                          );
-                        } else if (typeOfClamp == ExperimentStringsEn.isoIV ||
-                            typeOfClamp == ExperimentStringsIt.isoIV ||
-                            typeOfClamp == ExperimentStringsDe.isoIV) {
-                          return Container(
-                            height: MediaQuery.of(context).size.height * 0.27,
-                            color: GluclasAppThemeData.primaryColor,
-                            child: GirChartHyper(
-                              dataPointsActual: dataPointsActual,
-                              dataPointsSuggested: dataPointsSuggested,
-                            ),
-                          );
+                          if (typeOfClamp ==
+                                  ExperimentStringsEn.hyperglycemic ||
+                              typeOfClamp ==
+                                  ExperimentStringsIt.hyperglycemic ||
+                              typeOfClamp ==
+                                  ExperimentStringsDe.hyperglycemic) {
+                            return Container(
+                              height: MediaQuery.of(context).size.height * 0.27,
+                              color: GluclasAppThemeData.primaryColor,
+                              child: GirChartHyper(
+                                  dataPointsActual: dataPointsActual,
+                                  dataPointsSuggested: dataPointsSuggested),
+                            );
+                          } else if (typeOfClamp ==
+                                  ExperimentStringsEn.euglycemic ||
+                              typeOfClamp == ExperimentStringsIt.euglycemic ||
+                              typeOfClamp == ExperimentStringsDe.euglycemic) {
+                            return Container(
+                              height: MediaQuery.of(context).size.height * 0.27,
+                              color: GluclasAppThemeData.primaryColor,
+                              child: GirChartEu(
+                                  dataPointsActual: dataPoints,
+                                  dataPointsSuggested: dataPointsSuggested),
+                            );
+                          } else if (typeOfClamp ==
+                                  ExperimentStringsEn.hypoglycemic ||
+                              typeOfClamp == ExperimentStringsIt.hypoglycemic ||
+                              typeOfClamp == ExperimentStringsDe.hypoglycemic) {
+                            return Container(
+                              height: MediaQuery.of(context).size.height * 0.27,
+                              color: GluclasAppThemeData.primaryColor,
+                              child: GirChartHypo(
+                                  dataPointsActual: dataPoints,
+                                  dataPointsSuggested: dataPointsSuggested),
+                            );
+                          } else if (typeOfClamp == ExperimentStringsEn.isoIV ||
+                              typeOfClamp == ExperimentStringsIt.isoIV ||
+                              typeOfClamp == ExperimentStringsDe.isoIV) {
+                            return Container(
+                              height: MediaQuery.of(context).size.height * 0.27,
+                              color: GluclasAppThemeData.primaryColor,
+                              child: GirChartISO(
+                                  dataPointsActual: dataPoints,
+                                  dataPointsSuggested: dataPointsSuggested),
+                            );
+                          } else {
+                            return const CircularProgressIndicator();
+                          }
                         } else {
                           return const CircularProgressIndicator();
                         }
-                      } else {
-                        return const CircularProgressIndicator();
-                      }
-                    },
-                  );
-                },
-              ),
+                      });
+                }),
 
-              const Divider(height: 20, color: Colors.transparent),
+                const Divider(height: 20, color: Colors.transparent),
 
-              Consumer<DatabaseRepository>(builder: (context, dbr, child) {
-                return FutureBuilder(
-                    future: dbr.findLastExperimentDataByIdExp(idExp),
-                    builder: (context, snapshot) {
-                      if (snapshot.hasData) {
-                        final data = snapshot.data;
-                        double LastMeasurementdb = data!.measurements;
-                        String LastMeasurementdb_string =
-                            LastMeasurementdb.toStringAsFixed(3);
-                        DateTime LastMeasurementTimedb = data.time_measurement;
-                        String hourandminutes_meas =
-                            "${LastMeasurementTimedb.hour}:${LastMeasurementTimedb.minute.toString().padLeft(2, '0')}";
+                Consumer<DatabaseRepository>(builder: (context, dbr, child) {
+                  return FutureBuilder(
+                      future: dbr.findLastExperimentDataByIdExp(idExp),
+                      builder: (context, snapshot) {
+                        if (snapshot.hasData) {
+                          final data = snapshot.data;
+                          double LastMeasurementdb = data!.measurements;
+                          String LastMeasurementdb_string =
+                              LastMeasurementdb.toStringAsFixed(3);
+                          DateTime LastMeasurementTimedb =
+                              data.time_measurement;
+                          String hourandminutes_meas =
+                              "${LastMeasurementTimedb.hour}:${LastMeasurementTimedb.minute.toString().padLeft(2, '0')}";
 
-                        double LastSuggestedDosedb = data.suggested_dose;
-                        String LastSuggestedDosedb_string =
-                            LastSuggestedDosedb.toStringAsFixed(3);
-                        double LastManualDosedb = data.manual_dose;
-                        String LastManualDosedb_string =
-                            LastManualDosedb.toStringAsFixed(3);
-                        DateTime LastDataTimedb = data.time_dose;
+                          double LastSuggestedDosedb = data.suggested_dose;
+                          String LastSuggestedDosedb_string =
+                              LastSuggestedDosedb.toStringAsFixed(3);
+                          double LastManualDosedb = data.manual_dose;
+                          String LastManualDosedb_string =
+                              LastManualDosedb.toStringAsFixed(3);
+                          DateTime LastDataTimedb = data.time_dose;
 
-                        String hourandminutes_dose =
-                            "${LastDataTimedb.hour}:${LastDataTimedb.minute.toString().padLeft(2, '0')}";
+                          String hourandminutes_dose =
+                              "${LastDataTimedb.hour}:${LastDataTimedb.minute.toString().padLeft(2, '0')}";
 
-                        bool selectedIsSuggested = data.selectedIsSuggested;
+                          bool selectedIsSuggested = data.selectedIsSuggested;
 
-                        bool doseAlreadyInserted =
-                            prefs.getDoseAlreadyInserted();
+                          bool doseAlreadyInserted =
+                              prefs.getDoseAlreadyInserted();
 
-                        return SingleChildScrollView(
-                            child: Container(
-                          color: GluclasAppThemeData.primaryColor,
-                          // height: MediaQuery.of(context).size.height * (0.05),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              // Last measurement Card, shows the last blood glucose measurement and the time of the measurement.
-                              Expanded(
-                                child: Card(
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10.0),
-                                  ),
-                                  elevation: 5,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceEvenly,
-                                      children: [
-                                        Text(
-                                          isEnglish
-                                              ? ExperimentStringsEn.lastBG
-                                              : isItalian
-                                                  ? ExperimentStringsIt.lastBG
-                                                  : ExperimentStringsDe.lastBG,
-                                          style: TextStyle(
-                                              fontSize: GluclasAppThemeData
-                                                  .smallerFontSize),
-                                        ),
-                                        Text(
-                                          LastMeasurementdb_string,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: GluclasAppThemeData
-                                                .smallerFontSize,
-                                          ),
-                                        ),
-                                        Text(
-                                          isEnglish
-                                              ? ExperimentStringsEn.at
-                                              : isItalian
-                                                  ? ExperimentStringsIt.at
-                                                  : ExperimentStringsDe.at,
-                                          style: TextStyle(
-                                              fontSize: GluclasAppThemeData
-                                                  .smallerFontSize),
-                                        ),
-                                        Text(
-                                          hourandminutes_meas,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: GluclasAppThemeData
-                                                .smallerFontSize,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              // Last dose Card, shows the last glucose infusion rate and the time of the dose.
-                              Expanded(
-                                child: Card(
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10.0),
-                                  ),
-                                  elevation: 5,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceEvenly,
-                                      children: [
-                                        Text(
-                                          doseAlreadyInserted
-                                              ? isEnglish
-                                                  ? ExperimentStringsEn.lastGIR
-                                                  : isItalian
-                                                      ? ExperimentStringsIt
-                                                          .lastGIR
-                                                      : ExperimentStringsDe
-                                                          .lastGIR
-                                              : '',
-                                          style: TextStyle(
-                                              fontSize: GluclasAppThemeData
-                                                      .smallerFontSize -
-                                                  1),
-                                        ),
-                                        Text(
-                                          doseAlreadyInserted
-                                              ? (selectedIsSuggested
-                                                  ? LastSuggestedDosedb_string
-                                                  : LastManualDosedb_string)
-                                              : isEnglish
-                                                  ? ExperimentStringsEn.noGIR
-                                                  : isItalian
-                                                      ? ExperimentStringsIt
-                                                          .noGIR
-                                                      : ExperimentStringsDe
-                                                          .noGIR,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: GluclasAppThemeData
-                                                    .smallerFontSize -
-                                                1,
-                                          ),
-                                        ),
-                                        Text(
-                                          doseAlreadyInserted
-                                              ? isEnglish
-                                                  ? ExperimentStringsEn.at
-                                                  : isItalian
-                                                      ? ExperimentStringsIt.at
-                                                      : ExperimentStringsDe.at
-                                              : '',
-                                          style: TextStyle(
-                                              fontSize: GluclasAppThemeData
-                                                  .smallerFontSize),
-                                        ),
-                                        Text(
-                                          doseAlreadyInserted
-                                              ? hourandminutes_dose
-                                              : '',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: GluclasAppThemeData
-                                                .smallerFontSize,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ));
-                      } else {
-                        return SingleChildScrollView(
+                          return SingleChildScrollView(
+                              child: Container(
+                            color: GluclasAppThemeData.primaryColor,
+                            // height: MediaQuery.of(context).size.height * (0.05),
                             child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            Expanded(
-                                child: Card(
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    elevation: 5,
-                                    child: Padding(
-                                        padding: const EdgeInsets.all(8.0),
-                                        child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceEvenly,
-                                            children: [
-                                              Text(
-                                                isEnglish
-                                                    ? ExperimentStringsEn.noBG
-                                                    : isItalian
-                                                        ? ExperimentStringsIt
-                                                            .noBG
-                                                        : ExperimentStringsDe
-                                                            .noBG,
-                                                style: TextStyle(
-                                                    fontSize:
-                                                        GluclasAppThemeData
-                                                            .smallerFontSize),
-                                              ),
-                                            ])))),
-                            Expanded(
-                                child: Card(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                // Last measurement Card, shows the last blood glucose measurement and the time of the measurement.
+                                Expanded(
+                                  child: Card(
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10.0),
                                     ),
@@ -460,26 +312,319 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                         children: [
                                           Text(
                                             isEnglish
-                                                ? ExperimentStringsEn.noGIR
+                                                ? ExperimentStringsEn.lastBG
                                                 : isItalian
-                                                    ? ExperimentStringsIt.noGIR
-                                                    : ExperimentStringsDe.noGIR,
+                                                    ? ExperimentStringsIt.lastBG
+                                                    : ExperimentStringsDe
+                                                        .lastBG,
                                             style: TextStyle(
                                                 fontSize: GluclasAppThemeData
                                                     .smallerFontSize),
                                           ),
+                                          Text(
+                                            LastMeasurementdb_string,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallerFontSize,
+                                            ),
+                                          ),
+                                          Text(
+                                            isEnglish
+                                                ? ExperimentStringsEn.at
+                                                : isItalian
+                                                    ? ExperimentStringsIt.at
+                                                    : ExperimentStringsDe.at,
+                                            style: TextStyle(
+                                                fontSize: GluclasAppThemeData
+                                                    .smallerFontSize),
+                                          ),
+                                          Text(
+                                            hourandminutes_meas,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallerFontSize,
+                                            ),
+                                          ),
                                         ],
                                       ),
-                                    )))
+                                    ),
+                                  ),
+                                ),
+
+                                // Last dose Card, shows the last glucose infusion rate and the time of the dose.
+                                Expanded(
+                                  child: Card(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10.0),
+                                    ),
+                                    elevation: 5,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(8.0),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceEvenly,
+                                        children: [
+                                          Text(
+                                            doseAlreadyInserted
+                                                ? isEnglish
+                                                    ? ExperimentStringsEn
+                                                        .lastGIR
+                                                    : isItalian
+                                                        ? ExperimentStringsIt
+                                                            .lastGIR
+                                                        : ExperimentStringsDe
+                                                            .lastGIR
+                                                : '',
+                                            style: TextStyle(
+                                                fontSize: GluclasAppThemeData
+                                                        .smallerFontSize -
+                                                    1),
+                                          ),
+                                          Text(
+                                            doseAlreadyInserted
+                                                ? (selectedIsSuggested
+                                                    ? LastSuggestedDosedb_string
+                                                    : LastManualDosedb_string)
+                                                : isEnglish
+                                                    ? ExperimentStringsEn.noGIR
+                                                    : isItalian
+                                                        ? ExperimentStringsIt
+                                                            .noGIR
+                                                        : ExperimentStringsDe
+                                                            .noGIR,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: GluclasAppThemeData
+                                                      .smallerFontSize -
+                                                  1,
+                                            ),
+                                          ),
+                                          Text(
+                                            doseAlreadyInserted
+                                                ? isEnglish
+                                                    ? ExperimentStringsEn.at
+                                                    : isItalian
+                                                        ? ExperimentStringsIt.at
+                                                        : ExperimentStringsDe.at
+                                                : '',
+                                            style: TextStyle(
+                                                fontSize: GluclasAppThemeData
+                                                    .smallerFontSize),
+                                          ),
+                                          Text(
+                                            doseAlreadyInserted
+                                                ? hourandminutes_dose
+                                                : '',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallerFontSize,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ));
+                        } else {
+                          return SingleChildScrollView(
+                              child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              Expanded(
+                                  child: Card(
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      elevation: 5,
+                                      child: Padding(
+                                          padding: const EdgeInsets.all(8.0),
+                                          child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.spaceEvenly,
+                                              children: [
+                                                Text(
+                                                  isEnglish
+                                                      ? ExperimentStringsEn.noBG
+                                                      : isItalian
+                                                          ? ExperimentStringsIt
+                                                              .noBG
+                                                          : ExperimentStringsDe
+                                                              .noBG,
+                                                  style: TextStyle(
+                                                      fontSize:
+                                                          GluclasAppThemeData
+                                                              .smallerFontSize),
+                                                ),
+                                              ])))),
+                              Expanded(
+                                  child: Card(
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(10.0),
+                                      ),
+                                      elevation: 5,
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(8.0),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceEvenly,
+                                          children: [
+                                            Text(
+                                              isEnglish
+                                                  ? ExperimentStringsEn.noGIR
+                                                  : isItalian
+                                                      ? ExperimentStringsIt
+                                                          .noGIR
+                                                      : ExperimentStringsDe
+                                                          .noGIR,
+                                              style: TextStyle(
+                                                  fontSize: GluclasAppThemeData
+                                                      .smallerFontSize),
+                                            ),
+                                          ],
+                                        ),
+                                      )))
+                            ],
+                          ));
+                        }
+                      });
+                })
+              ],
+            ),
+          ),
+        ),
+        drawer: Drawer(
+          backgroundColor: GluclasAppThemeData.primaryColor,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Consumer<DatabaseRepository>(builder: (context, dbr, child) {
+                var prefs = Provider.of<Preferences>(context, listen: false);
+                int idExp = prefs.getIdExperiment();
+                return FutureBuilder(
+                    future: dbr.findOneExperiment(idExp),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasData) {
+                        final data = snapshot.data;
+                        String pzId = data!.pzId;
+                        String pzgender = data.pzgender;
+                        int pzage = data.pzage;
+                        int pzweight = data.pzweight;
+                        int pzheight = data.pzheight;
+                        String pzgroup = data.pzgroup;
+                        return Column(
+                          children: [
+                            ListTile(
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.experimentNumberWithID(
+                                      idExp)
+                                  : isItalian
+                                      ? ExperimentStringsIt
+                                          .experimentNumberWithID(idExp)
+                                      : ExperimentStringsDe
+                                          .experimentNumberWithID(idExp)),
+                            ),
+                            const SizedBox(height: 10),
+                            ListTile(
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.patientID
+                                  : isItalian
+                                      ? ExperimentStringsIt.patientID
+                                      : ExperimentStringsDe.patientID),
+                              subtitle: Text(pzId),
+                            ),
+                            ListTile(
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.patientGroup
+                                  : isItalian
+                                      ? ExperimentStringsIt.patientGroup
+                                      : ExperimentStringsDe.patientGroup),
+                              subtitle: Text(pzgroup),
+                            ),
+                            ListTile(
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.gender
+                                  : isItalian
+                                      ? ExperimentStringsIt.gender
+                                      : ExperimentStringsDe.gender),
+                              subtitle: Text(pzgender),
+                            ),
+                            ListTile(
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.age
+                                  : isItalian
+                                      ? ExperimentStringsIt.age
+                                      : ExperimentStringsDe.age),
+                              subtitle: Text(pzage == 0
+                                  ? isEnglish
+                                      ? ExperimentStringsEn.notInserted
+                                      : isItalian
+                                          ? ExperimentStringsIt.notInserted
+                                          : ExperimentStringsDe.notInserted
+                                  : isEnglish
+                                      ? ExperimentStringsEn.pzAgewithAge(pzage)
+                                      : isItalian
+                                          ? ExperimentStringsIt.pzAgewithAge(
+                                              pzage)
+                                          : ExperimentStringsDe.pzAgewithAge(
+                                              pzage)),
+                            ),
+                            ListTile(
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.height
+                                  : isItalian
+                                      ? ExperimentStringsIt.height
+                                      : ExperimentStringsDe.height),
+                              subtitle: Text(pzheight == 0
+                                  ? isEnglish
+                                      ? ExperimentStringsEn.notInserted
+                                      : isItalian
+                                          ? ExperimentStringsIt.notInserted
+                                          : ExperimentStringsDe.notInserted
+                                  : isEnglish
+                                      ? ExperimentStringsEn.pzHeightwithHeight(
+                                          pzheight)
+                                      : isItalian
+                                          ? ExperimentStringsIt
+                                              .pzHeightwithHeight(pzheight)
+                                          : ExperimentStringsDe
+                                              .pzWeightwithWeight(pzweight)),
+                            ),
+                            ListTile(
+                                title: Text(isEnglish
+                                    ? ExperimentStringsEn.weight
+                                    : isItalian
+                                        ? ExperimentStringsIt.weight
+                                        : ExperimentStringsDe.weight),
+                                subtitle: Text(pzweight == 0
+                                    ? isEnglish
+                                        ? ExperimentStringsEn.notInserted
+                                        : isItalian
+                                            ? ExperimentStringsIt.notInserted
+                                            : ExperimentStringsDe.notInserted
+                                    : isEnglish
+                                        ? ExperimentStringsEn
+                                            .pzWeightwithWeight(pzweight)
+                                        : isItalian
+                                            ? ExperimentStringsIt
+                                                .pzWeightwithWeight(pzweight)
+                                            : ExperimentStringsDe
+                                                .pzWeightwithWeight(pzweight))),
                           ],
-                        ));
+                        );
+                      } else {
+                        return const CircularProgressIndicator();
                       }
                     });
               })
             ],
           ),
-        ),
-      ),
-    );
+        ));
   }
 }

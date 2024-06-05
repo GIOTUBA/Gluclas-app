@@ -49,7 +49,9 @@ class PIDController {
         Ki = 0.001;
         Kd = 0.001;
         reference = 50;
-      } else if (typeOfClamp == 'iso-iv') {
+      } else if (typeOfClamp == OnboardingStringsEn.isoIV ||
+          typeOfClamp == OnboardingStringsIt.isoIV ||
+          typeOfClamp == OnboardingStringsDe.isoIV) {
         Kp = 0.02;
         Ki = 0.0085;
         Kd = 0.005;
@@ -71,6 +73,8 @@ class PIDController {
 
       timeIndex += 1;
     }
+
+    // DEVI AGGIUNGERE IL CHECK SUL TIPO DI CLAMP PERCHè UNA VOLTA CHE FAI UN ISO-IV POI OGTTCURVE è SEMPRE NON EMPTY QUINDI GLI ALTRI CLAMP USANO L'OGTT COME REFERENCE
 
     print('questa è ref $reference');
     double error = reference - measurement;

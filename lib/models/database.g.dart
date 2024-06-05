@@ -93,7 +93,7 @@ class _$AppDatabase extends AppDatabase {
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `ExperimentData` (`ID` INTEGER NOT NULL, `measurements` REAL NOT NULL, `time_measurement` INTEGER NOT NULL, `IDExperiment` INTEGER NOT NULL, `time_tic` INTEGER NOT NULL, `suggested_dose` REAL NOT NULL, `manual_dose` REAL NOT NULL, `selectedIsSuggested` INTEGER NOT NULL, `time_dose` INTEGER NOT NULL, `sum_error` REAL NOT NULL, `isDoseAlreadyInserted` INTEGER NOT NULL, FOREIGN KEY (`IDExperiment`) REFERENCES `ExperimentInfo` (`ID`) ON UPDATE NO ACTION ON DELETE NO ACTION, PRIMARY KEY (`ID`, `IDExperiment`))');
         await database.execute(
-            'CREATE TABLE IF NOT EXISTS `OgttCurve` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `experimentId` INTEGER NOT NULL, `curveData` TEXT NOT NULL, FOREIGN KEY (`experimentId`) REFERENCES `ExperimentInfo` (`ID`) ON UPDATE NO ACTION ON DELETE NO ACTION)');
+            'CREATE TABLE IF NOT EXISTS `OgttCurve` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `experimentId` INTEGER NOT NULL, `patientId` INTEGER NOT NULL, `curveData` TEXT NOT NULL, FOREIGN KEY (`experimentId`) REFERENCES `ExperimentInfo` (`ID`) ON UPDATE NO ACTION ON DELETE NO ACTION)');
 
         await callback?.onCreate?.call(database, version);
       },
@@ -472,6 +472,7 @@ class _$OgttCurveDao extends OgttCurveDao {
             (OgttCurve item) => <String, Object?>{
                   'id': item.id,
                   'experimentId': item.experimentId,
+                  'patientId': item.patientId,
                   'curveData': item.curveData
                 });
 
@@ -484,12 +485,18 @@ class _$OgttCurveDao extends OgttCurveDao {
   final InsertionAdapter<OgttCurve> _ogttCurveInsertionAdapter;
 
   @override
-  Future<OgttCurve?> findCurveByExperimentId(int experimentId) async {
+  Future<OgttCurve?> findCurveByExperimentAndPazientId(
+    int idExperiment,
+    int patientId,
+  ) async {
     return _queryAdapter.query(
-        'SELECT * FROM OgttCurve WHERE experimentId = ?1',
-        mapper: (Map<String, Object?> row) => OgttCurve(row['id'] as int,
-            row['experimentId'] as int, row['curveData'] as String),
-        arguments: [experimentId]);
+        'SELECT * FROM OgttCurve WHERE IDExperiment = ?1 AND pzID = ?2',
+        mapper: (Map<String, Object?> row) => OgttCurve(
+            id: row['id'] as int?,
+            experimentId: row['experimentId'] as int,
+            patientId: row['patientId'] as int,
+            curveData: row['curveData'] as String),
+        arguments: [idExperiment, patientId]);
   }
 
   @override

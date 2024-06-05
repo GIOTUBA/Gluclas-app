@@ -70,7 +70,8 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                         const SizedBox(width: 4),
                         Text(administredGIR,
                             style: TextStyle(
-                                fontSize: GluclasAppThemeData.smallFontSize)),
+                                fontSize:
+                                    GluclasAppThemeData.smallFontSize - 2)),
                         const SizedBox(width: 16),
                         Container(
                           width: 12,
@@ -85,7 +86,8 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                         const SizedBox(width: 4),
                         Text(suggestedGIR,
                             style: TextStyle(
-                                fontSize: GluclasAppThemeData.smallFontSize)),
+                                fontSize:
+                                    GluclasAppThemeData.smallFontSize - 2)),
                       ],
                     ),
                   ),
