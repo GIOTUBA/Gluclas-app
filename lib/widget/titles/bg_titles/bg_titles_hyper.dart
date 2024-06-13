@@ -49,8 +49,6 @@ class BgTitlesHyper {
               (index) => startValue + index * interval,
             );
 
-            print(
-                'values to show $valuesToShow'); // Crea una lista con i valori desiderati
             if (valuesToShow.contains(value)) {
               return Text(
                 value.toStringAsFixed(1),

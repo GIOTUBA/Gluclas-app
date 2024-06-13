@@ -13,6 +13,7 @@ import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hyper.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hypo.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_iso-iv_40g_chart.dart';
 import 'package:gluclas_app/widget/confirmation_dialogs.dart';
+import 'package:gluclas_app/widget/ogtt_data.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
@@ -96,8 +97,6 @@ class _Experiment extends State<Experiment> {
       showMeasurementDialog(context);
       // fetchTstart(Provider.of<appProvider>(context, listen: false).ID);
       fetchAllExp();
-      // fetchLastTwoExp(Provider.of<appProvider>(context, listen: false).ID);
-      // fetchExpData(Provider.of<appProvider>(context, listen: false).ID);
       repository = Provider.of<DatabaseRepository>(context, listen: false);
 
       // <- default icon name is @mipmap/ic_launcher
@@ -127,16 +126,6 @@ class _Experiment extends State<Experiment> {
         await Provider.of<DatabaseRepository>(context, listen: false)
             .findOneExperiment(idExp);
     return exp?.tStart;
-  }
-
-  Future<List<double?>> fetchLastTwoExp(int idExp) {
-    return Provider.of<DatabaseRepository>(context, listen: false)
-        .getLastTwoMeasurementValues(idExp);
-  }
-
-  Future<List<ExperimentData?>> fetchExpData(int idExp) {
-    return Provider.of<DatabaseRepository>(context, listen: false)
-        .findExperimentData(idExp);
   }
 
   @override
@@ -1601,59 +1590,61 @@ class _Experiment extends State<Experiment> {
     TextEditingController actualDoseController = TextEditingController();
     TextEditingController timedoseController =
         TextEditingController(text: getCurrentTime());
-    List<double> referenceCurve = [
-      153.59,
-      153.59,
-      153.59,
-      153.59,
-      153.59,
-      153.59,
-      153.59,
-      154.62,
-      159.29,
-      166.43,
-      174.52,
-      182.62,
-      190.17,
-      196.88,
-      202.63,
-      207.37,
-      211.13,
-      213.95,
-      215.90,
-      217.07,
-      217.55,
-      217.41,
-      216.76,
-      215.66,
-      214.19,
-      212.43,
-      210.42,
-      208.22,
-      205.89,
-      203.46,
-      200.97,
-      198.45,
-      195.93,
-      193.42,
-      190.96,
-      188.54,
-      186.19,
-      183.92,
-      181.72,
-      179.61,
-      177.58,
-      175.65,
-      173.80,
-      172.04,
-      170.38,
-      168.81,
-      167.32,
-      165.93,
-      164.61,
-      163.38,
-      162.22
-    ];
+    // List<double> referenceCurve = [
+    //   153.59,
+    //   153.59,
+    //   153.59,
+    //   153.59,
+    //   153.59,
+    //   153.59,
+    //   153.59,
+    //   154.62,
+    //   159.29,
+    //   166.43,
+    //   174.52,
+    //   182.62,
+    //   190.17,
+    //   196.88,
+    //   202.63,
+    //   207.37,
+    //   211.13,
+    //   213.95,
+    //   215.90,
+    //   217.07,
+    //   217.55,
+    //   217.41,
+    //   216.76,
+    //   215.66,
+    //   214.19,
+    //   212.43,
+    //   210.42,
+    //   208.22,
+    //   205.89,
+    //   203.46,
+    //   200.97,
+    //   198.45,
+    //   195.93,
+    //   193.42,
+    //   190.96,
+    //   188.54,
+    //   186.19,
+    //   183.92,
+    //   181.72,
+    //   179.61,
+    //   177.58,
+    //   175.65,
+    //   173.80,
+    //   172.04,
+    //   170.38,
+    //   168.81,
+    //   167.32,
+    //   165.93,
+    //   164.61,
+    //   163.38,
+    //   162.22
+    // ];
+
+    List<double> referenceCurve = ogttData[1];
 
     var prefs = Provider.of<Preferences>(context, listen: false);
     int idExp = prefs.getIdExperiment();
@@ -1667,6 +1658,9 @@ class _Experiment extends State<Experiment> {
 
     var databaseRepository =
         Provider.of<DatabaseRepository>(context, listen: false);
+
+    var exp = await databaseRepository.findOneExperiment(idExp);
+    var typeOfClamp = exp!.typeofclamp;
 
     var lastExperimentData =
         await Provider.of<DatabaseRepository>(context, listen: false)
@@ -1687,7 +1681,11 @@ class _Experiment extends State<Experiment> {
 
     await pidController.setParametersFromExperiment(databaseRepository, idExp);
 
-    pidController.updateOgttCurve(referenceCurve);
+    if (typeOfClamp == ExperimentStringsEn.isoIV ||
+        typeOfClamp == ExperimentStringsIt.isoIV ||
+        typeOfClamp == ExperimentStringsDe.isoIV) {
+      pidController.updateOgttCurve(referenceCurve);
+    }
 
     ControlAction controlAction = pidController.calculate(
         lastMeasurement, penultimateMeasurement, sumError);

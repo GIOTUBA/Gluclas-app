@@ -48,8 +48,7 @@ class LanguageSelectionPage extends StatelessWidget {
                       fontSize: 18, color: GluclasAppThemeData.textColor),
                 ),
                 style: ElevatedButton.styleFrom(
-                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24),
-                  primary: GluclasAppThemeData.secondaryColor,
+                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24), backgroundColor: GluclasAppThemeData.secondaryColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -73,8 +72,7 @@ class LanguageSelectionPage extends StatelessWidget {
                       fontSize: 18, color: GluclasAppThemeData.textColor),
                 ),
                 style: ElevatedButton.styleFrom(
-                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24),
-                  primary: GluclasAppThemeData.secondaryColor,
+                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24), backgroundColor: GluclasAppThemeData.secondaryColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -98,8 +96,7 @@ class LanguageSelectionPage extends StatelessWidget {
                       fontSize: 18, color: GluclasAppThemeData.textColor),
                 ),
                 style: ElevatedButton.styleFrom(
-                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24),
-                  primary: GluclasAppThemeData.secondaryColor,
+                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24), backgroundColor: GluclasAppThemeData.secondaryColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

@@ -50,9 +50,7 @@ class BgTitlesHypo {
               ((endValue - startValue) / interval).toInt() + 1,
               (index) => startValue + index * interval,
             );
-
-            print(
-                'values to show $valuesToShow'); // Crea una lista con i valori desiderati
+            // Crea una lista con i valori desiderati
             if (valuesToShow.contains(value)) {
               return Text(
                 value.toStringAsFixed(1),

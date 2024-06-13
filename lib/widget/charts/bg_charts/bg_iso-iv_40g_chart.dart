@@ -1,6 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:gluclas_app/widget/ogtt_data.dart';
 import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_hyper.dart';
+import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_iso-iv_40g.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_data.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
@@ -17,59 +19,62 @@ class BgChartISO extends StatefulWidget {
 }
 
 class _MeasurementLineChartWidgetState extends State<BgChartISO> {
-  List<double> referenceCurve = [
-    153.590,
-    153.5901,
-    153.5902,
-    153.5903,
-    153.5904,
-    153.5905,
-    153.5906,
-    154.62,
-    159.29,
-    166.43,
-    174.52,
-    182.62,
-    190.17,
-    196.88,
-    202.63,
-    207.37,
-    211.13,
-    213.95,
-    215.90,
-    217.07,
-    217.55,
-    217.41,
-    216.76,
-    215.66,
-    214.19,
-    212.43,
-    210.42,
-    208.22,
-    205.89,
-    203.46,
-    200.97,
-    198.45,
-    195.93,
-    193.42,
-    190.96,
-    188.54,
-    186.19,
-    183.92,
-    181.72,
-    179.61,
-    177.58,
-    175.65,
-    173.80,
-    172.04,
-    170.38,
-    168.81,
-    167.32,
-    165.93,
-    164.61,
-    163.38,
-    162.22
-  ];
+  // List<double> referenceCurve = [
+  //   153.590,
+  //   153.5901,
+  //   153.5902,
+  //   153.5903,
+  //   153.5904,
+  //   153.5905,
+  //   153.5906,
+  //   154.62,
+  //   159.29,
+  //   166.43,
+  //   174.52,
+  //   182.62,
+  //   190.17,
+  //   196.88,
+  //   202.63,
+  //   207.37,
+  //   211.13,
+  //   213.95,
+  //   215.90,
+  //   217.07,
+  //   217.55,
+  //   217.41,
+  //   216.76,
+  //   215.66,
+  //   214.19,
+  //   212.43,
+  //   210.42,
+  //   208.22,
+  //   205.89,
+  //   203.46,
+  //   200.97,
+  //   198.45,
+  //   195.93,
+  //   193.42,
+  //   190.96,
+  //   188.54,
+  //   186.19,
+  //   183.92,
+  //   181.72,
+  //   179.61,
+  //   177.58,
+  //   175.65,
+  //   173.80,
+  //   172.04,
+  //   170.38,
+  //   168.81,
+  //   167.32,
+  //   165.93,
+  //   164.61,
+  //   163.38,
+  //   162.22
+  // ];
+
+  List<double> referenceCurve = ogttData[1];
+
   @override
   Widget build(BuildContext context) {
     return Consumer<DatabaseRepository>(builder: (context, dbr, child) {
@@ -91,7 +96,7 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
                         minY: 110,
                         maxY: 280,
                         lineTouchData: LineTouchData(enabled: true),
-                        titlesData: BgTitlesHyper.getTitleData(context),
+                        titlesData: BgTitlesISO.getTitleData(context),
                         gridData: FlGridData(
                           show: true,
                           verticalInterval: 5,
