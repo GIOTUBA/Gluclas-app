@@ -56,7 +56,7 @@ class _ZoomableChartState extends State<ZoomableChart> {
           onHorizontalDragStart: (details) {
             lastMinXValue = minX;
             lastMaxXValue = maxX;
-            print("start: $lastMinXValue, $lastMaxXValue");
+            // print("start: $lastMinXValue, $lastMaxXValue");
           },
           onHorizontalDragUpdate: (dragUpdDet) {
             setState(() {
@@ -77,7 +77,7 @@ class _ZoomableChartState extends State<ZoomableChart> {
                 maxX = widget.maxX;
               }
 
-              print("maxX=$maxX, minX=$minX,widget.maxX=$widget.maxX");
+              // print("maxX=$maxX, minX=$minX,widget.maxX=$widget.maxX");
             });
           },
           child: widget.builder(minX, maxX),

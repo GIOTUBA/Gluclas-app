@@ -49,6 +49,10 @@ class OnboardingStringsIt {
 class LandingStringsIt {
   static const String whenReady =
       'Quando sei pronto, premi il pulsante per avviare un nuovo esperimento';
+  static const String uploadFile =
+      "Carica il file prima di procedere con l'opzione ISO-IV.";
+  static const String selectFile = "Seleziona File";
+  static String selectedFile(String? file) => 'File selezionato: $file';
 }
 
 class ExperimentStringsIt {

@@ -14,6 +14,7 @@ class ExperimentInfo {
   final int pzheight;
   final String typeofclamp;
   final String pzgroup;
+  final String ogtt_curve; // Usare String invece di List<double>
 
   ExperimentInfo(
       this.ID,
@@ -26,5 +27,15 @@ class ExperimentInfo {
       this.pzweight,
       this.pzheight,
       this.typeofclamp,
-      this.pzgroup);
+      this.pzgroup,
+      this.ogtt_curve);
+
+  // Metodi di utilità per la conversione
+  static String convertListToString(List<double> list) {
+    return list.join(',');
+  }
+
+  static List<double> convertStringToList(String str) {
+    return str.split(',').map((e) => double.parse(e)).toList();
+  }
 }

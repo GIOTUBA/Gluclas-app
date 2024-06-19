@@ -12,6 +12,7 @@ import 'package:gluclas_app/models/entities/experiment_info.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/experiment.dart';
 import 'package:gluclas_app/shared_preferences.dart';
+import 'package:fluttertoast/fluttertoast.dart'; // Import the fluttertoast package
 
 // This is the landing page, a transition page between the onboarding and the experiment
 
@@ -67,14 +68,81 @@ class _LandingPageState extends State<LandingPage> {
       List<List<dynamic>> rowsAsListOfValues =
           const CsvToListConverter().convert(content);
 
-      setState(() {
-        _csvData = rowsAsListOfValues;
-      });
+      if (rowsAsListOfValues.isNotEmpty) {
+        setState(() {
+          _csvData = rowsAsListOfValues;
+        });
 
-      print(rowsAsListOfValues);
+        print(rowsAsListOfValues);
+      } else {
+        print('CSV file is empty.');
+      }
     } catch (e) {
-      print('Errore durante la lettura del file: $e');
+      print('Error reading the file: $e');
     }
+  }
+
+  void _insertExperimentInfo(DatabaseRepository dbr, int experimentId) {
+    if (_csvData != null && _csvData!.isNotEmpty) {
+      try {
+        // Assuming the CSV file has a single row
+        List<dynamic> firstRow = _csvData!.first;
+
+        // Parse the values as doubles
+        List<double> ogttCurve =
+            firstRow.map((value) => double.parse(value.toString())).toList();
+
+        String ogttCurveStr = ExperimentInfo.convertListToString(ogttCurve);
+
+        ExperimentInfo experimentInfo = ExperimentInfo(
+          experimentId,
+          widget.pzId,
+          widget.pzgender,
+          0,
+          DateTime.now(),
+          false,
+          widget.pzage,
+          widget.pzweight,
+          widget.pzheight,
+          widget.typeofclamp,
+          widget.pzgroup,
+          ogttCurveStr,
+        );
+
+        dbr.insertExperimentInfo(experimentInfo);
+      } catch (e) {
+        print('Error processing the CSV data: $e');
+      }
+    } else {
+      // Insert default data if no CSV data is present
+      ExperimentInfo experimentInfo = ExperimentInfo(
+        experimentId,
+        widget.pzId,
+        widget.pzgender,
+        0,
+        DateTime.now(),
+        false,
+        widget.pzage,
+        widget.pzweight,
+        widget.pzheight,
+        widget.typeofclamp,
+        widget.pzgroup,
+        '', // No OGTT curve data
+      );
+
+      dbr.insertExperimentInfo(experimentInfo);
+    }
+  }
+
+  void _showToast(String message) {
+    Fluttertoast.showToast(
+      msg: message,
+      toastLength: Toast.LENGTH_SHORT,
+      gravity: ToastGravity.BOTTOM,
+      backgroundColor: GluclasAppThemeData.errorColor,
+      textColor: GluclasAppThemeData.tertiaryColor,
+      fontSize: GluclasAppThemeData.smallFontSize,
+    );
   }
 
   @override
@@ -116,37 +184,59 @@ class _LandingPageState extends State<LandingPage> {
                     if (widget.typeofclamp == OnboardingStringsEn.isoIV ||
                         widget.typeofclamp == OnboardingStringsIt.isoIV ||
                         widget.typeofclamp == OnboardingStringsDe.isoIV) ...[
+                      Text(
+                        isEnglish
+                            ? LandingStringsEn.uploadFile
+                            : isItalian
+                                ? LandingStringsIt.uploadFile
+                                : LandingStringsDe.uploadFile,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            fontSize: GluclasAppThemeData.mediumFontSize),
+                      ),
+                      const SizedBox(height: 20),
                       ElevatedButton(
                         onPressed: _pickFile,
                         child: Text(isEnglish
-                            ? "Select File"
+                            ? LandingStringsEn.selectFile
                             : isItalian
-                                ? "Seleziona File"
-                                : "Datei auswählen"),
+                                ? LandingStringsIt.selectFile
+                                : LandingStringsDe.selectFile),
                       ),
                       const SizedBox(height: 20),
                       if (_filePath != null)
-                        Text('File selezionato: $_filePath'),
+                        Text(
+                          isEnglish
+                              ? LandingStringsEn.selectedFile(_filePath)
+                              : isItalian
+                                  ? LandingStringsIt.selectedFile(_filePath)
+                                  : LandingStringsDe.selectedFile(_filePath),
+                        )
                     ],
                     const SizedBox(height: 20),
                     Center(
                       child: OutlinedButton(
                         onPressed: () {
+                          if (widget.typeofclamp == OnboardingStringsEn.isoIV ||
+                              widget.typeofclamp == OnboardingStringsIt.isoIV ||
+                              widget.typeofclamp == OnboardingStringsDe.isoIV) {
+                            if (_filePath == null) {
+                              _showToast(isEnglish
+                                  ? "Please upload a file before proceeding."
+                                  : isItalian
+                                      ? "Si prega di caricare un file prima di procedere."
+                                      : "Bitte laden Sie eine Datei hoch, bevor Sie fortfahren.");
+                              return;
+                            }
+                          } else {
+                            // Set default values for non-isoIV clamps
+                            _csvData = [
+                              [0.0] // Default OGTT curve data
+                            ];
+                          }
+
                           id++;
-                          Provider.of<DatabaseRepository>(context,
-                                  listen: false)
-                              .insertExperimentInfo(ExperimentInfo(
-                                  id,
-                                  widget.pzId,
-                                  widget.pzgender,
-                                  0,
-                                  DateTime.now(),
-                                  false,
-                                  widget.pzage,
-                                  widget.pzweight,
-                                  widget.pzheight,
-                                  widget.typeofclamp,
-                                  widget.pzgroup));
+                          _insertExperimentInfo(dbr, id);
 
                           prefs.setIsFirstRun(true);
                           prefs.saveIsExperiment(true);
@@ -189,37 +279,57 @@ class _LandingPageState extends State<LandingPage> {
                     if (widget.typeofclamp == OnboardingStringsEn.isoIV ||
                         widget.typeofclamp == OnboardingStringsIt.isoIV ||
                         widget.typeofclamp == OnboardingStringsDe.isoIV) ...[
+                      Text(
+                        isEnglish
+                            ? LandingStringsEn.uploadFile
+                            : isItalian
+                                ? LandingStringsIt.uploadFile
+                                : LandingStringsDe.uploadFile,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            fontSize: GluclasAppThemeData.mediumFontSize),
+                      ),
+                      const SizedBox(height: 20),
                       ElevatedButton(
                         onPressed: _pickFile,
                         child: Text(isEnglish
-                            ? "Select File"
+                            ? LandingStringsEn.selectFile
                             : isItalian
-                                ? "Seleziona File"
-                                : "Datei auswählen"),
+                                ? LandingStringsIt.selectFile
+                                : LandingStringsDe.selectFile),
                       ),
                       const SizedBox(height: 20),
                       if (_filePath != null)
-                        Text('File selezionato: $_filePath'),
+                        Text(isEnglish
+                            ? LandingStringsEn.selectedFile(_filePath)
+                            : isItalian
+                                ? LandingStringsIt.selectedFile(_filePath)
+                                : LandingStringsDe.selectedFile(_filePath)),
                     ],
                     const SizedBox(height: 20),
                     Center(
                       child: OutlinedButton(
                         onPressed: () {
+                          if (widget.typeofclamp == OnboardingStringsEn.isoIV ||
+                              widget.typeofclamp == OnboardingStringsIt.isoIV ||
+                              widget.typeofclamp == OnboardingStringsDe.isoIV) {
+                            if (_filePath == null) {
+                              _showToast(isEnglish
+                                  ? "Please upload a file before proceeding."
+                                  : isItalian
+                                      ? "Si prega di caricare un file prima di procedere."
+                                      : "Bitte laden Sie eine Datei hoch, bevor Sie fortfahren.");
+                              return;
+                            }
+                          } else {
+                            // Set default values for non-isoIV clamps
+                            _csvData = [
+                              [0.0] // Default OGTT curve data
+                            ];
+                          }
+
                           counterID++;
-                          Provider.of<DatabaseRepository>(context,
-                                  listen: false)
-                              .insertExperimentInfo(ExperimentInfo(
-                                  counterID,
-                                  widget.pzId,
-                                  widget.pzgender,
-                                  0,
-                                  DateTime.now(),
-                                  false,
-                                  widget.pzage,
-                                  widget.pzweight,
-                                  widget.pzheight,
-                                  widget.typeofclamp,
-                                  widget.pzgroup));
+                          _insertExperimentInfo(dbr, counterID);
 
                           prefs.setIsFirstRun(true);
                           prefs.saveIsExperiment(true);

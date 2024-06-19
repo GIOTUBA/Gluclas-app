@@ -52,6 +52,10 @@ class LandingStringsEn {
 
   static const String whenReady =
       'When you are ready, please press the button to start a new experiment';
+  static const String uploadFile =
+      "Please upload the file before proceeding with the ISO-IV option.";
+  static const String selectFile = "Select File";
+  static String selectedFile(String? file) => 'Selected file: $file';
 }
 
 class ExperimentStringsEn {

@@ -55,13 +55,6 @@ class PIDController {
         Kp = 0.02;
         Ki = 0.0085;
         Kd = 0.005;
-
-        // List<double>? curveData = await dbr.getOgttCurve(idExp);
-        // if (curveData != null) {
-        //   updateOgttCurve(curveData);
-
-        // QUI NON STAI USANDO DB DEVI PRENDERTI IN QUALCHE MODO IL VETTORE OGTT DAL DIALOG
-        // }
       }
     }
   }
