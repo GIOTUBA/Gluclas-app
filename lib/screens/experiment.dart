@@ -75,7 +75,7 @@ class _Experiment extends State<Experiment> {
 
   //// SAMPLING TIME
 
-  int samplingTime = 60;
+  int samplingTime = 25;
 
   //// SAMPLING TIME
 
@@ -1069,8 +1069,8 @@ class _Experiment extends State<Experiment> {
                         : isItalian
                             ? ExperimentStringsIt.insertNewBG
                             : ExperimentStringsDe.insertNewBG,
-                    style:
-                        TextStyle(fontSize: GluclasAppThemeData.smallFontSize)),
+                    style: TextStyle(
+                        fontSize: GluclasAppThemeData.smallerFontSize + 1)),
                 InkWell(
                   child: const Icon(Icons.close),
                   onTap: () {
@@ -1598,6 +1598,7 @@ class _Experiment extends State<Experiment> {
 
     List<double> referenceCurve =
         ExperimentInfo.convertStringToList(exp.ogtt_curve);
+    print("reference curve: $referenceCurve");
 
     // var lastExperimentData =
     //     await Provider.of<DatabaseRepository>(context, listen: false)
@@ -1667,8 +1668,8 @@ class _Experiment extends State<Experiment> {
                       : isItalian
                           ? ExperimentStringsIt.insertNewGIR
                           : ExperimentStringsDe.insertNewGIR,
-                  style: TextStyle(
-                      fontSize: GluclasAppThemeData.mediumFontSize - 3)),
+                  style:
+                      TextStyle(fontSize: GluclasAppThemeData.smallFontSize)),
               InkWell(
                 child: const Icon(Icons.close),
                 onTap: () {

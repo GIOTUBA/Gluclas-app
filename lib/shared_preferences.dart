@@ -163,4 +163,14 @@ class Preferences {
   void setLanguageCode(String languageCode) {
     _pref.setString('LanguageCode', languageCode);
   }
+
+  // Salva il timeIndex
+  void saveTimeIndex(int timeIndex) {
+    _pref.setInt('timeIndex', timeIndex);
+  }
+
+  // Recupera il timeIndex
+  int getTimeIndex() {
+    return _pref.getInt('timeIndex') ?? 0; // Default a 0 se non esiste
+  }
 }

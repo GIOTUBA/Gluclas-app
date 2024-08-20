@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class PIDController {
   double Kp;
@@ -11,10 +12,24 @@ class PIDController {
   double Kd;
   double Ts;
   double reference;
+  double ticIndex = 0;
+  double reference_old = 0;
   List<double> ogttCurve = [];
-  int timeIndex = 0;
+  // int timeIndex = 0;
 
   PIDController(this.Kp, this.Ki, this.Kd, this.Ts, this.reference);
+
+  // Metodo per caricare il valore di timeIndex dalle Shared Preferences
+  // Future<void> loadTimeIndex() async {
+  //   SharedPreferences prefs = await SharedPreferences.getInstance();
+  //   timeIndex = prefs.getInt('timeIndex') ?? 0; // Se non esiste, parte da 0
+  // }
+
+  // // Metodo per salvare il valore di timeIndex nelle Shared Preferences
+  // Future<void> saveTimeIndex() async {
+  //   SharedPreferences prefs = await SharedPreferences.getInstance();
+  //   await prefs.setInt('timeIndex', timeIndex);
+  // }
 
   void updateOgttCurve(List<double> curve) {
     ogttCurve = curve;
@@ -23,9 +38,13 @@ class PIDController {
   Future<void> setParametersFromExperiment(
       DatabaseRepository dbr, int idExp) async {
     final experimentInfo = await dbr.findOneExperiment(idExp);
+    final experimentData = await dbr.findLastExperimentDataByIdExp(idExp);
 
     if (experimentInfo != null) {
       String typeOfClamp = experimentInfo.typeofclamp;
+      int ticGlobal = experimentData!.time_tic;
+      ticIndex = ticGlobal / 5;
+      print("questa è ticGloball $ticGlobal");
 
       // Imposta i parametri in base al tipo di clamp
       if (typeOfClamp == OnboardingStringsEn.hyperglycemic ||
@@ -62,17 +81,36 @@ class PIDController {
   ControlAction calculate(
       double measurement, double measurement_before, double sumError) {
     if (ogttCurve.isNotEmpty) {
-      reference = ogttCurve[timeIndex];
+      // loadTimeIndex();
+      reference = ogttCurve[ticIndex.toInt()];
+      if (ticIndex == 0) {
+        reference_old = ogttCurve[ticIndex.toInt()];
+      } else {
+        reference_old = ogttCurve[ticIndex.toInt() - 1];
+      }
 
-      timeIndex += 1;
+      // timeIndex++;
     }
 
     // DEVI AGGIUNGERE IL CHECK SUL TIPO DI CLAMP PERCHè UNA VOLTA CHE FAI UN ISO-IV POI OGTTCURVE è SEMPRE NON EMPTY QUINDI GLI ALTRI CLAMP USANO L'OGTT COME REFERENCE
 
     print('questa è ref $reference');
+    print('questa è ref old $reference_old');
+    // print('questa è timeIndex $timeIndex');
+    print('questa è tic $ticIndex');
+
     double error = reference - measurement;
+    print('questa è error= $error');
     double P = Kp * error;
-    double D = -Kd * (measurement - measurement_before) / Ts;
+    double D;
+    if (ogttCurve.isNotEmpty) {
+      D = Kd *
+          (reference - reference_old - measurement + measurement_before) /
+          Ts;
+    } else {
+      D = -Kd * (measurement - measurement_before) / Ts;
+    }
+
     double Ie = sumError + error * Ts;
     Ie = max(0, Ie);
     Ie = min(Ie, 10000);
@@ -81,7 +119,10 @@ class PIDController {
     double I = Ki * Ie;
     double u = P + I + D;
 
-    print('questo è u: $u   ');
+    print("questa è P: $P");
+    print("questa è I: $I");
+    print("questa è D: $D");
+    print('questa è u: $u   ');
 
     if (u < 0) {
       u = 0;

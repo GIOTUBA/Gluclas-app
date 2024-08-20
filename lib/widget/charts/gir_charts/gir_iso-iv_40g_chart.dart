@@ -103,7 +103,7 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                               minX: minX,
                               maxX: maxX,
                               minY: -0.05,
-                              maxY: 1,
+                              maxY: 1.5,
                               lineTouchData: LineTouchData(enabled: true),
                               titlesData:
                                   DoseTitlesGlucose.getTitleData(context),

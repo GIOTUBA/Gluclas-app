@@ -60,7 +60,6 @@ class _ZoomableChartState extends State<ZoomableChart> {
           },
           onHorizontalDragUpdate: (dragUpdDet) {
             setState(() {
-              print(dragUpdDet.primaryDelta);
               double primDelta = dragUpdDet.primaryDelta ?? 0.0;
               if (primDelta != 0) {
                 if (primDelta.isNegative) {
