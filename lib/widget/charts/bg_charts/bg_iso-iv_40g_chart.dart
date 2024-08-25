@@ -46,6 +46,12 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
   @override
   Widget build(BuildContext context) {
     return Consumer<DatabaseRepository>(builder: (context, dbr, child) {
+      double minY = referenceCurve.isNotEmpty
+          ? referenceCurve.reduce((a, b) => a < b ? a : b) - 10
+          : 0;
+      double maxY = referenceCurve.isNotEmpty
+          ? referenceCurve.reduce((a, b) => a > b ? a : b) + 20
+          : 10;
       var prefs = Provider.of<Preferences>(context, listen: false);
       int idExp = prefs.getIdExperiment();
       return FutureBuilder<List<ExperimentData>>(
@@ -61,8 +67,8 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
                         clipData: FlClipData.all(),
                         minX: minX,
                         maxX: maxX,
-                        minY: 110,
-                        maxY: 280,
+                        minY: minY,
+                        maxY: maxY,
                         lineTouchData: LineTouchData(enabled: true),
                         titlesData: BgTitlesISO.getTitleData(context),
                         gridData: FlGridData(

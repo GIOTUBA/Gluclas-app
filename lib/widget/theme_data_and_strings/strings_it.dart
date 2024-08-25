@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class HomeStringsIt {
   // HOME
 
-  static const String welcome = 'Benvenuti in Gluclas 2.0';
+  static const String welcome = 'Benvenuto in Gluclas 2.0';
   static const String appDescription =
       'L\'app che aiuta a monitorare i livelli di glicemia nei clamp glicemici. Clicca qui sotto per iniziare';
   static const String createNewExperiment = 'Crea nuovo esperimento';
@@ -53,6 +53,9 @@ class LandingStringsIt {
       "Carica il file prima di procedere con l'opzione ISO-IV.";
   static const String selectFile = "Seleziona File";
   static String selectedFile(String? file) => 'File selezionato: $file';
+  static const String ogttCurve = 'Confermi la curva OGTT?';
+  static const String cancel = 'Annulla';
+  static const String confirm = 'Conferma';
 }
 
 class ExperimentStringsIt {

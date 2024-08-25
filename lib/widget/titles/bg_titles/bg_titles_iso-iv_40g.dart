@@ -41,7 +41,7 @@ class BgTitlesISO {
           interval: 10,
           getTitlesWidget: (value, TitleMeta meta) {
             final startValue = 120;
-            final endValue = 280;
+            final endValue = 380;
             final interval = 20;
 
             final valuesToShow = List.generate(
@@ -51,7 +51,7 @@ class BgTitlesISO {
 
             if (valuesToShow.contains(value)) {
               return Text(
-                value.toStringAsFixed(1),
+                value.toInt().toString(),
                 style: TextStyle(
                   color: GluclasAppThemeData.chartNumbersColor,
                   fontWeight: FontWeight.bold,

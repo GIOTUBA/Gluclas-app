@@ -56,6 +56,9 @@ class LandingStringsEn {
       "Please upload the file before proceeding with the ISO-IV option.";
   static const String selectFile = "Select File";
   static String selectedFile(String? file) => 'Selected file: $file';
+  static const String ogttCurve = 'Do you confirm the OGTT curve?';
+  static const String cancel = 'Cancel';
+  static const String confirm = 'Confirm';
 }
 
 class ExperimentStringsEn {

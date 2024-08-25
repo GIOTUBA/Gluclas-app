@@ -57,6 +57,9 @@ class LandingStringsDe {
       'Bitte laden Sie die Datei hoch, bevor Sie die ISO-IV-Option auswählen.';
   static const String selectFile = 'Datei auswählen';
   static String selectedFile(String? file) => 'Ausgewählte Datei: $file';
+  static const String ogttCurve = 'Bestätigen Sie die OGTT-Kurve?';
+  static const String cancel = 'Abbrechen';
+  static const String confirm = 'Bestätigen';
 }
 
 class ExperimentStringsDe {

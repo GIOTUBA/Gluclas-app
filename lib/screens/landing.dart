@@ -1,7 +1,10 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'package:csv/csv.dart';
+import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_40g_chart.dart';
+import 'package:gluclas_app/widget/charts/bg_charts/bg_iso_iv_landing.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
@@ -43,6 +46,7 @@ class _LandingPageState extends State<LandingPage> {
   String? _filePath;
   List<List<dynamic>>? _csvData;
   int counterID = 0;
+  List<FlSpot> dataPoints = [];
 
   Future<void> _pickFile() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
@@ -145,6 +149,107 @@ class _LandingPageState extends State<LandingPage> {
     );
   }
 
+  void _showGraphDialog(BuildContext context, DatabaseRepository dbr, int id) {
+    if (_csvData == null || _csvData!.isEmpty) {
+      print('CSV data is null or empty');
+      return;
+    }
+
+    // Assumiamo che ci sia solo una riga nel CSV
+    List<dynamic> row = _csvData![0];
+    print("questa è row: $row");
+
+    // Genera i punti FlSpot dai valori della riga
+    List<FlSpot> dataPoints = [];
+    for (int i = 0; i < row.length; i++) {
+      double value = double.tryParse(row[i].toString()) ?? 0.0;
+      dataPoints.add(FlSpot(i.toDouble() * 5, value));
+      print(
+          'FlSpot: index: ${i.toDouble() * 5}, value: $value'); // Log di ogni FlSpot
+    }
+
+    print("questi sono datapoints $dataPoints");
+
+    showDialog(
+      barrierDismissible: false,
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            Provider.of<LanguageProvider>(context, listen: false)
+                        .currentLanguage ==
+                    'en'
+                ? LandingStringsEn.ogttCurve
+                : Provider.of<LanguageProvider>(context, listen: false)
+                            .currentLanguage ==
+                        'it'
+                    ? LandingStringsIt.ogttCurve
+                    : LandingStringsDe.ogttCurve,
+          ),
+          content: Container(
+            height: 300,
+            width: 350,
+            child: BgChartISOLanding(
+                dataPoints: dataPoints), // Usa la classe originale
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Chiudi il dialogo
+              },
+              child: Text(
+                Provider.of<LanguageProvider>(context, listen: false)
+                            .currentLanguage ==
+                        'en'
+                    ? LandingStringsEn.cancel
+                    : Provider.of<LanguageProvider>(context, listen: false)
+                                .currentLanguage ==
+                            'it'
+                        ? LandingStringsIt.cancel
+                        : LandingStringsDe.cancel,
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Chiudi il dialogo
+                _proceedToNextScreen(
+                    dbr, id); // Procedi con l'azione di conferma
+              },
+              child: Text(
+                Provider.of<LanguageProvider>(context, listen: false)
+                            .currentLanguage ==
+                        'en'
+                    ? LandingStringsEn.confirm
+                    : Provider.of<LanguageProvider>(context, listen: false)
+                                .currentLanguage ==
+                            'it'
+                        ? LandingStringsIt.confirm
+                        : LandingStringsDe.confirm,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _proceedToNextScreen(DatabaseRepository dbr, int id) {
+    id++;
+    _insertExperimentInfo(dbr, id);
+
+    Provider.of<Preferences>(context, listen: false).setIsFirstRun(true);
+    Provider.of<Preferences>(context, listen: false).saveIsExperiment(true);
+    Provider.of<Preferences>(context, listen: false).saveIdExperiment(id);
+    Provider.of<Preferences>(context, listen: false).setSuggestionOn(false);
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => Experiment(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     var prefs = Provider.of<Preferences>(context, listen: false);
@@ -227,26 +332,17 @@ class _LandingPageState extends State<LandingPage> {
                                       ? "Si prega di caricare un file prima di procedere."
                                       : "Bitte laden Sie eine Datei hoch, bevor Sie fortfahren.");
                               return;
+                            } else {
+                              _showGraphDialog(context, dbr,
+                                  id); // Mostra il dialogo con il grafico
                             }
                           } else {
                             // Set default values for non-isoIV clamps
                             _csvData = [
                               [0.0] // Default OGTT curve data
                             ];
+                            _proceedToNextScreen(dbr, id);
                           }
-
-                          id++;
-                          _insertExperimentInfo(dbr, id);
-
-                          prefs.setIsFirstRun(true);
-                          prefs.saveIsExperiment(true);
-                          prefs.saveIdExperiment(id);
-                          prefs.setSuggestionOn(false);
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                                builder: (context) => const Experiment()),
-                          );
                         },
                         style: ElevatedButton.styleFrom(
                           shape: const CircleBorder(),
@@ -320,26 +416,17 @@ class _LandingPageState extends State<LandingPage> {
                                       ? "Si prega di caricare un file prima di procedere."
                                       : "Bitte laden Sie eine Datei hoch, bevor Sie fortfahren.");
                               return;
+                            } else {
+                              _showGraphDialog(context, dbr,
+                                  counterID); // Mostra il dialogo con il grafico
                             }
                           } else {
                             // Set default values for non-isoIV clamps
                             _csvData = [
                               [0.0] // Default OGTT curve data
                             ];
+                            _proceedToNextScreen(dbr, counterID);
                           }
-
-                          counterID++;
-                          _insertExperimentInfo(dbr, counterID);
-
-                          prefs.setIsFirstRun(true);
-                          prefs.saveIsExperiment(true);
-                          prefs.saveIdExperiment(counterID);
-                          prefs.setSuggestionOn(false);
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                                builder: (context) => Experiment()),
-                          );
                         },
                         style: ElevatedButton.styleFrom(
                           shape: const CircleBorder(),
