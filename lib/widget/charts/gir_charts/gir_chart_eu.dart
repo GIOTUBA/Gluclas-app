@@ -36,7 +36,7 @@ class _DoseLineChartWidgetState extends State<GirChartEu> {
       final isGerman = languageProvider.currentLanguage == 'de';
 
       final administredGIR = isEnglish
-          ? ChartsTitlesStringsEn.administredGIR
+          ? ChartsTitlesStringsEn.administeredGIR
           : isItalian
               ? ChartsTitlesStringsIt.administredGIR
               : ChartsTitlesStringsDe.administredGIR;

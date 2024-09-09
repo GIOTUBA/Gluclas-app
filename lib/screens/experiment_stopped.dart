@@ -616,6 +616,16 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                                 .pzWeightwithWeight(pzweight)
                                             : ExperimentStringsDe
                                                 .pzWeightwithWeight(pzweight))),
+                            ElevatedButton(
+                              onPressed: () {
+                                _showExperimentDataDialog(context, idExp);
+                              },
+                              child: Text(isEnglish
+                                  ? ExperimentStringsEn.seeExpData
+                                  : isItalian
+                                      ? ExperimentStringsIt.seeExpData
+                                      : ExperimentStringsDe.seeExpData),
+                            ),
                           ],
                         );
                       } else {
@@ -626,5 +636,186 @@ class _ExperimentStopped extends State<ExperimentStopped> {
             ],
           ),
         ));
+  }
+
+  void _showExperimentDataDialog(BuildContext context, int idExperiment) {
+    final languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
+    final isEnglish = languageProvider.currentLanguage == 'en';
+    final isItalian = languageProvider.currentLanguage == 'it';
+    final isGerman = languageProvider.currentLanguage == 'de';
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            isEnglish
+                ? ExperimentStringsEn.experimentData
+                : isItalian
+                    ? ExperimentStringsIt.experimentData
+                    : ExperimentStringsDe.experimentData,
+          ),
+          content: Consumer<DatabaseRepository>(
+            builder: (context, dbr, child) {
+              return FutureBuilder<List<ExperimentData>>(
+                future: _fetchExperimentData(dbr, idExperiment),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Center(child: CircularProgressIndicator());
+                  } else if (snapshot.hasError) {
+                    return SizedBox(
+                      width: 200.0, // Larghezza minima
+                      height: 100.0, // Altezza minima
+                      child: Center(
+                          child: Text(
+                        isEnglish
+                            ? ExperimentStringsEn.loadingError
+                            : isItalian
+                                ? ExperimentStringsIt.loadingError
+                                : ExperimentStringsDe.loadingError,
+                      )),
+                    );
+                  } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                    return SizedBox(
+                      width: 200.0, // Larghezza minima
+                      height: 100.0, // Altezza minima
+                      child: Center(
+                          child: Text(
+                        isEnglish
+                            ? ExperimentStringsEn.noData
+                            : isItalian
+                                ? ExperimentStringsIt.noData
+                                : ExperimentStringsDe.noData,
+                      )),
+                    );
+                  }
+
+                  return ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: 200.0, // Larghezza minima
+                      maxWidth: MediaQuery.of(context).size.width *
+                          0.9, // Larghezza massima
+                      minHeight: 100.0, // Altezza minima
+                      maxHeight: MediaQuery.of(context).size.height *
+                          0.5, // Altezza massima
+                    ),
+                    child: SingleChildScrollView(
+                      child: Wrap(
+                        children: [
+                          _buildDataTable(snapshot.data!),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+          actions: <Widget>[
+            TextButton(
+              child: Text(
+                isEnglish
+                    ? ExperimentStringsEn.close
+                    : isItalian
+                        ? ExperimentStringsIt.close
+                        : ExperimentStringsDe.close,
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<List<ExperimentData>> _fetchExperimentData(
+      DatabaseRepository dbr, int idExperiment) async {
+    return await dbr.findExperimentData(idExperiment);
+  }
+
+  Widget _buildDataTable(List<ExperimentData> data) {
+    final languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
+    final isEnglish = languageProvider.currentLanguage == 'en';
+    final isItalian = languageProvider.currentLanguage == 'it';
+    final isGerman = languageProvider.currentLanguage == 'de';
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: DataTable(
+        columnSpacing: 20.0, // Spazio tra le colonne
+        columns: [
+          DataColumn(
+              label: Text(
+                  isEnglish
+                      ? ExperimentStringsEn.BGtime
+                      : isItalian
+                          ? ExperimentStringsIt.BGtime
+                          : ExperimentStringsDe.BGtime,
+                  style: TextStyle(fontWeight: FontWeight.bold))),
+          DataColumn(
+              label: Text(
+                  isEnglish
+                      ? ExperimentStringsEn.BG
+                      : isItalian
+                          ? ExperimentStringsIt.BG
+                          : ExperimentStringsDe.BG,
+                  style: TextStyle(fontWeight: FontWeight.bold))),
+          DataColumn(
+              label: Text(
+                  isEnglish
+                      ? ExperimentStringsEn.GIRtime
+                      : isItalian
+                          ? ExperimentStringsIt.GIRtime
+                          : ExperimentStringsDe.GIRtime,
+                  style: TextStyle(fontWeight: FontWeight.bold))),
+          DataColumn(
+              label: Text(
+                  isEnglish
+                      ? ExperimentStringsEn.administeredGIRdata
+                      : isItalian
+                          ? ExperimentStringsIt.administeredGIRdata
+                          : ExperimentStringsDe.administeredGIRdata,
+                  style: TextStyle(fontWeight: FontWeight.bold))),
+          DataColumn(
+              label: Text(
+                  isEnglish
+                      ? ExperimentStringsEn.suggestedGIRdata
+                      : isItalian
+                          ? ExperimentStringsIt.suggestedGIRdata
+                          : ExperimentStringsDe.suggestedGIRdata,
+                  style: TextStyle(fontWeight: FontWeight.bold))),
+        ],
+        rows: data
+            .map(
+              (experimentData) => DataRow(
+                cells: [
+                  DataCell(Text(
+                    "${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')}",
+                    style: TextStyle(color: Colors.blueGrey),
+                  )),
+                  DataCell(Text(
+                    experimentData.measurements.toString(),
+                    style: TextStyle(color: Colors.blueGrey),
+                  )),
+                  DataCell(Text(
+                    "${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')}",
+                    style: TextStyle(color: Colors.blueGrey),
+                  )),
+                  DataCell(Text(
+                    experimentData.manual_dose.toStringAsFixed(2),
+                    style: TextStyle(color: Colors.blueGrey),
+                  )),
+                  DataCell(Text(
+                    experimentData.suggested_dose.toStringAsFixed(2),
+                    style: TextStyle(color: Colors.blueGrey),
+                  )),
+                ],
+              ),
+            )
+            .toList(),
+      ),
+    );
   }
 }

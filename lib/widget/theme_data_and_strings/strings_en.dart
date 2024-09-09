@@ -98,6 +98,7 @@ class ExperimentStringsEn {
   static String pzAgewithAge(int age) => '$age Years';
   static String pzWeightwithWeight(int weight) => '$weight Kg';
   static String pzHeightwithHeight(int height) => '$height cm';
+  static const String seeExpData = "See Experiment Data";
 
   //BG DIALOG
 
@@ -123,6 +124,17 @@ class ExperimentStringsEn {
   static const String confirmWithoutSpecifying =
       'If you confirm without specifying an alternative dose, the effective dose will be the one suggested.';
   static const String insertValidGIR = 'Error: INSERT A VALID DOSE';
+
+  //DATA DIALOG
+  static const String BGtime = 'BG time';
+  static const String GIRtime = 'GIR time';
+  static const String BG = "BG [mg/dL]";
+  static const String administeredGIRdata = 'Administered GIR [g/min]';
+  static const String suggestedGIRdata = 'Suggested GIR [g/min]';
+  static const String experimentData = "Experiment Data";
+  static const String loadingError = 'Error loading data';
+  static const String noData = 'No data available';
+  static const String close = 'Close';
 }
 
 class ConfirmationDialogsStringsEn {
@@ -146,5 +158,5 @@ class ChartsTitlesStringsEn {
   static const String time = 'Time [minutes]';
   static const String GIR = 'GIR [mg/min]';
   static const String suggestedGIR = 'Suggested Infusion';
-  static const String administredGIR = 'Administered infusion';
+  static const String administeredGIR = 'Administered infusion';
 }

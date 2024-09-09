@@ -56,7 +56,6 @@ class _ZoomableChartState extends State<ZoomableChart> {
           onHorizontalDragStart: (details) {
             lastMinXValue = minX;
             lastMaxXValue = maxX;
-            // print("start: $lastMinXValue, $lastMaxXValue");
           },
           onHorizontalDragUpdate: (dragUpdDet) {
             setState(() {
@@ -75,10 +74,35 @@ class _ZoomableChartState extends State<ZoomableChart> {
                 minX = -1;
                 maxX = widget.maxX;
               }
-
-              // print("maxX=$maxX, minX=$minX,widget.maxX=$widget.maxX");
             });
           },
+          // onScaleStart: (details) {
+          //   lastMinXValue = minX;
+          //   lastMaxXValue = maxX;
+          // },
+          // onScaleUpdate: (details) {
+          //   setState(() {
+          //     var horizontalScale = details.horizontalScale;
+          //     if (horizontalScale == 1.0) return; // Nessuna modifica
+
+          //     double newMinMaxDistance =
+          //         (lastMaxXValue - lastMinXValue) / horizontalScale;
+          //     double centerX = (lastMaxXValue + lastMinXValue) / 2;
+
+          //     minX = centerX - newMinMaxDistance / 2;
+          //     maxX = centerX + newMinMaxDistance / 2;
+
+          //     if (minX < -1) {
+          //       minX = -1;
+          //       maxX = minX + newMinMaxDistance;
+          //     }
+
+          //     if (maxX > widget.maxX) {
+          //       maxX = widget.maxX;
+          //       minX = maxX - newMinMaxDistance;
+          //     }
+          //   });
+          // },
           child: widget.builder(minX, maxX),
         ));
   }

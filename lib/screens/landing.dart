@@ -72,14 +72,14 @@ class _LandingPageState extends State<LandingPage> {
       List<List<dynamic>> rowsAsListOfValues =
           const CsvToListConverter().convert(content);
 
-      if (rowsAsListOfValues.isNotEmpty) {
+      if (rowsAsListOfValues.length >= 2) {
         setState(() {
           _csvData = rowsAsListOfValues;
         });
 
         print(rowsAsListOfValues);
       } else {
-        print('CSV file is empty.');
+        print('CSV file must have at least two rows (values and times).');
       }
     } catch (e) {
       print('Error reading the file: $e');
@@ -87,16 +87,21 @@ class _LandingPageState extends State<LandingPage> {
   }
 
   void _insertExperimentInfo(DatabaseRepository dbr, int experimentId) {
-    if (_csvData != null && _csvData!.isNotEmpty) {
+    if (_csvData != null && _csvData!.length >= 2) {
       try {
-        // Assuming the CSV file has a single row
-        List<dynamic> firstRow = _csvData!.first;
+        // Assumiamo che la prima riga contenga i valori OGTT e la seconda i tempi
+        List<dynamic> timeValues = _csvData![0];
+        List<dynamic> ogttValues = _csvData![1];
 
         // Parse the values as doubles
         List<double> ogttCurve =
-            firstRow.map((value) => double.parse(value.toString())).toList();
+            ogttValues.map((value) => double.parse(value.toString())).toList();
+        List<double> timeCurve =
+            timeValues.map((value) => double.parse(value.toString())).toList();
 
+        // Convert the lists to strings to store in the database
         String ogttCurveStr = ExperimentInfo.convertListToString(ogttCurve);
+        String timeCurveStr = ExperimentInfo.convertListToString(timeCurve);
 
         ExperimentInfo experimentInfo = ExperimentInfo(
           experimentId,
@@ -110,7 +115,8 @@ class _LandingPageState extends State<LandingPage> {
           widget.pzheight,
           widget.typeofclamp,
           widget.pzgroup,
-          ogttCurveStr,
+          ogttCurveStr, // Store OGTT curve as string
+          timeCurveStr, // Store time points as string
         );
 
         dbr.insertExperimentInfo(experimentInfo);
@@ -132,6 +138,7 @@ class _LandingPageState extends State<LandingPage> {
         widget.typeofclamp,
         widget.pzgroup,
         '', // No OGTT curve data
+        '', // No time curve data
       );
 
       dbr.insertExperimentInfo(experimentInfo);
@@ -150,84 +157,101 @@ class _LandingPageState extends State<LandingPage> {
   }
 
   void _showGraphDialog(BuildContext context, DatabaseRepository dbr, int id) {
-    if (_csvData == null || _csvData!.isEmpty) {
-      print('CSV data is null or empty');
+    if (_csvData == null || _csvData!.length < 2) {
+      print('CSV data is null or incomplete (less than two rows)');
       return;
     }
 
-    // Assumiamo che ci sia solo una riga nel CSV
-    List<dynamic> row = _csvData![0];
-    print("questa è row: $row");
+    // Assumiamo che la prima riga contenga i valori OGTT e la seconda i tempi
+
+    List<dynamic> timeValues = _csvData![0];
+    List<dynamic> ogttValues = _csvData![1];
 
     // Genera i punti FlSpot dai valori della riga
     List<FlSpot> dataPoints = [];
-    for (int i = 0; i < row.length; i++) {
-      double value = double.tryParse(row[i].toString()) ?? 0.0;
-      dataPoints.add(FlSpot(i.toDouble() * 5, value));
-      print(
-          'FlSpot: index: ${i.toDouble() * 5}, value: $value'); // Log di ogni FlSpot
+    for (int i = 0; i < ogttValues.length; i++) {
+      double value = double.tryParse(ogttValues[i].toString()) ?? 0.0;
+      double time = double.tryParse(timeValues[i].toString()) ?? 0.0;
+      dataPoints.add(FlSpot(time, value));
     }
-
-    print("questi sono datapoints $dataPoints");
 
     showDialog(
       barrierDismissible: false,
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(
-            Provider.of<LanguageProvider>(context, listen: false)
-                        .currentLanguage ==
-                    'en'
-                ? LandingStringsEn.ogttCurve
-                : Provider.of<LanguageProvider>(context, listen: false)
-                            .currentLanguage ==
-                        'it'
-                    ? LandingStringsIt.ogttCurve
-                    : LandingStringsDe.ogttCurve,
-          ),
-          content: Container(
-            height: 300,
-            width: 350,
-            child: BgChartISOLanding(
-                dataPoints: dataPoints), // Usa la classe originale
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Chiudi il dialogo
-              },
-              child: Text(
-                Provider.of<LanguageProvider>(context, listen: false)
-                            .currentLanguage ==
-                        'en'
-                    ? LandingStringsEn.cancel
-                    : Provider.of<LanguageProvider>(context, listen: false)
+        return Dialog(
+          child: Container(
+            width: 500, // Imposta la larghezza del dialogo
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Text(
+                    Provider.of<LanguageProvider>(context, listen: false)
                                 .currentLanguage ==
-                            'it'
-                        ? LandingStringsIt.cancel
-                        : LandingStringsDe.cancel,
-              ),
+                            'en'
+                        ? LandingStringsEn.ogttCurve
+                        : Provider.of<LanguageProvider>(context, listen: false)
+                                    .currentLanguage ==
+                                'it'
+                            ? LandingStringsIt.ogttCurve
+                            : LandingStringsDe.ogttCurve,
+                    style: TextStyle(fontSize: 20),
+                  ),
+                ),
+                Container(
+                  height: 300,
+                  width: 280,
+                  // width: double
+                  // .infinity, // Imposta la larghezza al massimo disponibile
+                  child: BgChartISOLanding(
+                      dataPoints: dataPoints), // Usa la classe originale
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).pop(); // Chiudi il dialogo
+                      },
+                      child: Text(
+                        Provider.of<LanguageProvider>(context, listen: false)
+                                    .currentLanguage ==
+                                'en'
+                            ? LandingStringsEn.cancel
+                            : Provider.of<LanguageProvider>(context,
+                                            listen: false)
+                                        .currentLanguage ==
+                                    'it'
+                                ? LandingStringsIt.cancel
+                                : LandingStringsDe.cancel,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).pop(); // Chiudi il dialogo
+                        _proceedToNextScreen(
+                            dbr, id); // Procedi con l'azione di conferma
+                      },
+                      child: Text(
+                        Provider.of<LanguageProvider>(context, listen: false)
+                                    .currentLanguage ==
+                                'en'
+                            ? LandingStringsEn.confirm
+                            : Provider.of<LanguageProvider>(context,
+                                            listen: false)
+                                        .currentLanguage ==
+                                    'it'
+                                ? LandingStringsIt.confirm
+                                : LandingStringsDe.confirm,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Chiudi il dialogo
-                _proceedToNextScreen(
-                    dbr, id); // Procedi con l'azione di conferma
-              },
-              child: Text(
-                Provider.of<LanguageProvider>(context, listen: false)
-                            .currentLanguage ==
-                        'en'
-                    ? LandingStringsEn.confirm
-                    : Provider.of<LanguageProvider>(context, listen: false)
-                                .currentLanguage ==
-                            'it'
-                        ? LandingStringsIt.confirm
-                        : LandingStringsDe.confirm,
-              ),
-            ),
-          ],
+          ),
         );
       },
     );

@@ -97,6 +97,7 @@ class ExperimentStringsIt {
   static String pzAgewithAge(int age) => '$age Anni';
   static String pzWeightwithWeight(int weight) => '$weight Kg';
   static String pzHeightwithHeight(int height) => '$height cm';
+  static const String seeExpData = "Vedi Dati Esperimento";
 
   // BG DIALOG
 
@@ -122,6 +123,17 @@ class ExperimentStringsIt {
   static const String confirmWithoutSpecifying =
       'Se confermi senza specificare un valore alternativo, l\' infusione effettiva sarà quella suggerita.';
   static const String insertValidGIR = 'Errore: INSERISCI UNA VALORE VALIDO';
+
+  //DATA DIALOG
+  static const String BGtime = 'Tempo BG';
+  static const String GIRtime = 'Tempo GIR';
+  static const String BG = "BG [mg/dL]";
+  static const String administeredGIRdata = 'GIR somministrato [g/min]';
+  static const String suggestedGIRdata = 'GIR suggerito [g/min]';
+  static const String experimentData = "Dati Esperimento";
+  static const String loadingError = "Errore nel caricamento dei dati";
+  static const String noData = "Nessun dato disponibile";
+  static const String close = 'Chiudi';
 }
 
 class ConfirmationDialogsStringsIt {

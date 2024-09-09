@@ -98,7 +98,7 @@ class _$AppDatabase extends AppDatabase {
       },
       onCreate: (database, version) async {
         await database.execute(
-            'CREATE TABLE IF NOT EXISTS `ExperimentInfo` (`ID` INTEGER NOT NULL, `pzId` TEXT NOT NULL, `pzgender` TEXT NOT NULL, `ticGlobal` INTEGER NOT NULL, `tStart` INTEGER NOT NULL, `stopped` INTEGER NOT NULL, `pzage` INTEGER NOT NULL, `pzweight` INTEGER NOT NULL, `pzheight` INTEGER NOT NULL, `typeofclamp` TEXT NOT NULL, `pzgroup` TEXT NOT NULL, `ogtt_curve` TEXT NOT NULL, PRIMARY KEY (`ID`))');
+            'CREATE TABLE IF NOT EXISTS `ExperimentInfo` (`ID` INTEGER NOT NULL, `pzId` TEXT NOT NULL, `pzgender` TEXT NOT NULL, `ticGlobal` INTEGER NOT NULL, `tStart` INTEGER NOT NULL, `stopped` INTEGER NOT NULL, `pzage` INTEGER NOT NULL, `pzweight` INTEGER NOT NULL, `pzheight` INTEGER NOT NULL, `typeofclamp` TEXT NOT NULL, `pzgroup` TEXT NOT NULL, `ogtt_curve` TEXT NOT NULL, `time_curve` TEXT NOT NULL, PRIMARY KEY (`ID`))');
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `ExperimentData` (`ID` INTEGER NOT NULL, `measurements` REAL NOT NULL, `time_measurement` INTEGER NOT NULL, `IDExperiment` INTEGER NOT NULL, `time_tic` INTEGER NOT NULL, `suggested_dose` REAL NOT NULL, `manual_dose` REAL NOT NULL, `selectedIsSuggested` INTEGER NOT NULL, `time_dose` INTEGER NOT NULL, `sum_error` REAL NOT NULL, `isDoseAlreadyInserted` INTEGER NOT NULL, FOREIGN KEY (`IDExperiment`) REFERENCES `ExperimentInfo` (`ID`) ON UPDATE NO ACTION ON DELETE NO ACTION, PRIMARY KEY (`ID`, `IDExperiment`))');
 
@@ -141,7 +141,8 @@ class _$ExperimentInfoDao extends ExperimentInfoDao {
                   'pzheight': item.pzheight,
                   'typeofclamp': item.typeofclamp,
                   'pzgroup': item.pzgroup,
-                  'ogtt_curve': item.ogtt_curve
+                  'ogtt_curve': item.ogtt_curve,
+                  'time_curve': item.time_curve
                 }),
         _experimentInfoUpdateAdapter = UpdateAdapter(
             database,
@@ -159,7 +160,8 @@ class _$ExperimentInfoDao extends ExperimentInfoDao {
                   'pzheight': item.pzheight,
                   'typeofclamp': item.typeofclamp,
                   'pzgroup': item.pzgroup,
-                  'ogtt_curve': item.ogtt_curve
+                  'ogtt_curve': item.ogtt_curve,
+                  'time_curve': item.time_curve
                 });
 
   final sqflite.DatabaseExecutor database;
@@ -199,7 +201,8 @@ class _$ExperimentInfoDao extends ExperimentInfoDao {
             row['pzheight'] as int,
             row['typeofclamp'] as String,
             row['pzgroup'] as String,
-            row['ogtt_curve'] as String),
+            row['ogtt_curve'] as String,
+            row['time_curve'] as String),
         arguments: [id]);
   }
 
@@ -226,7 +229,8 @@ class _$ExperimentInfoDao extends ExperimentInfoDao {
             row['pzheight'] as int,
             row['typeofclamp'] as String,
             row['pzgroup'] as String,
-            row['ogtt_curve'] as String));
+            row['ogtt_curve'] as String,
+            row['time_curve'] as String));
   }
 
   @override
