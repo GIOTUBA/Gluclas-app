@@ -18,27 +18,9 @@ class BgChartISOLanding extends StatefulWidget {
 }
 
 class _MeasurementLineChartWidgetState extends State<BgChartISOLanding> {
-  List<double> referenceCurve = [];
-
   @override
   void initState() {
     super.initState();
-    _loadReferenceCurve();
-  }
-
-  Future<void> _loadReferenceCurve() async {
-    var prefs = Provider.of<Preferences>(context, listen: false);
-    int idExp = prefs.getIdExperiment();
-
-    var databaseRepository =
-        Provider.of<DatabaseRepository>(context, listen: false);
-    var exp = await databaseRepository.findOneExperiment(idExp);
-
-    if (exp != null) {
-      setState(() {
-        referenceCurve = ExperimentInfo.convertStringToList(exp.ogtt_curve);
-      });
-    }
   }
 
   @override
@@ -52,7 +34,6 @@ class _MeasurementLineChartWidgetState extends State<BgChartISOLanding> {
             if (snapshot.hasData) {
               // Log per verificare i dati ricevuti
               print('Data Points: ${widget.dataPoints}');
-              print('Reference Curve: $referenceCurve');
 
               return ZoomableChart(
                 maxX: 40,

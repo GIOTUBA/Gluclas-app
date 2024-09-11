@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:another_flushbar/flushbar.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -16,6 +19,8 @@ import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/experiment.dart';
 import 'package:gluclas_app/shared_preferences.dart';
 import 'package:fluttertoast/fluttertoast.dart'; // Import the fluttertoast package
+import 'package:ml_linalg/linalg.dart';
+import 'dart:math';
 
 // This is the landing page, a transition page between the onboarding and the experiment
 
@@ -86,23 +91,27 @@ class _LandingPageState extends State<LandingPage> {
     }
   }
 
-  void _insertExperimentInfo(DatabaseRepository dbr, int experimentId) {
-    if (_csvData != null && _csvData!.length >= 2) {
+  void _insertExperimentInfo(DatabaseRepository dbr, int experimentId,
+      List<FlSpot> smoothedDataPoints) {
+    if (smoothedDataPoints.isNotEmpty) {
       try {
-        // Assumiamo che la prima riga contenga i valori OGTT e la seconda i tempi
-        List<dynamic> timeValues = _csvData![0];
-        List<dynamic> ogttValues = _csvData![1];
-
-        // Parse the values as doubles
+        // Estrai i valori OGTT e i tempi dai dati smoothed
         List<double> ogttCurve =
-            ogttValues.map((value) => double.parse(value.toString())).toList();
+            smoothedDataPoints.map((point) => point.y).toList();
         List<double> timeCurve =
-            timeValues.map((value) => double.parse(value.toString())).toList();
+            smoothedDataPoints.map((point) => point.x).toList();
 
-        // Convert the lists to strings to store in the database
+        // print("ogttcurveDouble nel DB $ogttCurve");
+        // print("timecurveDouble  nel DB $timeCurve");
+
+        // Converti le liste in stringhe per salvarle nel database
         String ogttCurveStr = ExperimentInfo.convertListToString(ogttCurve);
         String timeCurveStr = ExperimentInfo.convertListToString(timeCurve);
 
+        // print("ogttcurveStringa nel DB $ogttCurveStr");
+        // print("timecurveStringa  nel DB $timeCurveStr");
+
+        // Crea un oggetto ExperimentInfo con i dati smoothed
         ExperimentInfo experimentInfo = ExperimentInfo(
           experimentId,
           widget.pzId,
@@ -115,16 +124,17 @@ class _LandingPageState extends State<LandingPage> {
           widget.pzheight,
           widget.typeofclamp,
           widget.pzgroup,
-          ogttCurveStr, // Store OGTT curve as string
-          timeCurveStr, // Store time points as string
+          ogttCurveStr, // Memorizza la curva OGTT smoothed come stringa
+          timeCurveStr, // Memorizza i tempi smoothed come stringa
         );
 
+        // Inserisci i dati nel database
         dbr.insertExperimentInfo(experimentInfo);
       } catch (e) {
-        print('Error processing the CSV data: $e');
+        print('Error processing the smoothed data: $e');
       }
     } else {
-      // Insert default data if no CSV data is present
+      // Inserisci i dati di default se i dati smoothed non sono disponibili
       ExperimentInfo experimentInfo = ExperimentInfo(
         experimentId,
         widget.pzId,
@@ -137,8 +147,8 @@ class _LandingPageState extends State<LandingPage> {
         widget.pzheight,
         widget.typeofclamp,
         widget.pzgroup,
-        '', // No OGTT curve data
-        '', // No time curve data
+        '', // Nessun dato OGTT smoothed
+        '', // Nessun dato sui tempi
       );
 
       dbr.insertExperimentInfo(experimentInfo);
@@ -153,6 +163,17 @@ class _LandingPageState extends State<LandingPage> {
       backgroundColor: GluclasAppThemeData.errorColor,
       textColor: GluclasAppThemeData.tertiaryColor,
       fontSize: GluclasAppThemeData.smallFontSize,
+    );
+  }
+
+  void showLongToast(String message) {
+    Fluttertoast.showToast(
+      msg: message,
+      toastLength: Toast.LENGTH_LONG,
+      gravity: ToastGravity.BOTTOM,
+      backgroundColor: Colors.black,
+      textColor: Colors.white,
+      fontSize: 16.0,
     );
   }
 
@@ -230,6 +251,17 @@ class _LandingPageState extends State<LandingPage> {
                     ),
                     TextButton(
                       onPressed: () {
+                        showLongToast(Provider.of<LanguageProvider>(context,
+                                        listen: false)
+                                    .currentLanguage ==
+                                'en'
+                            ? LandingStringsEn.preparingExp
+                            : Provider.of<LanguageProvider>(context,
+                                            listen: false)
+                                        .currentLanguage ==
+                                    'it'
+                                ? LandingStringsIt.preparingExp
+                                : LandingStringsDe.preparingExp);
                         Navigator.of(context).pop(); // Chiudi il dialogo
                         _proceedToNextScreen(
                             dbr, id); // Procedi con l'azione di conferma
@@ -257,14 +289,66 @@ class _LandingPageState extends State<LandingPage> {
     );
   }
 
-  void _proceedToNextScreen(DatabaseRepository dbr, int id) {
+  Future<void> _proceedToNextScreen(DatabaseRepository dbr, int id) async {
     id++;
-    _insertExperimentInfo(dbr, id);
+    List<FlSpot> smoothedDataPoints_adjusted = [];
+    if (_csvData != null && _csvData?.length == 2) {
+      // Esegui l'elaborazione
+      List<dynamic> timeValues = _csvData![0];
+      List<dynamic> ogttValues = _csvData![1];
+      List<double> originalTimes =
+          timeValues.map((t) => double.tryParse(t.toString()) ?? 0.0).toList();
+      List<double> originalValues =
+          ogttValues.map((v) => double.tryParse(v.toString()) ?? 0.0).toList();
+
+      List<double> newTimes =
+          List.generate((240 / 5).toInt() + 1, (i) => i * 5.0);
+
+      double timeStep = 5.0;
+      double Tburn = 3 * newTimes.last;
+      double Tv = 1;
+
+      List<double> extendedTimes = newTimes.map((t) => t + Tburn).toList();
+      List<double> interpolatedValues =
+          linearInterpolation(originalTimes, originalValues, newTimes);
+
+      int m = 3;
+      List<double> tv =
+          List.generate(extendedTimes.last.toInt() + 1, (i) => i * Tv);
+      Matrix B = createDiagonalMatrix(interpolatedValues);
+      double sigma = 0.02;
+      double sigma2 = sigma * sigma;
+
+      Vector smoothedDataPoints_vector = await smoothDiscrepancy(
+          extendedTimes, interpolatedValues, B, sigma2, tv, m);
+
+      List<double> adjustedTimes = extendedTimes.map((t) => t - Tburn).toList();
+      int startIndex = (Tburn / Tv).toInt();
+      int endIndex = tv.length;
+      List<double> adjustedSmoothedValues = smoothedDataPoints_vector
+          .toList()
+          .sublist(startIndex, endIndex)
+          .toList();
+      List<double> smoothedValues = smoothedDataPoints_vector.toList();
+      List<double> smoothed_and_interpolated_values =
+          linearInterpolation(tv, smoothedValues, newTimes);
+      List<double> smoothed_and_interpolated_values_adjusted =
+          linearInterpolation(tv, adjustedSmoothedValues, adjustedTimes);
+
+      List<FlSpot> smoothedDataPoints = convertToFlSpots(
+          Vector.fromList(smoothed_and_interpolated_values), tv);
+      smoothedDataPoints_adjusted = convertToFlSpots(
+          Vector.fromList(smoothed_and_interpolated_values_adjusted), tv);
+    }
+
+    _insertExperimentInfo(dbr, id, smoothedDataPoints_adjusted);
 
     Provider.of<Preferences>(context, listen: false).setIsFirstRun(true);
     Provider.of<Preferences>(context, listen: false).saveIsExperiment(true);
     Provider.of<Preferences>(context, listen: false).saveIdExperiment(id);
     Provider.of<Preferences>(context, listen: false).setSuggestionOn(false);
+
+    Navigator.of(context).pop(); // Chiudi il dialogo di caricamento
 
     Navigator.pushReplacement(
       context,
@@ -272,6 +356,227 @@ class _LandingPageState extends State<LandingPage> {
         builder: (context) => Experiment(),
       ),
     );
+  }
+
+// Funzione per eseguire interpolazione lineare
+  List<double> linearInterpolation(List<double> originalTimes,
+      List<double> originalValues, List<double> newTimes) {
+    List<double> interpolatedValues = [];
+
+    // Calcolo dell'ultimo segmento di dati per l'extrapolazione
+    double lastTime = originalTimes.last;
+    double lastValue = originalValues.last;
+    double penultimateTime = originalTimes[originalTimes.length - 2];
+    double penultimateValue = originalValues[originalValues.length - 2];
+
+    for (double t in newTimes) {
+      bool foundSegment = false;
+
+      // Se t è oltre l'ultimo valore di originalTimes, fai l'extrapolazione
+      if (t > lastTime) {
+        // Extrapolazione lineare usando l'ultimo segmento
+        double fraction = (t - lastTime) / (lastTime - penultimateTime);
+        double extrapolatedValue =
+            lastValue + fraction * (lastValue - penultimateValue);
+        interpolatedValues.add(extrapolatedValue);
+        foundSegment = true;
+      }
+      // Controllo speciale per l'ultimo valore
+      else if ((t - lastTime).abs() < 1e-6) {
+        interpolatedValues.add(lastValue);
+        foundSegment = true;
+      } else {
+        // Trova il segmento dove cade il tempo t
+        for (int i = 0; i < originalTimes.length - 1; i++) {
+          double t0 = originalTimes[i];
+          double t1 = originalTimes[i + 1];
+          double v0 = originalValues[i];
+          double v1 = originalValues[i + 1];
+
+          if (t >= t0 && t <= t1) {
+            // Calcolo dell'interpolazione lineare
+            double fraction = (t - t0) / (t1 - t0);
+            double interpolatedValue = v0 + fraction * (v1 - v0);
+            interpolatedValues.add(interpolatedValue);
+            foundSegment = true;
+            break;
+          }
+        }
+      }
+
+      // Se non trovi un segmento
+      if (!foundSegment) {
+        print("Valore non trovato per t = $t");
+      }
+    }
+
+    return interpolatedValues;
+  }
+
+// Funzione per creare una matrice identità
+  Matrix identityMatrix(int size) {
+    List<List<double>> identity = List.generate(size, (i) {
+      return List.generate(size, (j) => i == j ? 1.0 : 0.0);
+    });
+    return Matrix.fromList(identity);
+  }
+
+// Funzione per selezionare righe da una matrice
+  Matrix selectRows(Matrix matrix, List<int> rowIndices) {
+    List<List<double>> selectedRows =
+        rowIndices.map((index) => matrix.getRow(index).toList()).toList();
+    return Matrix.fromList(selectedRows);
+  }
+
+// Funzione per generare una matrice toeplitz
+  Matrix toeplitz(Vector c, Vector r) {
+    int n = c.length;
+    List<List<double>> toeplitzMatrix = List.generate(n, (i) {
+      return List.generate(n, (j) => (j >= i) ? r[j - i] : c[i - j]);
+    });
+    return Matrix.fromList(toeplitzMatrix);
+  }
+
+  Matrix createDiagonalMatrix(List<double> ys) {
+    int n = ys.length;
+    List<List<double>> matrix =
+        List.generate(n, (i) => List.generate(n, (j) => 0.0));
+
+    for (int i = 0; i < n; i++) {
+      matrix[i][i] = ys[i] *
+          ys[i]; // Imposta l'elemento diagonale con il quadrato di ys[i]
+    }
+
+    // Stampa la matrice per verificarla
+    for (var row in matrix) {
+      // print("smooth row in diag$row");
+    }
+
+    return Matrix.fromList(matrix);
+  }
+
+  Future<Vector> smoothDiscrepancy(List<double> ts, List<double> ys, Matrix B,
+      double sigma2, List<double> tv, int m,
+      [double? initialGamma]) async {
+    //  Vector uhat = Vector.fromList(List.filled(49, 0.0));
+    int tslength = ts.length;
+    // print("smooth length ts $tslength");
+    int ns = ys.length;
+    // print("smooth ns $ns");
+    int nv = tv.length;
+    // print("smooth nv $nv");
+    double passo = tv[1] - tv[0];
+
+    // print("smooth B $B");
+
+    // Vettore vt per indicizzare
+    List<double> vt = List.filled(nv, 0.0);
+    for (var k = 0; k < ns; k++) {
+      double ct = ts[k] / passo;
+      // print("smooth ct $ct");
+      vt[ct.toInt() - 1] = 1.0;
+    }
+
+    // Matrici Gv e G
+    Matrix Gv = identityMatrix(nv);
+    // print(" smooth Gv $Gv");
+    List<int> rowIndices = [];
+    for (var i = 0; i < vt.length; i++) {
+      if (vt[i] == 1.0) {
+        rowIndices.add(i);
+      }
+    }
+    Matrix G = selectRows(Gv, rowIndices);
+    // print("smooth G $G");
+
+    // Costruzione della matrice di smoothing F
+    Matrix F;
+    if (m == 0) {
+      F = identityMatrix(nv);
+    } else {
+      Vector c = Vector.fromList([1.0, -1.0] + List.filled(nv - 2, 0.0));
+      Vector r = Vector.fromList([1.0] + List.filled(nv - 1, 0.0));
+      Matrix DELTA = toeplitz(c, r);
+      F = DELTA;
+      for (var k = 1; k < m; k++) {
+        F = F * DELTA;
+      }
+    }
+    // print("smooth F $F");
+    // Calcolo di sigmaU
+    Matrix sigmaU = (F.transpose() * F).inverse();
+    // print("smooth sigmaU $sigmaU");
+
+    // Vettore BI12
+    Vector BI12 = Vector.fromList(
+        List.generate(ns, (index) => 1.0 / sqrt(B[index][index])));
+    // print("smooth BI12 $BI12");
+
+    // Iterazioni per trovare gamma
+    bool convergenza = false;
+    int itergamma = 0;
+    double gmin = 1e-10;
+    double gmax = 1e+10;
+    double gamma = initialGamma ??
+        1.0; // Usa initialGamma se fornito, altrimenti default a 1.0
+    Vector uhat = Vector.fromList([]);
+    Vector res;
+
+    while (!convergenza) {
+      itergamma++;
+
+      // print("smooth gmin $gmin");
+      // print("smooth gmax $gmax");
+      gamma = pow(10, (log(gmin) / ln10 + log(gmax) / ln10) / 2).toDouble();
+      // print("smooth gamma $gamma");
+
+      // Matrix gammaB = G * sigmaU * G.transpose() + gamma * B;
+
+      // Moltiplicazione scalare per ogni elemento della matrice B
+      Matrix scaledB = B.mapElements((value) => gamma * value);
+      // print("smooth scaledB $scaledB");
+
+// Calcolo di gammaB
+      Matrix gammaB = G * sigmaU * G.transpose() + scaledB;
+      // print("smooth gammaB $gammaB");
+
+      // uhat = sigmaU * G.transpose() * gammaB.inverse() * Vector.fromList(ys);
+      uhat = (sigmaU * G.transpose() * gammaB.inverse() * Vector.fromList(ys))
+          .toVector();
+      // print("smooth uhat iterazione $itergamma $uhat");
+      // print("smooth uhat_length ${uhat.length}");
+
+      Vector yp = (G * uhat).toVector();
+      res = Vector.fromList(ys) - yp;
+
+      Vector rw = BI12 * res;
+      double wrss = rw.dot(rw);
+
+      if (wrss > ns * sigma2) {
+        gmax = gamma;
+      } else {
+        gmin = gamma;
+      }
+
+      if ((wrss - ns * sigma2).abs() / wrss < 0.001) {
+        convergenza = true;
+      }
+    }
+    // print("smooth uhat $uhat");
+    print("trovato in iterazione $itergamma");
+    return uhat; // Restituisce il segnale smussato
+  }
+
+  List<FlSpot> convertToFlSpots(
+      Vector smoothedDataPoints, List<double> newTimes) {
+    // Assumi che smoothedDataPoints e newTimes abbiano la stessa lunghezza
+    List<FlSpot> flSpots = [];
+    for (int i = 0; i < smoothedDataPoints.length; i++) {
+      double x = newTimes[i];
+      double y = smoothedDataPoints[i];
+      flSpots.add(FlSpot(x, y));
+    }
+    return flSpots;
   }
 
   @override
@@ -361,10 +666,6 @@ class _LandingPageState extends State<LandingPage> {
                                   id); // Mostra il dialogo con il grafico
                             }
                           } else {
-                            // Set default values for non-isoIV clamps
-                            _csvData = [
-                              [0.0] // Default OGTT curve data
-                            ];
                             _proceedToNextScreen(dbr, id);
                           }
                         },
@@ -446,9 +747,7 @@ class _LandingPageState extends State<LandingPage> {
                             }
                           } else {
                             // Set default values for non-isoIV clamps
-                            _csvData = [
-                              [0.0] // Default OGTT curve data
-                            ];
+                            _csvData = [];
                             _proceedToNextScreen(dbr, counterID);
                           }
                         },

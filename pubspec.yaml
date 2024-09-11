@@ -46,8 +46,10 @@ dependencies:
   lite_rolling_switch: ^1.0.1
   charts_painter: ^3.1.1
   fluttertoast: ^8.0.8
+  another_flushbar: ^1.12.30
   file_picker: ^5.0.1
   csv: ^5.0.0
+  ml_linalg: ^13.12.6
 
 
 dev_dependencies:

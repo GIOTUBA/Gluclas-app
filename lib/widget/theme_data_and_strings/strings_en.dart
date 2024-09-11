@@ -59,6 +59,7 @@ class LandingStringsEn {
   static const String ogttCurve = 'Do you confirm the OGTT curve?';
   static const String cancel = 'Cancel';
   static const String confirm = 'Confirm';
+  static const String preparingExp = 'Preparing the experiment ... ';
 }
 
 class ExperimentStringsEn {
@@ -135,6 +136,7 @@ class ExperimentStringsEn {
   static const String loadingError = 'Error loading data';
   static const String noData = 'No data available';
   static const String close = 'Close';
+  static const String ogttValue = 'OGTT BG value [mg/dL]';
 }
 
 class ConfirmationDialogsStringsEn {

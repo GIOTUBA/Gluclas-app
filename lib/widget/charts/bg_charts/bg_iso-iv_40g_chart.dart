@@ -20,7 +20,8 @@ class BgChartISO extends StatefulWidget {
 }
 
 class _MeasurementLineChartWidgetState extends State<BgChartISO> {
-  List<double> referenceCurve = [];
+  List<double> referenceCurve_values = [];
+  List<double> referenceCurve_times = [];
 
   @override
   void initState() {
@@ -38,7 +39,10 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
 
     if (exp != null) {
       setState(() {
-        referenceCurve = ExperimentInfo.convertStringToList(exp.ogtt_curve);
+        referenceCurve_values =
+            ExperimentInfo.convertStringToList(exp.ogtt_curve);
+        referenceCurve_times =
+            ExperimentInfo.convertStringToList(exp.time_curve);
       });
     }
   }
@@ -46,11 +50,11 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
   @override
   Widget build(BuildContext context) {
     return Consumer<DatabaseRepository>(builder: (context, dbr, child) {
-      double minY = referenceCurve.isNotEmpty
-          ? referenceCurve.reduce((a, b) => a < b ? a : b) - 10
+      double minY = referenceCurve_values.isNotEmpty
+          ? referenceCurve_values.reduce((a, b) => a < b ? a : b) - 10
           : 0;
-      double maxY = referenceCurve.isNotEmpty
-          ? referenceCurve.reduce((a, b) => a > b ? a : b) + 20
+      double maxY = referenceCurve_values.isNotEmpty
+          ? referenceCurve_values.reduce((a, b) => a > b ? a : b) + 20
           : 10;
       var prefs = Provider.of<Preferences>(context, listen: false);
       int idExp = prefs.getIdExperiment();
@@ -104,9 +108,11 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
                             curveSmoothness: 0.1,
                           ),
                           LineChartBarData(
-                              spots: referenceCurve.map((value) {
-                                final index = referenceCurve.indexOf(value);
-                                return FlSpot(index.toDouble() * 5, value);
+                              spots: referenceCurve_values.map((value) {
+                                final index =
+                                    referenceCurve_values.indexOf(value);
+                                return FlSpot(
+                                    referenceCurve_times[index] * 5, value);
                               }).toList(),
                               isCurved: false,
                               color: Colors.black,

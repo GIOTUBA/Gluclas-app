@@ -2117,6 +2117,14 @@ class _Experiment extends State<Experiment> {
           DataColumn(
               label: Text(
                   isEnglish
+                      ? ExperimentStringsEn.BGtime
+                      : isItalian
+                          ? ExperimentStringsIt.BGtime
+                          : ExperimentStringsDe.BGtime,
+                  style: TextStyle(fontWeight: FontWeight.bold))),
+          DataColumn(
+              label: Text(
+                  isEnglish
                       ? ExperimentStringsEn.BG
                       : isItalian
                           ? ExperimentStringsIt.BG
@@ -2151,6 +2159,10 @@ class _Experiment extends State<Experiment> {
             .map(
               (experimentData) => DataRow(
                 cells: [
+                  DataCell(Text(
+                    "${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')}",
+                    style: TextStyle(color: Colors.blueGrey),
+                  )),
                   DataCell(Text(
                     "${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')}",
                     style: TextStyle(color: Colors.blueGrey),

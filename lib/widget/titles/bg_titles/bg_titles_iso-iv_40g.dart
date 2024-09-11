@@ -40,7 +40,7 @@ class BgTitlesISO {
           showTitles: true,
           interval: 10,
           getTitlesWidget: (value, TitleMeta meta) {
-            final startValue = 120;
+            final startValue = 50;
             final endValue = 380;
             final interval = 20;
 
