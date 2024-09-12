@@ -96,8 +96,8 @@ class ExperimentStringsIt {
   static const String notInserted = 'Non inserito';
   static String experimentNumberWithID(int idExp) => 'Esperimento $idExp';
   static String pzAgewithAge(int age) => '$age Anni';
-  static String pzWeightwithWeight(int weight) => '$weight Kg';
-  static String pzHeightwithHeight(int height) => '$height cm';
+  static String pzWeightwithWeight(double weight) => '$weight Kg';
+  static String pzHeightwithHeight(double height) => '$height cm';
   static const String seeExpData = "Vedi Dati Esperimento";
 
   // BG DIALOG

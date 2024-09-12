@@ -1,3 +1,4 @@
+import 'package:gluclas_app/models/entities/entities.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'dart:math';
 
@@ -11,13 +12,15 @@ class PIDController {
   double Ki;
   double Kd;
   double Ts;
+  double alpha;
   double reference;
   double ticIndex = 0;
   double reference_old = 0;
   List<double> ogttCurve = [];
+  double? weight = 1.0; // Valore di default per weight
   // int timeIndex = 0;
 
-  PIDController(this.Kp, this.Ki, this.Kd, this.Ts, this.reference);
+  PIDController(this.Kp, this.Ki, this.Kd, this.alpha, this.Ts, this.reference);
 
   // Metodo per caricare il valore di timeIndex dalle Shared Preferences
   // Future<void> loadTimeIndex() async {
@@ -33,6 +36,10 @@ class PIDController {
 
   void updateOgttCurve(List<double> curve) {
     ogttCurve = curve;
+  }
+
+  void setWeight(double newWeight) {
+    weight = newWeight;
   }
 
   Future<void> setParametersFromExperiment(
@@ -72,10 +79,12 @@ class PIDController {
           typeOfClamp == OnboardingStringsIt.isoIV ||
           typeOfClamp == OnboardingStringsDe.isoIV) {
         Kp = 0.02;
-        Ki = 0.0085;
-        Kd = 0.005;
+        Ki = 0.001;
+        Kd = 0.001;
+        alpha = 1.5;
       }
     }
+    weight = experimentInfo?.pzweight;
   }
 
   ControlAction calculate(
@@ -92,6 +101,8 @@ class PIDController {
       // timeIndex++;
     }
 
+    print("questa è Ts: $Ts");
+
     // DEVI AGGIUNGERE IL CHECK SUL TIPO DI CLAMP PERCHè UNA VOLTA CHE FAI UN ISO-IV POI OGTTCURVE è SEMPRE NON EMPTY QUINDI GLI ALTRI CLAMP USANO L'OGTT COME REFERENCE
 
     print('questa è ref $reference');
@@ -102,13 +113,18 @@ class PIDController {
     double error = reference - measurement;
     print('questa è error= $error');
     double P = Kp * error;
+
+    print("questa èp ogttcurve $ogttCurve");
     double D;
+
     if (ogttCurve.isNotEmpty) {
       D = Kd *
           (reference - reference_old - measurement + measurement_before) /
           Ts;
+      print("sono in non empty");
     } else {
       D = -Kd * (measurement - measurement_before) / Ts;
+      print("sono in empty");
     }
 
     double Ie = sumError + error * Ts;
@@ -117,7 +133,35 @@ class PIDController {
     sumError = Ie;
 
     double I = Ki * Ie;
-    double u = P + I + D;
+
+    double FF;
+    double u;
+// FF ACTION
+    if (ogttCurve.isNotEmpty) {
+      double ref_ff = ogttCurve[ticIndex.toInt() + 1];
+      double ref_ff_old = ogttCurve[ticIndex.toInt()];
+      double increment = (ref_ff - ref_ff_old) /
+          Ts; // SARA DA VEDERE SE METTERE TUTTO CON IL JITTER (TIMEY-TIMEY_OLD) O LASCIARE UNFORME CON TS
+
+      print('questa è ref_ff $ref_ff');
+      print('questa è ref_ff_old $ref_ff_old');
+      print('questa è increment $increment');
+
+      print("questa è alph $alpha");
+      print("questa è weight $weight");
+      if (weight == -1) {
+        FF = alpha * increment * 80 / 1000; // da mettere tutto in mg/min
+        print("wiwigth null");
+      } else {
+        FF = alpha * increment * weight! / 1000;
+      }
+      print("questa è FF: $FF");
+
+      u = P + I + D + FF;
+      print("sono in non empty Ff");
+    } else {
+      u = P + I + D;
+    }
 
     print("questa è P: $P");
     print("questa è I: $I");

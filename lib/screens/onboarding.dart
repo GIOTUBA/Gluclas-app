@@ -389,13 +389,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                   : OnboardingStringsDe.notInserted;
 
                       // Valida e converte l'età
-                      int? age = validateAndParse(_ageController.text);
+                      int? age = validateAndParse_int(_ageController.text);
 
                       // Valida e converte il peso
-                      int? weight = validateAndParse(_weightController.text);
+                      double? weight =
+                          validateAndParse_double(_weightController.text);
 
                       // Valida e converte l'altezza
-                      int? height = validateAndParse(_heightController.text);
+                      double? height =
+                          validateAndParse_double(_heightController.text);
 
                       // Controlla se ci sono errori
                       // Dentro il onPressed dell'ElevatedButton
@@ -501,15 +503,30 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   // function to validate and parse the text entered in the text field
-  int? validateAndParse(String text) {
+  int? validateAndParse_int(String text) {
     // Controlla se il testo è vuoto
     if (text.isEmpty) {
-      return 0; // Non ci sono errori se il campo è vuoto
+      return -1; // Non ci sono errori se il campo è vuoto
     }
 
     // Prova a convertire il testo in un numero intero
     try {
       return int.parse(text);
+    } catch (e) {
+      // Se la conversione fallisce, restituisci null per indicare un errore
+      return null;
+    }
+  }
+
+  double? validateAndParse_double(String text) {
+    // Controlla se il testo è vuoto
+    if (text.isEmpty) {
+      return -1; // Non ci sono errori se il campo è vuoto
+    }
+
+    // Prova a convertire il testo in un numero intero
+    try {
+      return double.parse(text);
     } catch (e) {
       // Se la conversione fallisce, restituisci null per indicare un errore
       return null;

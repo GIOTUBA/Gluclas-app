@@ -10,8 +10,8 @@ class ExperimentInfo {
   DateTime tStart = DateTime(2023, 12, 2, 15, 30, 0);
   bool stopped = false;
   final int pzage;
-  final int pzweight;
-  final int pzheight;
+  final double pzweight;
+  final double pzheight;
   final String typeofclamp;
   final String pzgroup;
   final String ogtt_curve; // Usare String invece di List<double>

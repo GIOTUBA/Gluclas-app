@@ -29,8 +29,8 @@ class LandingPage extends StatefulWidget {
   final String pzgender;
   final String typeofclamp;
   final int pzage;
-  final int pzweight;
-  final int pzheight;
+  final double pzweight;
+  final double pzheight;
   final String pzgroup;
 
   LandingPage({
@@ -177,6 +177,10 @@ class _LandingPageState extends State<LandingPage> {
     );
   }
 
+  double truncateToTwoDecimalPlaces(double value) {
+    return (value * 100).round() / 100;
+  }
+
   void _showGraphDialog(BuildContext context, DatabaseRepository dbr, int id) {
     if (_csvData == null || _csvData!.length < 2) {
       print('CSV data is null or incomplete (less than two rows)');
@@ -193,6 +197,10 @@ class _LandingPageState extends State<LandingPage> {
     for (int i = 0; i < ogttValues.length; i++) {
       double value = double.tryParse(ogttValues[i].toString()) ?? 0.0;
       double time = double.tryParse(timeValues[i].toString()) ?? 0.0;
+
+      value = truncateToTwoDecimalPlaces(value);
+      time = truncateToTwoDecimalPlaces(time);
+
       dataPoints.add(FlSpot(time, value));
     }
 
@@ -296,25 +304,45 @@ class _LandingPageState extends State<LandingPage> {
       // Esegui l'elaborazione
       List<dynamic> timeValues = _csvData![0];
       List<dynamic> ogttValues = _csvData![1];
-      List<double> originalTimes =
-          timeValues.map((t) => double.tryParse(t.toString()) ?? 0.0).toList();
-      List<double> originalValues =
-          ogttValues.map((v) => double.tryParse(v.toString()) ?? 0.0).toList();
+      // Applica il troncamento durante la conversione
+      List<double> originalTimes = timeValues
+          .map((t) =>
+              truncateToTwoDecimalPlaces(double.tryParse(t.toString()) ?? 0.0))
+          .toList();
+
+      List<double> originalValues = ogttValues
+          .map((v) =>
+              truncateToTwoDecimalPlaces(double.tryParse(v.toString()) ?? 0.0))
+          .toList();
+
+// LINEAR INTERPOLATION E EXTERPOLATION PER I VALORI FUORI DA MAX (ORIGINAL TIMES)
+      double timeStep = 5.0;
 
       List<double> newTimes =
-          List.generate((240 / 5).toInt() + 1, (i) => i * 5.0);
+          List.generate((240 / 5).toInt() + 1, (i) => i * timeStep);
 
-      double timeStep = 5.0;
-      double Tburn = 3 * newTimes.last;
-      double Tv = 1;
-
-      List<double> extendedTimes = newTimes.map((t) => t + Tburn).toList();
       List<double> interpolatedValues =
           linearInterpolation(originalTimes, originalValues, newTimes);
 
-      int m = 3;
-      List<double> tv =
-          List.generate(extendedTimes.last.toInt() + 1, (i) => i * Tv);
+      print("interpolatedValues $interpolatedValues");
+      print("interpolated values length ${interpolatedValues.length}");
+
+      // SMOOTHING NON PARAMETRICO CON CRITERIO DI DISCREPANZA
+
+      double Tburn = 2 * newTimes.last;
+      double Tv = 1;
+
+      List<double> extendedTimes = newTimes.map((t) => t + Tburn).toList();
+
+      int m = 2;
+      List<double> tv = List.generate(
+          extendedTimes.last
+              .toInt(), // Questo genera elementi fino a extendedTimes.last
+          (i) => (i + 1) * Tv // Somma 1 all'indice in modo che inizi da 1
+          );
+
+      print("tv $tv");
+      print("tv length ${tv.length}");
       Matrix B = createDiagonalMatrix(interpolatedValues);
       double sigma = 0.02;
       double sigma2 = sigma * sigma;
@@ -323,6 +351,7 @@ class _LandingPageState extends State<LandingPage> {
           extendedTimes, interpolatedValues, B, sigma2, tv, m);
 
       List<double> adjustedTimes = extendedTimes.map((t) => t - Tburn).toList();
+      print("adjustedTimes $adjustedTimes");
       int startIndex = (Tburn / Tv).toInt();
       int endIndex = tv.length;
       List<double> adjustedSmoothedValues = smoothedDataPoints_vector
@@ -332,13 +361,17 @@ class _LandingPageState extends State<LandingPage> {
       List<double> smoothedValues = smoothedDataPoints_vector.toList();
       List<double> smoothed_and_interpolated_values =
           linearInterpolation(tv, smoothedValues, newTimes);
+      print("length adjustedSmoothedValues ${adjustedSmoothedValues.length}");
+      print("length tv ${tv.length}");
       List<double> smoothed_and_interpolated_values_adjusted =
           linearInterpolation(tv, adjustedSmoothedValues, adjustedTimes);
 
       List<FlSpot> smoothedDataPoints = convertToFlSpots(
           Vector.fromList(smoothed_and_interpolated_values), tv);
       smoothedDataPoints_adjusted = convertToFlSpots(
-          Vector.fromList(smoothed_and_interpolated_values_adjusted), tv);
+          Vector.fromList(smoothed_and_interpolated_values_adjusted), newTimes);
+
+      print("smoothedDataPoints_adjusted $smoothedDataPoints_adjusted");
     }
 
     _insertExperimentInfo(dbr, id, smoothedDataPoints_adjusted);
@@ -363,7 +396,11 @@ class _LandingPageState extends State<LandingPage> {
       List<double> originalValues, List<double> newTimes) {
     List<double> interpolatedValues = [];
 
-    // Calcolo dell'ultimo segmento di dati per l'extrapolazione
+    // Calcolo del primo e dell'ultimo segmento di dati per l'extrapolazione
+    double firstTime = originalTimes.first;
+    double firstValue = originalValues.first;
+    double secondTime = originalTimes[1];
+    double secondValue = originalValues[1];
     double lastTime = originalTimes.last;
     double lastValue = originalValues.last;
     double penultimateTime = originalTimes[originalTimes.length - 2];
@@ -372,9 +409,16 @@ class _LandingPageState extends State<LandingPage> {
     for (double t in newTimes) {
       bool foundSegment = false;
 
-      // Se t è oltre l'ultimo valore di originalTimes, fai l'extrapolazione
-      if (t > lastTime) {
-        // Extrapolazione lineare usando l'ultimo segmento
+      // Extrapolazione all'inizio (prima del primo valore)
+      if (t < firstTime) {
+        double fraction = (t - firstTime) / (secondTime - firstTime);
+        double extrapolatedValue =
+            firstValue + fraction * (firstValue - secondValue);
+        interpolatedValues.add(extrapolatedValue);
+        foundSegment = true;
+      }
+      // Se t è oltre l'ultimo valore di originalTimes, fai l'extrapolazione alla fine
+      else if (t > lastTime) {
         double fraction = (t - lastTime) / (lastTime - penultimateTime);
         double extrapolatedValue =
             lastValue + fraction * (lastValue - penultimateValue);
@@ -502,10 +546,14 @@ class _LandingPageState extends State<LandingPage> {
         F = F * DELTA;
       }
     }
-    // print("smooth F $F");
+    print("smooth F $F");
     // Calcolo di sigmaU
-    Matrix sigmaU = (F.transpose() * F).inverse();
-    // print("smooth sigmaU $sigmaU");
+    double epsilon = 1e-6;
+    // Matrix sigmaU = (F.transpose() * F).inverse();
+    Matrix sigmaU =
+        (F.transpose() * F + Matrix.identity(F.rowCount) * epsilon).inverse();
+
+    print("smooth sigmaU $sigmaU");
 
     // Vettore BI12
     Vector BI12 = Vector.fromList(
@@ -525,10 +573,10 @@ class _LandingPageState extends State<LandingPage> {
     while (!convergenza) {
       itergamma++;
 
-      // print("smooth gmin $gmin");
-      // print("smooth gmax $gmax");
+      print("smooth gmin $gmin");
+      print("smooth gmax $gmax");
       gamma = pow(10, (log(gmin) / ln10 + log(gmax) / ln10) / 2).toDouble();
-      // print("smooth gamma $gamma");
+      print("smooth gamma $gamma");
 
       // Matrix gammaB = G * sigmaU * G.transpose() + gamma * B;
 
@@ -543,8 +591,8 @@ class _LandingPageState extends State<LandingPage> {
       // uhat = sigmaU * G.transpose() * gammaB.inverse() * Vector.fromList(ys);
       uhat = (sigmaU * G.transpose() * gammaB.inverse() * Vector.fromList(ys))
           .toVector();
-      // print("smooth uhat iterazione $itergamma $uhat");
-      // print("smooth uhat_length ${uhat.length}");
+      print("smooth uhat iterazione $itergamma $uhat");
+      print("smooth uhat_length ${uhat.length}");
 
       Vector yp = (G * uhat).toVector();
       res = Vector.fromList(ys) - yp;
@@ -562,7 +610,7 @@ class _LandingPageState extends State<LandingPage> {
         convergenza = true;
       }
     }
-    // print("smooth uhat $uhat");
+    print("smooth uhat $uhat");
     print("trovato in iterazione $itergamma");
     return uhat; // Restituisce il segnale smussato
   }

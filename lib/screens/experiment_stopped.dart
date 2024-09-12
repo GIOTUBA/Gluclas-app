@@ -515,8 +515,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                         String pzId = data!.pzId;
                         String pzgender = data.pzgender;
                         int pzage = data.pzage;
-                        int pzweight = data.pzweight;
-                        int pzheight = data.pzheight;
+                        double pzweight = data.pzweight;
+                        double pzheight = data.pzheight;
                         String pzgroup = data.pzgroup;
                         return Column(
                           children: [

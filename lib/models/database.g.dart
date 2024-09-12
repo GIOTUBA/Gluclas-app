@@ -98,7 +98,7 @@ class _$AppDatabase extends AppDatabase {
       },
       onCreate: (database, version) async {
         await database.execute(
-            'CREATE TABLE IF NOT EXISTS `ExperimentInfo` (`ID` INTEGER NOT NULL, `pzId` TEXT NOT NULL, `pzgender` TEXT NOT NULL, `ticGlobal` INTEGER NOT NULL, `tStart` INTEGER NOT NULL, `stopped` INTEGER NOT NULL, `pzage` INTEGER NOT NULL, `pzweight` INTEGER NOT NULL, `pzheight` INTEGER NOT NULL, `typeofclamp` TEXT NOT NULL, `pzgroup` TEXT NOT NULL, `ogtt_curve` TEXT NOT NULL, `time_curve` TEXT NOT NULL, PRIMARY KEY (`ID`))');
+            'CREATE TABLE IF NOT EXISTS `ExperimentInfo` (`ID` INTEGER NOT NULL, `pzId` TEXT NOT NULL, `pzgender` TEXT NOT NULL, `ticGlobal` INTEGER NOT NULL, `tStart` INTEGER NOT NULL, `stopped` INTEGER NOT NULL, `pzage` INTEGER NOT NULL, `pzweight` REAL NOT NULL, `pzheight` REAL NOT NULL, `typeofclamp` TEXT NOT NULL, `pzgroup` TEXT NOT NULL, `ogtt_curve` TEXT NOT NULL, `time_curve` TEXT NOT NULL, PRIMARY KEY (`ID`))');
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `ExperimentData` (`ID` INTEGER NOT NULL, `measurements` REAL NOT NULL, `time_measurement` INTEGER NOT NULL, `IDExperiment` INTEGER NOT NULL, `time_tic` INTEGER NOT NULL, `suggested_dose` REAL NOT NULL, `manual_dose` REAL NOT NULL, `selectedIsSuggested` INTEGER NOT NULL, `time_dose` INTEGER NOT NULL, `sum_error` REAL NOT NULL, `isDoseAlreadyInserted` INTEGER NOT NULL, FOREIGN KEY (`IDExperiment`) REFERENCES `ExperimentInfo` (`ID`) ON UPDATE NO ACTION ON DELETE NO ACTION, PRIMARY KEY (`ID`, `IDExperiment`))');
 
@@ -197,8 +197,8 @@ class _$ExperimentInfoDao extends ExperimentInfoDao {
             _dateTimeConverter.decode(row['tStart'] as int),
             (row['stopped'] as int) != 0,
             row['pzage'] as int,
-            row['pzweight'] as int,
-            row['pzheight'] as int,
+            row['pzweight'] as double,
+            row['pzheight'] as double,
             row['typeofclamp'] as String,
             row['pzgroup'] as String,
             row['ogtt_curve'] as String,
@@ -225,8 +225,8 @@ class _$ExperimentInfoDao extends ExperimentInfoDao {
             _dateTimeConverter.decode(row['tStart'] as int),
             (row['stopped'] as int) != 0,
             row['pzage'] as int,
-            row['pzweight'] as int,
-            row['pzheight'] as int,
+            row['pzweight'] as double,
+            row['pzheight'] as double,
             row['typeofclamp'] as String,
             row['pzgroup'] as String,
             row['ogtt_curve'] as String,

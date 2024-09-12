@@ -112,7 +112,7 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
                                 final index =
                                     referenceCurve_values.indexOf(value);
                                 return FlSpot(
-                                    referenceCurve_times[index] * 5, value);
+                                    referenceCurve_times[index], value);
                               }).toList(),
                               isCurved: false,
                               color: Colors.black,

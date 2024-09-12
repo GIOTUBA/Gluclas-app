@@ -95,7 +95,7 @@ class _Experiment extends State<Experiment> {
       // fetchLastTwoExp(Provider.of<appProvider>(context, listen: false).ID);
       // fetchExpData(Provider.of<appProvider>(context, listen: false).ID);
       repository = Provider.of<DatabaseRepository>(context, listen: false);
-      pidController = PIDController(0, 0, 0, 5, 0);
+      pidController = PIDController(0, 0, 0, 0, 5, 0);
 
       // <- default icon name is @mipmap/ic_launcher
     });
@@ -924,8 +924,8 @@ class _Experiment extends State<Experiment> {
                         String pzId = data!.pzId;
                         String pzgender = data.pzgender;
                         int pzage = data.pzage;
-                        int pzweight = data.pzweight;
-                        int pzheight = data.pzheight;
+                        double pzweight = data.pzweight;
+                        double pzheight = data.pzheight;
                         String pzgroup = data.pzgroup;
                         return Column(
                           children: [
@@ -970,7 +970,7 @@ class _Experiment extends State<Experiment> {
                                   : isItalian
                                       ? ExperimentStringsIt.age
                                       : ExperimentStringsDe.age),
-                              subtitle: Text(pzage == 0
+                              subtitle: Text(pzage == -1
                                   ? isEnglish
                                       ? ExperimentStringsEn.notInserted
                                       : isItalian
@@ -990,7 +990,7 @@ class _Experiment extends State<Experiment> {
                                   : isItalian
                                       ? ExperimentStringsIt.height
                                       : ExperimentStringsDe.height),
-                              subtitle: Text(pzheight == 0
+                              subtitle: Text(pzheight == -1
                                   ? isEnglish
                                       ? ExperimentStringsEn.notInserted
                                       : isItalian
@@ -1011,7 +1011,7 @@ class _Experiment extends State<Experiment> {
                                     : isItalian
                                         ? ExperimentStringsIt.weight
                                         : ExperimentStringsDe.weight),
-                                subtitle: Text(pzweight == 0
+                                subtitle: Text(pzweight == -1
                                     ? isEnglish
                                         ? ExperimentStringsEn.notInserted
                                         : isItalian
@@ -1607,9 +1607,7 @@ class _Experiment extends State<Experiment> {
     var exp = await databaseRepository.findOneExperiment(idExp);
     var typeOfClamp = exp!.typeofclamp;
 
-    List<double> referenceCurve =
-        ExperimentInfo.convertStringToList(exp.ogtt_curve);
-    print("reference curve: $referenceCurve");
+    print("questa è exp.ogtt_curve: ${exp.ogtt_curve}");
 
     // var lastExperimentData =
     //     await Provider.of<DatabaseRepository>(context, listen: false)
@@ -1640,6 +1638,9 @@ class _Experiment extends State<Experiment> {
     if (typeOfClamp == ExperimentStringsEn.isoIV ||
         typeOfClamp == ExperimentStringsIt.isoIV ||
         typeOfClamp == ExperimentStringsDe.isoIV) {
+      List<double> referenceCurve =
+          ExperimentInfo.convertStringToList(exp.ogtt_curve);
+      print("reference curve: $referenceCurve");
       pidController.updateOgttCurve(referenceCurve);
     }
 
@@ -2117,14 +2118,6 @@ class _Experiment extends State<Experiment> {
           DataColumn(
               label: Text(
                   isEnglish
-                      ? ExperimentStringsEn.BGtime
-                      : isItalian
-                          ? ExperimentStringsIt.BGtime
-                          : ExperimentStringsDe.BGtime,
-                  style: TextStyle(fontWeight: FontWeight.bold))),
-          DataColumn(
-              label: Text(
-                  isEnglish
                       ? ExperimentStringsEn.BG
                       : isItalian
                           ? ExperimentStringsIt.BG
@@ -2159,10 +2152,6 @@ class _Experiment extends State<Experiment> {
             .map(
               (experimentData) => DataRow(
                 cells: [
-                  DataCell(Text(
-                    "${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')}",
-                    style: TextStyle(color: Colors.blueGrey),
-                  )),
                   DataCell(Text(
                     "${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')}",
                     style: TextStyle(color: Colors.blueGrey),
