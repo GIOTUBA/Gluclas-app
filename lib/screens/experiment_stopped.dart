@@ -1,9 +1,12 @@
 // ignore_for_file: non_constant_identifier_names
 
 import 'dart:async';
+import 'dart:io';
+import 'package:csv/csv.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/language_provider.dart';
+import 'package:gluclas_app/models/database.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_eu.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_hyper.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_hypo.dart';
@@ -21,7 +24,7 @@ import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/home.dart';
 import 'package:gluclas_app/shared_preferences.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_iso-iv_40g_chart.dart';
-
+import 'package:path_provider/path_provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
 // This page shows the choesen experiment stopped, it doesn't have the timer and it doesn't permit to insert new blood glucose values of glucose infusion rates
@@ -561,7 +564,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                   : isItalian
                                       ? ExperimentStringsIt.age
                                       : ExperimentStringsDe.age),
-                              subtitle: Text(pzage == 0
+                              subtitle: Text(pzage == -1
                                   ? isEnglish
                                       ? ExperimentStringsEn.notInserted
                                       : isItalian
@@ -581,7 +584,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                   : isItalian
                                       ? ExperimentStringsIt.height
                                       : ExperimentStringsDe.height),
-                              subtitle: Text(pzheight == 0
+                              subtitle: Text(pzheight == -1
                                   ? isEnglish
                                       ? ExperimentStringsEn.notInserted
                                       : isItalian
@@ -602,7 +605,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                     : isItalian
                                         ? ExperimentStringsIt.weight
                                         : ExperimentStringsDe.weight),
-                                subtitle: Text(pzweight == 0
+                                subtitle: Text(pzweight == -1
                                     ? isEnglish
                                         ? ExperimentStringsEn.notInserted
                                         : isItalian
@@ -636,6 +639,58 @@ class _ExperimentStopped extends State<ExperimentStopped> {
             ],
           ),
         ));
+  }
+
+// Funzione per salvare i dati in un file CSV
+  Future<void> _exportDataToCSV(
+      List<ExperimentData> data, BuildContext context) async {
+    var prefs = Provider.of<Preferences>(context, listen: false);
+    int IdExp = prefs.getIdExperiment();
+    // Crea i dati per il CSV
+    List<List<dynamic>> csvData = [
+      [
+        'BG time',
+        'BG [mg/dl]',
+        'GIR time',
+        'GIR actual [g/min]',
+        'GIR suggested [g/min]'
+      ],
+      ...data.map((row) => [
+            "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
+            row.measurements,
+            "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
+            row.manual_dose.toStringAsFixed(2),
+            row.suggested_dose.toStringAsFixed(2),
+          ])
+    ];
+
+    // Converti i dati in formato CSV
+    String csvString = ListToCsvConverter().convert(csvData);
+
+    // Ottieni la directory dei documenti
+    // Ottieni il percorso della directory dei documenti
+    final directory = await getApplicationDocumentsDirectory();
+
+    // Definisci il percorso della cartella e del file
+    final folderPath = '${directory.path}/Experiment_Data_export_Gluclas';
+    final filePath = '$folderPath/experiment_data$IdExp.csv';
+
+    // Crea la cartella se non esiste
+    final folder = Directory(folderPath);
+    if (!await folder.exists()) {
+      await folder.create(recursive: true);
+    }
+
+    // Scrivi il CSV su file
+    File file = File(filePath);
+    await file.writeAsString(csvString);
+
+    // Mostra un messaggio di conferma
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Data exported to $filePath'),
+      ),
+    );
   }
 
   void _showExperimentDataDialog(BuildContext context, int idExperiment) {
@@ -724,6 +779,26 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 Navigator.of(context).pop();
               },
             ),
+            TextButton(
+              child: Text(
+                isEnglish
+                    ? ExperimentStringsEn.exportData
+                    : isItalian
+                        ? ExperimentStringsIt.exportData
+                        : ExperimentStringsDe.exportData,
+              ),
+              onPressed: () {
+                // Chiudi il dialogo e avvia l'esportazione dei dati
+                Navigator.of(context).pop();
+                // Passa i dati ottenuti per l'esportazione
+                _fetchExperimentData(
+                        Provider.of<DatabaseRepository>(context, listen: false),
+                        idExperiment)
+                    .then((data) {
+                  _exportDataToCSV(data, context);
+                });
+              },
+            ),
           ],
         );
       },
@@ -744,7 +819,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
-        columnSpacing: 20.0, // Spazio tra le colonne
+        columnSpacing: 20.0,
         columns: [
           DataColumn(
               label: Text(

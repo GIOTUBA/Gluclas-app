@@ -101,6 +101,7 @@ class ExperimentStringsDe {
   static String pzWeightwithWeight(double weight) => '$weight Kg';
   static String pzHeightwithHeight(double height) => '$height cm';
   static const String seeExpData = 'Experimentdaten anzeigen';
+  static const String exportData = 'Daten exportieren';
 
   //BG DIALOG
 
