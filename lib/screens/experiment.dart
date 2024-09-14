@@ -76,7 +76,7 @@ class _Experiment extends State<Experiment> {
 
   //// SAMPLING TIME
 
-  int samplingTime = 300;
+  int samplingTime = 45;
 
   //// SAMPLING TIME
 

@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:csv/csv.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/language_provider.dart';
@@ -642,10 +643,13 @@ class _ExperimentStopped extends State<ExperimentStopped> {
   }
 
 // Funzione per salvare i dati in un file CSV
+
+// All'interno della tua funzione
   Future<void> _exportDataToCSV(
       List<ExperimentData> data, BuildContext context) async {
     var prefs = Provider.of<Preferences>(context, listen: false);
     int IdExp = prefs.getIdExperiment();
+
     // Crea i dati per il CSV
     List<List<dynamic>> csvData = [
       [
@@ -667,30 +671,39 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     // Converti i dati in formato CSV
     String csvString = ListToCsvConverter().convert(csvData);
 
-    // Ottieni la directory dei documenti
-    // Ottieni il percorso della directory dei documenti
-    final directory = await getApplicationDocumentsDirectory();
-
-    // Definisci il percorso della cartella e del file
-    final folderPath = '${directory.path}/Experiment_Data_export_Gluclas';
-    final filePath = '$folderPath/experiment_data$IdExp.csv';
-
-    // Crea la cartella se non esiste
-    final folder = Directory(folderPath);
-    if (!await folder.exists()) {
-      await folder.create(recursive: true);
+    // Ottieni il percorso della cartella Download
+    Directory? directory;
+    if (Platform.isAndroid) {
+      directory = Directory(
+          '/storage/emulated/0/Download/ExperimentDataGluclas'); // Percorso Download su Android
+    } else {
+      directory =
+          await getApplicationDocumentsDirectory(); // Fallback per altre piattaforme
     }
+
+    // Definisci il percorso del file
+    final filePath = '${directory.path}/experiment_data$IdExp.csv';
 
     // Scrivi il CSV su file
     File file = File(filePath);
     await file.writeAsString(csvString);
 
-    // Mostra un messaggio di conferma
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Data exported to $filePath'),
-      ),
-    );
+    // Verifica se il file esiste
+    if (await file.exists()) {
+      // Mostra un messaggio di conferma
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Data exported to ${directory.path}'),
+        ),
+      );
+    } else {
+      // Se il file non esiste, mostra un messaggio di errore
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to save the file.'),
+        ),
+      );
+    }
   }
 
   void _showExperimentDataDialog(BuildContext context, int idExperiment) {

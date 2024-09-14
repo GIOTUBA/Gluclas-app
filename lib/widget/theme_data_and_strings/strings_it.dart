@@ -158,7 +158,7 @@ class ConfirmationDialogsStringsIt {
 class ChartsTitlesStringsIt {
   static const String BG = 'Glicemia [mg/dL]';
   static const String time = 'Tempo [minuti]';
-  static const String GIR = 'GIR [mg/min]';
+  static const String GIR = 'GIR [g/min]';
   static const String suggestedGIR = 'Infusione  Suggerita';
   static const String administredGIR = 'Infusione Somministrata';
 }

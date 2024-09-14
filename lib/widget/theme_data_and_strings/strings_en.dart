@@ -159,7 +159,7 @@ class ConfirmationDialogsStringsEn {
 class ChartsTitlesStringsEn {
   static const String BG = 'Blood Glucose [mg/dL]';
   static const String time = 'Time [minutes]';
-  static const String GIR = 'GIR [mg/min]';
+  static const String GIR = 'GIR [g/min]';
   static const String suggestedGIR = 'Suggested Infusion';
   static const String administeredGIR = 'Administered infusion';
 }
