@@ -87,8 +87,8 @@ class PIDController {
     weight = experimentInfo?.pzweight;
   }
 
-  ControlAction calculate(
-      double measurement, double measurement_before, double sumError) {
+  ControlAction calculate(double measurement, double measurement_before,
+      double sumError, double Ts) {
     if (ogttCurve.isNotEmpty) {
       // loadTimeIndex();
       reference = ogttCurve[ticIndex.toInt()];
@@ -115,24 +115,28 @@ class PIDController {
     double P = Kp * error;
 
     print("questa èp ogttcurve $ogttCurve");
+    // Azione Derivativa
     double D;
-
-    if (ogttCurve.isNotEmpty) {
-      D = Kd *
-          (reference - reference_old - measurement + measurement_before) /
-          Ts;
-      print("sono in non empty");
+    if (Ts >= 2 && Ts <= 15) {
+      D = ogttCurve.isNotEmpty
+          ? Kd *
+              (reference - reference_old - measurement + measurement_before) /
+              Ts
+          : -Kd * (measurement - measurement_before) / Ts;
     } else {
-      D = -Kd * (measurement - measurement_before) / Ts;
-      print("sono in empty");
+      D = 0;
     }
 
-    double Ie = sumError + error * Ts;
-    Ie = max(0, Ie);
-    Ie = min(Ie, 10000);
-    sumError = Ie;
-
-    double I = Ki * Ie;
+    // Azione Integrativa
+    if (Ts <= 20) {
+      sumError += error * Ts;
+      sumError = max(0, sumError);
+      sumError =
+          min(sumError, 10000); // Limita l'integrale per evitare il windup
+    } else {
+      sumError = 0;
+    }
+    double I = Ki * sumError;
 
     double FF;
     double u;

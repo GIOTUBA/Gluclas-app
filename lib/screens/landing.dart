@@ -366,10 +366,15 @@ class _LandingPageState extends State<LandingPage> {
       List<double> smoothed_and_interpolated_values_adjusted =
           linearInterpolation(tv, adjustedSmoothedValues, adjustedTimes);
 
-      List<FlSpot> smoothedDataPoints = convertToFlSpots(
-          Vector.fromList(smoothed_and_interpolated_values), tv);
-      smoothedDataPoints_adjusted = convertToFlSpots(
-          Vector.fromList(smoothed_and_interpolated_values_adjusted), newTimes);
+      List<double> truncatedValues = smoothed_and_interpolated_values_adjusted
+          .map((value) => truncateToTwoDecimalPlaces(value))
+          .toList();
+      print("truncatedValues $truncatedValues");
+
+      // List<FlSpot> smoothedDataPoints = convertToFlSpots(
+      //     Vector.fromList(smoothed_and_interpolated_values), tv);
+      smoothedDataPoints_adjusted =
+          convertToFlSpots(Vector.fromList(truncatedValues), newTimes);
 
       print("smoothedDataPoints_adjusted $smoothedDataPoints_adjusted");
     }
@@ -621,7 +626,8 @@ class _LandingPageState extends State<LandingPage> {
     List<FlSpot> flSpots = [];
     for (int i = 0; i < smoothedDataPoints.length; i++) {
       double x = newTimes[i];
-      double y = smoothedDataPoints[i];
+      double y = truncateToTwoDecimalPlaces(
+          smoothedDataPoints[i]); // Forza il troncamento
       flSpots.add(FlSpot(x, y));
     }
     return flSpots;

@@ -1633,6 +1633,22 @@ class _Experiment extends State<Experiment> {
         ? penultimateExperimentData[1]?.measurements ?? lastMeasurement
         : lastMeasurement;
 
+    // Ottieni i tempi come DateTime
+    DateTime lastTime = lastExperimentData?.time_measurement ?? DateTime.now();
+
+    DateTime penultimateTime;
+    if (penultimateExperimentData.length > 1) {
+      // Se c'è una penultima misurazione, usala
+      penultimateTime =
+          penultimateExperimentData[1]?.time_measurement ?? lastTime;
+    } else {
+      // Se non c'è una penultima misurazione, imposta il penultimateTime come 5 secondi prima di lastTime
+      penultimateTime = lastTime.subtract(Duration(minutes: 5));
+    }
+
+// Calcola la differenza di tempo in secondi
+    double Ts = lastTime.difference(penultimateTime).inMinutes.toDouble();
+
     await pidController.setParametersFromExperiment(databaseRepository, idExp);
 
     if (typeOfClamp == ExperimentStringsEn.isoIV ||
@@ -1645,7 +1661,7 @@ class _Experiment extends State<Experiment> {
     }
 
     ControlAction controlAction = pidController.calculate(
-        lastMeasurement, penultimateMeasurement, sumError);
+        lastMeasurement, penultimateMeasurement, sumError, Ts);
 
     _dosedialogTimerController.start(); //parte terzo timer
     double doseSuggested = -0.1;
