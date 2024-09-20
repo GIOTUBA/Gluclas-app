@@ -664,7 +664,9 @@ class _ExperimentStopped extends State<ExperimentStopped> {
             row.measurements,
             "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
             row.manual_dose.toStringAsFixed(2),
-            row.suggested_dose.toStringAsFixed(2),
+            row.suggested_dose == -0.1
+                ? "suggestion off"
+                : row.suggested_dose.toStringAsFixed(2),
           ])
     ];
 
@@ -895,10 +897,18 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                     experimentData.manual_dose.toStringAsFixed(2),
                     style: TextStyle(color: Colors.blueGrey),
                   )),
-                  DataCell(Text(
-                    experimentData.suggested_dose.toStringAsFixed(2),
-                    style: TextStyle(color: Colors.blueGrey),
-                  )),
+                  DataCell(
+                    Text(
+                      experimentData.suggested_dose == -0.1
+                          ? isEnglish
+                              ? ExperimentStringsEn.suggestionOFF
+                              : isItalian
+                                  ? ExperimentStringsIt.suggestionOFF
+                                  : ExperimentStringsDe.suggestionOFF
+                          : experimentData.suggested_dose.toStringAsFixed(2),
+                      style: TextStyle(color: Colors.blueGrey),
+                    ),
+                  ),
                 ],
               ),
             )

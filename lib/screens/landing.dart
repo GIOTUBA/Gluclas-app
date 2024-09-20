@@ -321,18 +321,22 @@ class _LandingPageState extends State<LandingPage> {
       List<double> newTimes =
           List.generate((240 / 5).toInt() + 1, (i) => i * timeStep);
 
-      List<double> interpolatedValues =
-          linearInterpolation(originalTimes, originalValues, newTimes);
+      // List<double> interpolatedValues =
+      //     linearInterpolation(originalTimes, originalValues, newTimes);
 
-      print("interpolatedValues $interpolatedValues");
-      print("interpolated values length ${interpolatedValues.length}");
+      // print("interpolatedValues $interpolatedValues");
+      // print("interpolated values length ${interpolatedValues.length}");
 
       // SMOOTHING NON PARAMETRICO CON CRITERIO DI DISCREPANZA
 
-      double Tburn = 2 * newTimes.last;
-      double Tv = 1;
+      // double Tburn = 2 * newTimes.last;
+      // double Tv = 1;
 
-      List<double> extendedTimes = newTimes.map((t) => t + Tburn).toList();
+      // List<double> extendedTimes = newTimes.map((t) => t + Tburn).toList();
+
+      double Tburn = 2 * originalTimes.last;
+      double Tv = 1;
+      List<double> extendedTimes = originalTimes.map((t) => t + Tburn).toList();
 
       int m = 2;
       List<double> tv = List.generate(
@@ -343,12 +347,13 @@ class _LandingPageState extends State<LandingPage> {
 
       print("tv $tv");
       print("tv length ${tv.length}");
-      Matrix B = createDiagonalMatrix(interpolatedValues);
+      // Matrix B = createDiagonalMatrix(interpolatedValues);
+      Matrix B = createDiagonalMatrix(originalValues);
       double sigma = 0.02;
       double sigma2 = sigma * sigma;
 
       Vector smoothedDataPoints_vector = await smoothDiscrepancy(
-          extendedTimes, interpolatedValues, B, sigma2, tv, m);
+          extendedTimes, originalValues, B, sigma2, tv, m);
 
       List<double> adjustedTimes = extendedTimes.map((t) => t - Tburn).toList();
       print("adjustedTimes $adjustedTimes");
@@ -358,13 +363,17 @@ class _LandingPageState extends State<LandingPage> {
           .toList()
           .sublist(startIndex, endIndex)
           .toList();
-      List<double> smoothedValues = smoothedDataPoints_vector.toList();
-      List<double> smoothed_and_interpolated_values =
-          linearInterpolation(tv, smoothedValues, newTimes);
+      print("adjustedSmoothedValues $adjustedSmoothedValues");
+      // List<double> smoothedValues = smoothedDataPoints_vector.toList();
+      // List<double> smoothed_and_interpolated_values =
+      //     linearInterpolation(tv, smoothedValues, newTimes);
       print("length adjustedSmoothedValues ${adjustedSmoothedValues.length}");
       print("length tv ${tv.length}");
+
+      tv = tv.sublist(0, adjustedSmoothedValues.length);
+
       List<double> smoothed_and_interpolated_values_adjusted =
-          linearInterpolation(tv, adjustedSmoothedValues, adjustedTimes);
+          linearInterpolation(tv, adjustedSmoothedValues, newTimes);
 
       List<double> truncatedValues = smoothed_and_interpolated_values_adjusted
           .map((value) => truncateToTwoDecimalPlaces(value))

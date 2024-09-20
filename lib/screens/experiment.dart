@@ -76,7 +76,7 @@ class _Experiment extends State<Experiment> {
 
   //// SAMPLING TIME
 
-  int samplingTime = 45;
+  int samplingTime = 18;
 
   //// SAMPLING TIME
 
@@ -1647,7 +1647,8 @@ class _Experiment extends State<Experiment> {
     }
 
 // Calcola la differenza di tempo in secondi
-    double Ts = lastTime.difference(penultimateTime).inMinutes.toDouble();
+    // double Ts = lastTime.difference(penultimateTime).inMinutes.toDouble();
+    double Ts = 5;
 
     await pidController.setParametersFromExperiment(databaseRepository, idExp);
 

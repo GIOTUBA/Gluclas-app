@@ -78,10 +78,10 @@ class PIDController {
       } else if (typeOfClamp == OnboardingStringsEn.isoIV ||
           typeOfClamp == OnboardingStringsIt.isoIV ||
           typeOfClamp == OnboardingStringsDe.isoIV) {
-        Kp = 0.02;
+        Kp = 0.04;
         Ki = 0.001;
         Kd = 0.001;
-        alpha = 1.5;
+        alpha = 1.25;
       }
     }
     weight = experimentInfo?.pzweight;
@@ -129,7 +129,8 @@ class PIDController {
 
     // Azione Integrativa
     if (Ts <= 20) {
-      sumError += error * Ts;
+      // sumError += error * Ts;
+      sumError += (reference - 0.5 * (measurement + measurement_before)) * Ts;
       sumError = max(0, sumError);
       sumError =
           min(sumError, 10000); // Limita l'integrale per evitare il windup
@@ -140,6 +141,7 @@ class PIDController {
 
     double FF;
     double u;
+    double mean_weigth_prediabetics = 88;
 // FF ACTION
     if (ogttCurve.isNotEmpty) {
       double ref_ff = ogttCurve[ticIndex.toInt() + 1];
@@ -154,10 +156,14 @@ class PIDController {
       print("questa è alph $alpha");
       print("questa è weight $weight");
       if (weight == -1) {
-        FF = alpha * increment * 80 / 1000; // da mettere tutto in mg/min
+        FF = alpha *
+            increment *
+            1.45 *
+            mean_weigth_prediabetics /
+            1000; // da mettere tutto in mg/min
         print("wiwigth null");
       } else {
-        FF = alpha * increment * weight! / 1000;
+        FF = alpha * increment * 1.45 * weight! / 1000;
       }
       print("questa è FF: $FF");
 
