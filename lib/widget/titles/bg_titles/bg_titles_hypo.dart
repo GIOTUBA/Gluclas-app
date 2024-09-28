@@ -53,7 +53,7 @@ class BgTitlesHypo {
             // Crea una lista con i valori desiderati
             if (valuesToShow.contains(value)) {
               return Text(
-                value.toStringAsFixed(1),
+                value.toStringAsFixed(0),
                 style: TextStyle(
                   color: GluclasAppThemeData.chartNumbersColor,
                   fontWeight: FontWeight.bold,

@@ -20,6 +20,23 @@ class HomeStringsIt {
       'Sei sicuro di voler eliminare l\'esperimento $experimentID?';
 }
 
+class SettingsStringsIt {
+  // SETTINGS
+
+  static const String settings = 'Impostazioni';
+  static const String selectLanguage = 'Seleziona Lingua';
+  static const String instructions = 'Istruzioni';
+}
+
+class InstructionStringsIt {
+  // INSTRUCTION
+
+  static const String instructions = 'Istruzioni';
+  static const String instructionsContent =
+      'Questo è il manuale di istruzioni per l\'app che ti aiuta a monitorare l\'infusione di glucosio. Clicca qui sotto per iniziare BLABLABLA';
+  static const String instructionsManual = 'Manuale di Istruzioni';
+}
+
 class OnboardingStringsIt {
   // ONBOARDING
 

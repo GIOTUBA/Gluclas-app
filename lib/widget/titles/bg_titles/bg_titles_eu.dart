@@ -52,7 +52,7 @@ class BgTitlesEu {
 
             if (valuesToShow.contains(value)) {
               return Text(
-                value.toStringAsFixed(1),
+                value.toStringAsFixed(0),
                 style: TextStyle(
                   color: GluclasAppThemeData.chartNumbersColor,
                   fontWeight: FontWeight.bold,

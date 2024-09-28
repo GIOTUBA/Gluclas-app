@@ -5,8 +5,10 @@ import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/screens/experiment.dart';
 import 'package:gluclas_app/screens/experiment_stopped.dart';
 import 'package:gluclas_app/screens/home.dart';
-import 'package:gluclas_app/screens/intro.dart';
+import 'package:gluclas_app/screens/language_selection.dart';
+import 'package:gluclas_app/screens/settings.dart';
 import 'package:gluclas_app/shared_preferences.dart';
+import 'package:gluclas_app/theme_modifier.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
@@ -35,6 +37,9 @@ Future<void> main() async {
       ChangeNotifierProvider(
         create: (_) => languageProvider,
       ),
+      ChangeNotifierProvider(
+        create: (_) => ThemeNotifier(), // Aggiungi il ThemeNotifier
+      ),
     ],
     child: GluclasApp(),
   ));
@@ -49,6 +54,8 @@ class GluclasApp extends StatelessWidget {
     var prefs = Provider.of<Preferences>(context, listen: false);
     var languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
+    // var themeNotifier =
+    //     Provider.of<ThemeNotifier>(context); // Accedi al ThemeNotifie
     bool thereIsExperiment = prefs.getIsExperiment();
     bool languageBool = prefs.getIsLanguageSelected();
     // Widget initialRoute = thereIsExperiment ? Experiment() : HomePage();
@@ -64,13 +71,14 @@ class GluclasApp extends StatelessWidget {
     return MaterialApp(
       title: 'Flutter Demo',
       debugShowCheckedModeBanner: false,
-      theme: GluclasAppThemeData.themeData,
+      theme: GluclasAppThemeData.themeData, // Tema chiaro
       home: initialRoute,
       routes: <String, WidgetBuilder>{
         HomePage.routename: (context) => HomePage(),
         LanguageSelectionPage.routename: (context) => LanguageSelectionPage(),
         ExperimentStopped.routename: (context) => ExperimentStopped(),
         Experiment.routename: (context) => Experiment(),
+        SettingsPage.routeName: (context) => SettingsPage(),
       },
       locale: Locale(languageProvider.currentLanguage),
       navigatorKey: navigatorKey, // Setting a global key for navigator

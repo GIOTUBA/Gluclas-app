@@ -20,6 +20,23 @@ class HomeStringsEn {
       'Are you sure you want to delete Experiment $experimentID?';
 }
 
+class SettingsStringsEn {
+  // SETTINGS
+
+  static const String settings = 'Settings';
+  static const String selectLanguage = 'Select Language';
+  static const String instructions = 'Instructions';
+}
+
+class InstructionStringsEn {
+  // INSTRUCTION
+
+  static const String instructions = 'Instructions';
+  static const String instructionsContent =
+      'This is the instruction for the app that helps you monitor the glucose infusion. Click down below to get started BLABLABLA';
+  static const String instructionsManual = 'Instruction Manual';
+}
+
 class OnboardingStringsEn {
   // ONBOARDING
 

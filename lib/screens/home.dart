@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
-import 'package:gluclas_app/screens/intro.dart';
+import 'package:gluclas_app/screens/language_selection.dart';
 import 'package:gluclas_app/screens/onboarding.dart';
 import 'package:gluclas_app/screens/experiment.dart';
 import 'package:gluclas_app/screens/experiment_stopped.dart';
+import 'package:gluclas_app/screens/settings.dart';
 import 'package:gluclas_app/shared_preferences.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
@@ -45,14 +46,11 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: GluclasAppThemeData.primaryColor,
         actions: <Widget>[
           IconButton(
-              icon: const Icon(Icons.backspace),
-              onPressed: () {
-                Navigator.pushNamedAndRemoveUntil(
-                  context,
-                  LanguageSelectionPage.routename,
-                  (route) => false, //  PER IL DEBUG, DA TOGLIERE NELLA VERA APP
-                );
-              }),
+            icon: const Icon(Icons.settings),
+            onPressed: () {
+              Navigator.pushNamed(context, SettingsPage.routeName);
+            },
+          ),
         ],
       ),
       body: Center(

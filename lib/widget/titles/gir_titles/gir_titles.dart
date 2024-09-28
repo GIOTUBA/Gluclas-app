@@ -46,7 +46,7 @@ class DoseTitlesGlucose {
                     index * 0.2); // Crea una lista con i valori desiderati
             if (valuesToShow.contains(value)) {
               return Text(
-                value.toInt().toString(),
+                value.toStringAsFixed(1),
                 style: TextStyle(
                   color: GluclasAppThemeData.chartNumbersColor,
                   fontWeight: FontWeight.bold,

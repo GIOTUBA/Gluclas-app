@@ -157,7 +157,6 @@ class _Experiment extends State<Experiment> {
     return Scaffold(
         resizeToAvoidBottomInset: true,
         appBar: AppBar(
-          backgroundColor: GluclasAppThemeData.primaryColor,
           centerTitle: true,
           title: Consumer<DatabaseRepository>(builder: (context, dbr, child) {
             return FutureBuilder<ExperimentInfo?>(
@@ -187,8 +186,6 @@ class _Experiment extends State<Experiment> {
         ),
         bottomNavigationBar: BottomNavigationBar(
           selectedFontSize: GluclasAppThemeData.smallestFontSize,
-          backgroundColor: GluclasAppThemeData.primaryColor,
-
           items: [
             BottomNavigationBarItem(
               icon: LiteRollingSwitch(
@@ -229,7 +226,6 @@ class _Experiment extends State<Experiment> {
                     heart = !heart;
                   });
                 },
-                backgroundColor: GluclasAppThemeData.secondaryColor,
                 elevation: 8,
                 child: DropdownButtonHideUnderline(
                   child: PopupMenuButton<String>(
@@ -909,7 +905,6 @@ class _Experiment extends State<Experiment> {
           ),
         ),
         drawer: Drawer(
-          backgroundColor: GluclasAppThemeData.primaryColor,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
