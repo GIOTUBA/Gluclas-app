@@ -24,7 +24,7 @@ class OnboardingStringsIt {
   // ONBOARDING
 
   static const String onboardingDescription =
-      'Nello spazio sottostante, puoi fornire ulteriori informazioni sul paziente che potrebbero aiutarti successivamente a determinare l\'infusione ottimale di glucosio (ID paziente e Tipo di Clamp sono obbligatori)';
+      'Nello spazio sottostante, puoi fornire ulteriori informazioni sul paziente che potrebbero aiutarti successivamente a determinare l\'infusione ottimale di glucosio (ID paziente e Tipo di Clamp sono obbligatori, il peso del paziente viene utilizzato per calcolare il tasso di infusione ottimale di glucosio)';
   static const String patientID = 'ID paziente';
   static const String patientGroup = 'Gruppo paziente';
   static const String clampType = 'Tipo di Clamp';
@@ -44,6 +44,12 @@ class OnboardingStringsIt {
   static const String enterValidNumbers =
       'Inserisci numeri validi per Età, Peso e Altezza';
   static const String notInserted = 'Non inserito';
+  static const String enterReasonableValuesAge =
+      'Inserisci valori ragionevoli per Età';
+  static const String enterReasonableValuesWeight =
+      'Inserisci un valore ragionevole per il Peso';
+  static const String enterReasonableValuesHeight =
+      'Inserisci un valore ragionevole per l\'Altezza';
 }
 
 class LandingStringsIt {
@@ -57,6 +63,7 @@ class LandingStringsIt {
   static const String cancel = 'Annulla';
   static const String confirm = 'Conferma';
   static const String preparingExp = 'Preparazione esperimento in corso ...';
+  static const String thisIsOgtt = 'Questa è la curva OGTT da seguire';
 }
 
 class ExperimentStringsIt {
@@ -83,6 +90,8 @@ class ExperimentStringsIt {
   static const String infusionAlreadyInserted =
       'Errore: Infusione già inserita o misurazione mancante.';
   static String experimentStopped = 'Esperimento Fermato';
+  static const String invalidTimeFormat = 'Formato orario non valido';
+  static const String invalidTimeRange = 'Intervallo orario non valido';
 
   // DRAWER
 

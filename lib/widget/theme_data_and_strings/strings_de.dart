@@ -24,7 +24,7 @@ class OnboardingStringsDe {
   // ONBOARDING
 
   static const String onboardingDescription =
-      'Im folgenden Bereich können Sie zusätzliche Informationen über den Patienten angeben, die Ihnen später bei der Bestimmung der optimalen Glukoseinfusion helfen können (Patienten-ID und Klemmentyp sind obligatorisch)';
+      'Im folgenden Bereich können Sie zusätzliche Informationen über den Patienten angeben, die Ihnen später bei der Bestimmung der optimalen Glukoseinfusion helfen können (Patienten-ID und Klemmentyp sind obligatorisch, das Gewicht des Patienten wird verwendet, um die optimale Glukoseinfusion zu berechnen)';
   static const String patientID = 'Patienten-ID';
   static const String patientGroup = 'Patientengruppe';
   static const String clampType = 'Klemmentyp';
@@ -46,6 +46,12 @@ class OnboardingStringsDe {
   static const String enterValidNumbers =
       'Bitte geben Sie gültige Zahlen für Alter, Gewicht und Größe ein';
   static const String notInserted = 'Nicht eingefügt';
+  static const String enterReasonableValuesAge =
+      'Bitte geben Sie vernünftige Werte für Alter ein';
+  static const String enterReasonableValuesWeight =
+      'Bitte geben Sie einen vernünftigen Wert für das Gewicht ein';
+  static const String enterReasonableValuesHeight =
+      'Bitte geben Sie einen vernünftigen Wert für die Größe ein';
 }
 
 class LandingStringsDe {
@@ -61,6 +67,8 @@ class LandingStringsDe {
   static const String cancel = 'Abbrechen';
   static const String confirm = 'Bestätigen';
   static const String preparingExp = 'Experimentvorbereitung läuft ...';
+  static const String thisIsOgtt =
+      'Dies ist die OGTT-Kurve, die Sie verfolgen müssen';
 }
 
 class ExperimentStringsDe {
@@ -85,6 +93,8 @@ class ExperimentStringsDe {
   static const String infusionAlreadyInserted =
       'Fehler: Infusion bereits eingefügt oder Messung fehlt.';
   static String experimentStopped = 'Experiment gestoppt';
+  static const String invalidTimeFormat = 'Ungültiges Zeitformat';
+  static const String invalidTimeRange = 'Ungültiger Zeitbereich';
 
   // DRAWER
 

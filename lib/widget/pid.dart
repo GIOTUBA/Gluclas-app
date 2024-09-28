@@ -14,6 +14,8 @@ class PIDController {
   double Ts;
   double alpha;
   double reference;
+  int minutesFromStart = 0;
+  int minutesBetweenMeasurements = 0;
   double ticIndex = 0;
   double reference_old = 0;
   List<double> ogttCurve = [];
@@ -46,12 +48,31 @@ class PIDController {
       DatabaseRepository dbr, int idExp) async {
     final experimentInfo = await dbr.findOneExperiment(idExp);
     final experimentData = await dbr.findLastExperimentDataByIdExp(idExp);
+    final penultimateExperimentData = await dbr.getLastTwoLines(idExp);
 
     if (experimentInfo != null) {
       String typeOfClamp = experimentInfo.typeofclamp;
       int ticGlobal = experimentData!.time_tic;
+      DateTime tStart = experimentInfo.tStart;
+      print("questa è tStart $tStart");
+      tStart = DateTime(
+          experimentInfo.tStart.year,
+          experimentInfo.tStart.month,
+          experimentInfo.tStart.day,
+          experimentInfo.tStart.hour,
+          experimentInfo.tStart.minute);
+      print("questa è tStart dopo$tStart");
+      DateTime tNow = experimentData.time_measurement;
+      minutesFromStart = tNow.difference(tStart).inMinutes;
+      DateTime penultimateMeasurementTime = penultimateExperimentData.length > 1
+          ? penultimateExperimentData[1]?.time_measurement ?? tNow
+          : tNow;
+      minutesBetweenMeasurements =
+          tNow.difference(penultimateMeasurementTime).inMinutes;
       ticIndex = ticGlobal / 5;
       print("questa è ticGloball $ticGlobal");
+      print("questa è minutesFromStart $minutesFromStart");
+      print("questa è minutesBetweenMeasurements $minutesBetweenMeasurements");
 
       // Imposta i parametri in base al tipo di clamp
       if (typeOfClamp == OnboardingStringsEn.hyperglycemic ||
@@ -91,11 +112,21 @@ class PIDController {
       double sumError, double Ts) {
     if (ogttCurve.isNotEmpty) {
       // loadTimeIndex();
-      reference = ogttCurve[ticIndex.toInt()];
-      if (ticIndex == 0) {
-        reference_old = ogttCurve[ticIndex.toInt()];
+      // reference = ogttCurve[ticIndex.toInt()];
+      // if (ticIndex == 0) {
+      //   reference_old = ogttCurve[ticIndex.toInt()];
+      // } else {
+      //   reference_old = ogttCurve[ticIndex.toInt() - 1];   // QUI CON CAMPIONAMENTO UNIFORME
+      // }
+
+      reference = ogttCurve[minutesFromStart];
+      print("minutes from start: $minutesFromStart");
+      print("");
+      if (minutesFromStart == 0) {
+        reference_old = ogttCurve[minutesFromStart];
       } else {
-        reference_old = ogttCurve[ticIndex.toInt() - 1];
+        reference_old =
+            ogttCurve[minutesFromStart - minutesBetweenMeasurements];
       }
 
       // timeIndex++;
@@ -148,7 +179,7 @@ class PIDController {
       double ref_ff_old = ogttCurve[ticIndex.toInt()];
       double increment = (ref_ff - ref_ff_old) /
           Ts; // SARA DA VEDERE SE METTERE TUTTO CON IL JITTER (TIMEY-TIMEY_OLD) O LASCIARE UNFORME CON TS
-
+// DEVI ANCHE METTERE IL CHECK SUL VALORE FINALE
       print('questa è ref_ff $ref_ff');
       print('questa è ref_ff_old $ref_ff_old');
       print('questa è increment $increment');

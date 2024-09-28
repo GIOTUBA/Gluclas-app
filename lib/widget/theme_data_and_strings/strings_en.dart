@@ -24,7 +24,7 @@ class OnboardingStringsEn {
   // ONBOARDING
 
   static const String onboardingDescription =
-      'In the space below, you can provide additional information about the patient that may assist you later in determining the optimal glucose infusion (Patient ID and Type of Clamp are mandatory)';
+      'In the space below, you can provide additional information about the patient that may assist you later in determining the optimal glucose infusion (Patient ID and Type of Clamp are mandatory, the weight of the patient is used to calculate the optimale glucose infusion rate)';
   static const String patientID = 'Patient ID';
   static const String patientGroup = 'Patient Group';
   static const String clampType = 'Type of Clamp';
@@ -45,6 +45,12 @@ class OnboardingStringsEn {
   static const String enterValidNumbers =
       'Please enter valid numbers for Age, Weight, and Height';
   static const String notInserted = 'Not inserted';
+  static const String enterReasonableValuesAge =
+      'Please enter reasonable values for Age';
+  static const String enterReasonableValuesWeight =
+      'Please enter a reasonable value for Weight';
+  static const String enterReasonableValuesHeight =
+      'Please enter a reasonable value for Height';
 }
 
 class LandingStringsEn {
@@ -60,6 +66,7 @@ class LandingStringsEn {
   static const String cancel = 'Cancel';
   static const String confirm = 'Confirm';
   static const String preparingExp = 'Preparing the experiment ... ';
+  static const String thisIsOgtt = 'This is the OGTT curve to track';
 }
 
 class ExperimentStringsEn {
@@ -83,7 +90,9 @@ class ExperimentStringsEn {
   static const String noBG = 'No BG measurement recorded    ';
   static const String infusionAlreadyInserted =
       'Error: Infusion already inserted or Measurement missing.';
-  static String experimentStopped = 'Experiment Stopped';
+  static const String experimentStopped = 'Experiment Stopped';
+  static const String invalidTimeFormat = 'Invalid time format';
+  static const String invalidTimeRange = 'Invalid time range';
 
   // DRAWER
 
@@ -119,7 +128,7 @@ class ExperimentStringsEn {
   //GIR DIALOG
 
   static const String insertNewGIR = 'Insert glucose infusion';
-  static const String suggestedGIR = 'Suggested Intravenous';
+  static const String suggestedGIR = 'Suggested Infusion';
   static const String glucoseInfusion = 'Glucose infusion: ';
   static const String suggestionOFF = 'Suggestion OFF';
   static const String administredGIR = 'Administered infusion (g/min)';

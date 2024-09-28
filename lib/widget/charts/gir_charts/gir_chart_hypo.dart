@@ -1,9 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/language_provider.dart';
-import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_data.dart';
@@ -15,154 +15,192 @@ import 'package:gluclas_app/widget/titles/gir_titles/gir_titles.dart';
 class GirChartHypo extends StatefulWidget {
   final List<FlSpot> dataPointsActual;
   final List<FlSpot> dataPointsSuggested;
-  GirChartHypo(
-      {required this.dataPointsActual, required this.dataPointsSuggested});
+
+  GirChartHypo({
+    required this.dataPointsActual,
+    required this.dataPointsSuggested,
+  });
 
   @override
   State<GirChartHypo> createState() => _DoseLineChartWidgetState();
 }
 
 class _DoseLineChartWidgetState extends State<GirChartHypo> {
+  late DateTime tStart;
+
+  Future<DateTime> _fetchExperimentStartTime(
+      DatabaseRepository dbr, int idExp) async {
+    var experimentInfo = await dbr.findOneExperiment(idExp);
+    return experimentInfo!.tStart;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<DatabaseRepository>(builder: (context, dbr, child) {
       var prefs = Provider.of<Preferences>(context, listen: false);
+      int idExp = prefs.getIdExperiment();
       final languageProvider =
           Provider.of<LanguageProvider>(context, listen: false);
       final isEnglish = languageProvider.currentLanguage == 'en';
       final isItalian = languageProvider.currentLanguage == 'it';
       final isGerman = languageProvider.currentLanguage == 'de';
 
-      final administredGIR = isEnglish
+      final administeredGIR = isEnglish
           ? ChartsTitlesStringsEn.administeredGIR
           : isItalian
               ? ChartsTitlesStringsIt.administredGIR
               : ChartsTitlesStringsDe.administredGIR;
+
       final suggestedGIR = isEnglish
           ? ChartsTitlesStringsEn.suggestedGIR
           : isItalian
               ? ChartsTitlesStringsIt.suggestedGIR
               : ChartsTitlesStringsDe.suggestedGIR;
-      int idExp = prefs.getIdExperiment();
-      return FutureBuilder<List<ExperimentData>>(
-          future: dbr.findExperimentDataWithoutWrongDose(idExp),
-          builder: (context, snapshot) {
-            if (snapshot.hasData) {
-              return Column(
-                children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(vertical: 8.0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 12,
-                          height: 12,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: GluclasAppThemeData.actualInfusionColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(administredGIR,
-                            style: TextStyle(
-                                fontSize:
-                                    GluclasAppThemeData.smallFontSize - 2)),
-                        const SizedBox(width: 16),
-                        Container(
-                          width: 12,
-                          height: 12,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: GluclasAppThemeData.suggestedInfusionColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(suggestedGIR,
-                            style: TextStyle(
-                                fontSize:
-                                    GluclasAppThemeData.smallFontSize - 2)),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: ZoomableChart(
-                        maxX: 40,
-                        builder: (minX, maxX) {
-                          return LineChart(
-                            LineChartData(
-                              backgroundColor:
-                                  GluclasAppThemeData.tertiaryColor,
-                              clipData: FlClipData.all(),
-                              minX: minX,
-                              maxX: maxX,
-                              minY: -0.05,
-                              maxY: 1,
-                              lineTouchData: LineTouchData(enabled: true),
-                              titlesData:
-                                  DoseTitlesGlucose.getTitleData(context),
-                              gridData: FlGridData(
-                                show: true,
-                                verticalInterval: 5,
-                                horizontalInterval: 0.2,
-                                getDrawingHorizontalLine: (value) {
-                                  return FlLine(
-                                    color: GluclasAppThemeData.gridColor,
-                                    strokeWidth: 1,
-                                  );
-                                },
-                                drawVerticalLine: true,
-                                getDrawingVerticalLine: (value) {
-                                  return FlLine(
-                                      color: GluclasAppThemeData.gridColor,
-                                      strokeWidth: 1);
-                                },
-                              ),
-                              borderData: FlBorderData(
-                                show: true,
-                                border: Border.all(
-                                    color: GluclasAppThemeData.borderColor,
-                                    width: 1),
-                              ),
-                              lineBarsData: [
-                                LineChartBarData(
-                                    //  spots: widget.dataPointsActual,
-                                    spots: snapshot.data!
-                                        .map((data) => FlSpot(
-                                            data.time_tic.toDouble(),
-                                            data.manual_dose.toDouble()))
-                                        .toList(),
-                                    // isCurved: true,
-                                    isStepLineChart: true,
-                                    color: GluclasAppThemeData
-                                        .actualInfusionColor),
-                                LineChartBarData(
-                                  //  spots: widget.dataPointsActual,
-                                  spots: snapshot.data!
-                                      .where(
-                                          (data) => data.suggested_dose != -0.1)
-                                      .map((data) => FlSpot(
-                                          data.time_tic.toDouble(),
-                                          data.suggested_dose.toDouble()))
-                                      .toList(),
-                                  // isCurved: true,
-                                  isStepLineChart: true,
-                                  color: GluclasAppThemeData
-                                      .suggestedInfusionColor,
+
+      return FutureBuilder<DateTime>(
+          future: _fetchExperimentStartTime(dbr, idExp),
+          builder: (context, startTimeSnapshot) {
+            if (startTimeSnapshot.connectionState == ConnectionState.waiting) {
+              return CircularProgressIndicator();
+            } else if (startTimeSnapshot.hasError) {
+              return Text('Error fetching start time');
+            } else {
+              tStart = startTimeSnapshot.data!;
+
+              return FutureBuilder<List<ExperimentData>>(
+                  future: dbr.findExperimentDataWithoutWrongDose(idExp),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasData) {
+                      return Column(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.symmetric(vertical: 8.0),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 12,
+                                  height: 12,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: GluclasAppThemeData
+                                            .actualInfusionColor),
+                                  ),
                                 ),
+                                const SizedBox(width: 4),
+                                Text(administeredGIR,
+                                    style: TextStyle(
+                                        fontSize:
+                                            GluclasAppThemeData.smallFontSize -
+                                                2)),
+                                const SizedBox(width: 16),
+                                Container(
+                                  width: 12,
+                                  height: 12,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: GluclasAppThemeData
+                                          .suggestedInfusionColor,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(suggestedGIR,
+                                    style: TextStyle(
+                                        fontSize:
+                                            GluclasAppThemeData.smallFontSize -
+                                                2)),
                               ],
                             ),
-                          );
-                        }),
-                  ),
-                ],
-              );
-            } else {
-              return CircularProgressIndicator();
+                          ),
+                          Expanded(
+                            child: ZoomableChart(
+                                maxX: 40,
+                                builder: (minX, maxX) {
+                                  return LineChart(
+                                    LineChartData(
+                                      backgroundColor:
+                                          GluclasAppThemeData.tertiaryColor,
+                                      clipData: FlClipData.all(),
+                                      minX: minX,
+                                      maxX: maxX,
+                                      minY: -0.05,
+                                      maxY: 1,
+                                      lineTouchData:
+                                          LineTouchData(enabled: true),
+                                      titlesData:
+                                          DoseTitlesGlucose.getTitleData(
+                                              context),
+                                      gridData: FlGridData(
+                                        show: true,
+                                        verticalInterval: 5,
+                                        horizontalInterval: 0.2,
+                                        getDrawingHorizontalLine: (value) {
+                                          return FlLine(
+                                            color:
+                                                GluclasAppThemeData.gridColor,
+                                            strokeWidth: 1,
+                                          );
+                                        },
+                                        drawVerticalLine: true,
+                                        getDrawingVerticalLine: (value) {
+                                          return FlLine(
+                                            color:
+                                                GluclasAppThemeData.gridColor,
+                                            strokeWidth: 1,
+                                          );
+                                        },
+                                      ),
+                                      borderData: FlBorderData(
+                                        show: true,
+                                        border: Border.all(
+                                            color:
+                                                GluclasAppThemeData.borderColor,
+                                            width: 1),
+                                      ),
+                                      lineBarsData: [
+                                        LineChartBarData(
+                                            spots: snapshot.data!
+                                                .map((data) => FlSpot(
+                                                    data.time_dose
+                                                        .difference(tStart)
+                                                        .inMinutes
+                                                        .toDouble(),
+                                                    data.manual_dose
+                                                        .toDouble()))
+                                                .toList(),
+                                            isStepLineChart: true,
+                                            color: GluclasAppThemeData
+                                                .actualInfusionColor),
+                                        LineChartBarData(
+                                          spots: snapshot.data!
+                                              .where((data) =>
+                                                  data.suggested_dose != -0.1)
+                                              .map((data) => FlSpot(
+                                                  data.time_dose
+                                                      .difference(tStart)
+                                                      .inMinutes
+                                                      .toDouble(),
+                                                  data.suggested_dose
+                                                      .toDouble()))
+                                              .toList(),
+                                          isStepLineChart: true,
+                                          color: GluclasAppThemeData
+                                              .suggestedInfusionColor,
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                          ),
+                        ],
+                      );
+                    } else {
+                      return CircularProgressIndicator();
+                    }
+                  });
             }
           });
     });

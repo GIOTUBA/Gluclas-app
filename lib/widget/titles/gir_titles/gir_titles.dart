@@ -38,10 +38,12 @@ class DoseTitlesGlucose {
       leftTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          interval: 1,
+          interval: 0.2,
           getTitlesWidget: (value, TitleMeta meta) {
-            final valuesToShow = List.generate(11,
-                (index) => index * 1); // Crea una lista con i valori desiderati
+            final valuesToShow = List.generate(
+                6,
+                (index) =>
+                    index * 0.2); // Crea una lista con i valori desiderati
             if (valuesToShow.contains(value)) {
               return Text(
                 value.toInt().toString(),

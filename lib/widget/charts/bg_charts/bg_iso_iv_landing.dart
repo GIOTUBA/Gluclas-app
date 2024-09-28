@@ -90,7 +90,7 @@ class _MeasurementLineChartWidgetState extends State<BgChartISOLanding> {
                           spots: widget.dataPoints,
                           isCurved: true,
                           color: Colors.blue,
-                          dotData: FlDotData(show: true),
+                          dotData: FlDotData(show: false),
                           belowBarData: BarAreaData(show: false),
                         ),
                       ],

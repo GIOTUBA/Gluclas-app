@@ -24,6 +24,30 @@ class GirChartISO extends StatefulWidget {
 }
 
 class _DoseLineChartWidgetState extends State<GirChartISO> {
+  DateTime tStart = DateTime(2023, 12, 2, 15, 30, 0);
+
+  @override
+  void initState() {
+    super.initState();
+    getTStart();
+  }
+
+  Future<void> getTStart() async {
+    var prefs = Provider.of<Preferences>(context, listen: false);
+    int idExp = prefs.getIdExperiment();
+
+    var databaseRepository =
+        Provider.of<DatabaseRepository>(context, listen: false);
+    var experimentInfo = await databaseRepository.findOneExperiment(idExp);
+    tStart = experimentInfo!.tStart;
+    tStart = DateTime(
+        experimentInfo.tStart.year,
+        experimentInfo.tStart.month,
+        experimentInfo.tStart.day,
+        experimentInfo.tStart.hour,
+        experimentInfo.tStart.minute);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<DatabaseRepository>(builder: (context, dbr, child) {
@@ -135,7 +159,10 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                 LineChartBarData(
                                     spots: snapshot.data!
                                         .map((data) => FlSpot(
-                                            data.time_tic.toDouble(),
+                                            data.time_dose
+                                                .difference(tStart)
+                                                .inMinutes
+                                                .toDouble(),
                                             data.manual_dose.toDouble()))
                                         .toList(),
                                     isStepLineChart: true,
@@ -146,7 +173,10 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                       .where(
                                           (data) => data.suggested_dose != -0.1)
                                       .map((data) => FlSpot(
-                                          data.time_tic.toDouble(),
+                                          data.time_dose
+                                              .difference(tStart)
+                                              .inMinutes
+                                              .toDouble(),
                                           data.suggested_dose.toDouble()))
                                       .toList(),
                                   isStepLineChart: true,

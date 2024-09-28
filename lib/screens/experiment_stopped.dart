@@ -714,6 +714,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -733,49 +734,44 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return Center(child: CircularProgressIndicator());
                   } else if (snapshot.hasError) {
-                    return SizedBox(
-                      width: 200.0, // Larghezza minima
-                      height: 100.0, // Altezza minima
-                      child: Center(
-                          child: Text(
-                        isEnglish
-                            ? ExperimentStringsEn.loadingError
-                            : isItalian
-                                ? ExperimentStringsIt.loadingError
-                                : ExperimentStringsDe.loadingError,
-                      )),
-                    );
+                    return _buildErrorMessage(isEnglish, isItalian, isGerman);
                   } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                    return SizedBox(
-                      width: 200.0, // Larghezza minima
-                      height: 100.0, // Altezza minima
-                      child: Center(
-                          child: Text(
-                        isEnglish
-                            ? ExperimentStringsEn.noData
-                            : isItalian
-                                ? ExperimentStringsIt.noData
-                                : ExperimentStringsDe.noData,
-                      )),
-                    );
+                    return _buildNoDataMessage(isEnglish, isItalian, isGerman);
                   }
 
-                  return ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: 200.0, // Larghezza minima
-                      maxWidth: MediaQuery.of(context).size.width *
-                          0.9, // Larghezza massima
-                      minHeight: 100.0, // Altezza minima
-                      maxHeight: MediaQuery.of(context).size.height *
-                          0.5, // Altezza massima
-                    ),
-                    child: SingleChildScrollView(
-                      child: Wrap(
-                        children: [
-                          _buildDataTable(snapshot.data!),
-                        ],
-                      ),
-                    ),
+                  // Fetch ExperimentInfo
+                  return FutureBuilder<ExperimentInfo?>(
+                    future: _fetchExperimentInfo(dbr, idExperiment),
+                    builder: (context, infoSnapshot) {
+                      if (infoSnapshot.connectionState ==
+                          ConnectionState.waiting) {
+                        return Center(child: CircularProgressIndicator());
+                      } else if (infoSnapshot.hasError) {
+                        return _buildErrorMessage(
+                            isEnglish, isItalian, isGerman);
+                      } else if (!infoSnapshot.hasData) {
+                        return _buildNoDataMessage(
+                            isEnglish, isItalian, isGerman);
+                      }
+
+                      final experimentInfo = infoSnapshot.data!;
+
+                      return ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: 200.0,
+                          maxWidth: MediaQuery.of(context).size.width * 0.9,
+                          minHeight: 100.0,
+                          maxHeight: MediaQuery.of(context).size.height * 0.5,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Wrap(
+                            children: [
+                              _buildDataTable(snapshot.data!, experimentInfo),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   );
                 },
               );
@@ -794,29 +790,41 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 Navigator.of(context).pop();
               },
             ),
-            TextButton(
-              child: Text(
-                isEnglish
-                    ? ExperimentStringsEn.exportData
-                    : isItalian
-                        ? ExperimentStringsIt.exportData
-                        : ExperimentStringsDe.exportData,
-              ),
-              onPressed: () {
-                // Chiudi il dialogo e avvia l'esportazione dei dati
-                Navigator.of(context).pop();
-                // Passa i dati ottenuti per l'esportazione
-                _fetchExperimentData(
-                        Provider.of<DatabaseRepository>(context, listen: false),
-                        idExperiment)
-                    .then((data) {
-                  _exportDataToCSV(data, context);
-                });
-              },
-            ),
           ],
         );
       },
+    );
+  }
+
+  Widget _buildErrorMessage(bool isEnglish, bool isItalian, bool isGerman) {
+    return SizedBox(
+      width: 200.0,
+      height: 100.0,
+      child: Center(
+        child: Text(
+          isEnglish
+              ? ExperimentStringsEn.loadingError
+              : isItalian
+                  ? ExperimentStringsIt.loadingError
+                  : ExperimentStringsDe.loadingError,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoDataMessage(bool isEnglish, bool isItalian, bool isGerman) {
+    return SizedBox(
+      width: 200.0,
+      height: 100.0,
+      child: Center(
+        child: Text(
+          isEnglish
+              ? ExperimentStringsEn.noData
+              : isItalian
+                  ? ExperimentStringsIt.noData
+                  : ExperimentStringsDe.noData,
+        ),
+      ),
     );
   }
 
@@ -825,94 +833,156 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     return await dbr.findExperimentData(idExperiment);
   }
 
-  Widget _buildDataTable(List<ExperimentData> data) {
+  Future<ExperimentInfo?> _fetchExperimentInfo(
+      DatabaseRepository dbr, int idExperiment) async {
+    return await dbr.findOneExperiment(idExperiment);
+  }
+
+  Widget _buildDataTable(
+      List<ExperimentData> data, ExperimentInfo experimentInfo) {
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
+
+    // Converti la curva OGTT in una lista di valori
+    List<double> ogttValues = experimentInfo.ogtt_curve
+        .split(',')
+        .where((value) =>
+            double.tryParse(value) != null) // Filtra solo i valori numerici
+        .map((value) => double.parse(value))
+        .toList();
+
+    String typeOfClamp = experimentInfo.typeofclamp;
+    DateTime tStart = experimentInfo.tStart;
+    tStart = DateTime(
+        experimentInfo.tStart.year,
+        experimentInfo.tStart.month,
+        experimentInfo.tStart.day,
+        experimentInfo.tStart.hour,
+        experimentInfo.tStart.minute);
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
         columnSpacing: 20.0,
         columns: [
           DataColumn(
+            label: Text(
+              isEnglish
+                  ? ExperimentStringsEn.BGtime
+                  : isItalian
+                      ? ExperimentStringsIt.BGtime
+                      : ExperimentStringsDe.BGtime,
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          if (typeOfClamp == ExperimentStringsEn.isoIV ||
+              typeOfClamp == ExperimentStringsIt.isoIV ||
+              typeOfClamp == ExperimentStringsDe.isoIV)
+            DataColumn(
               label: Text(
-                  isEnglish
-                      ? ExperimentStringsEn.BGtime
-                      : isItalian
-                          ? ExperimentStringsIt.BGtime
-                          : ExperimentStringsDe.BGtime,
-                  style: TextStyle(fontWeight: FontWeight.bold))),
-          DataColumn(
-              label: Text(
-                  isEnglish
-                      ? ExperimentStringsEn.BG
-                      : isItalian
-                          ? ExperimentStringsIt.BG
-                          : ExperimentStringsDe.BG,
-                  style: TextStyle(fontWeight: FontWeight.bold))),
-          DataColumn(
-              label: Text(
-                  isEnglish
-                      ? ExperimentStringsEn.GIRtime
-                      : isItalian
-                          ? ExperimentStringsIt.GIRtime
-                          : ExperimentStringsDe.GIRtime,
-                  style: TextStyle(fontWeight: FontWeight.bold))),
-          DataColumn(
-              label: Text(
-                  isEnglish
-                      ? ExperimentStringsEn.administeredGIRdata
-                      : isItalian
-                          ? ExperimentStringsIt.administeredGIRdata
-                          : ExperimentStringsDe.administeredGIRdata,
-                  style: TextStyle(fontWeight: FontWeight.bold))),
-          DataColumn(
-              label: Text(
-                  isEnglish
-                      ? ExperimentStringsEn.suggestedGIRdata
-                      : isItalian
-                          ? ExperimentStringsIt.suggestedGIRdata
-                          : ExperimentStringsDe.suggestedGIRdata,
-                  style: TextStyle(fontWeight: FontWeight.bold))),
-        ],
-        rows: data
-            .map(
-              (experimentData) => DataRow(
-                cells: [
-                  DataCell(Text(
-                    "${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')}",
-                    style: TextStyle(color: Colors.blueGrey),
-                  )),
-                  DataCell(Text(
-                    experimentData.measurements.toString(),
-                    style: TextStyle(color: Colors.blueGrey),
-                  )),
-                  DataCell(Text(
-                    "${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')}",
-                    style: TextStyle(color: Colors.blueGrey),
-                  )),
-                  DataCell(Text(
-                    experimentData.manual_dose.toStringAsFixed(2),
-                    style: TextStyle(color: Colors.blueGrey),
-                  )),
-                  DataCell(
-                    Text(
-                      experimentData.suggested_dose == -0.1
-                          ? isEnglish
-                              ? ExperimentStringsEn.suggestionOFF
-                              : isItalian
-                                  ? ExperimentStringsIt.suggestionOFF
-                                  : ExperimentStringsDe.suggestionOFF
-                          : experimentData.suggested_dose.toStringAsFixed(2),
-                      style: TextStyle(color: Colors.blueGrey),
-                    ),
-                  ),
-                ],
+                isEnglish
+                    ? ExperimentStringsEn.ogttValue
+                    : isItalian
+                        ? ExperimentStringsIt.ogttValue
+                        : ExperimentStringsDe.ogttValue,
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
-            )
-            .toList(),
+            ),
+
+          DataColumn(
+            label: Text(
+              isEnglish
+                  ? ExperimentStringsEn.BG
+                  : isItalian
+                      ? ExperimentStringsIt.BG
+                      : ExperimentStringsDe.BG,
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          DataColumn(
+            label: Text(
+              isEnglish
+                  ? ExperimentStringsEn.GIRtime
+                  : isItalian
+                      ? ExperimentStringsIt.GIRtime
+                      : ExperimentStringsDe.GIRtime,
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          DataColumn(
+            label: Text(
+              isEnglish
+                  ? ExperimentStringsEn.administeredGIRdata
+                  : isItalian
+                      ? ExperimentStringsIt.administeredGIRdata
+                      : ExperimentStringsDe.administeredGIRdata,
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          DataColumn(
+            label: Text(
+              isEnglish
+                  ? ExperimentStringsEn.suggestedGIRdata
+                  : isItalian
+                      ? ExperimentStringsIt.suggestedGIRdata
+                      : ExperimentStringsDe.suggestedGIRdata,
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          // Nuova colonna per il valore di riferimento
+        ],
+        rows: data.map((experimentData) {
+          // Calcola il tempo trascorso dall'inizio dell'esperimento
+
+          int minutesFromStart =
+              experimentData.time_measurement.difference(tStart).inMinutes;
+
+          return DataRow(
+            cells: [
+              DataCell(Text(
+                "${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')}",
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              if (typeOfClamp == ExperimentStringsEn.isoIV ||
+                  typeOfClamp == ExperimentStringsIt.isoIV ||
+                  typeOfClamp == ExperimentStringsDe.isoIV)
+                DataCell(Text(
+                  minutesFromStart < ogttValues.length
+                      ? ogttValues[minutesFromStart].toStringAsFixed(2)
+                      : "N/A",
+                  style: TextStyle(color: Colors.blueGrey),
+                )),
+              DataCell(Text(
+                experimentData.measurements.toString(),
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              DataCell(Text(
+                "${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')}",
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              DataCell(Text(
+                experimentData.manual_dose.toStringAsFixed(2),
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              DataCell(
+                Text(
+                  experimentData.suggested_dose == -0.1
+                      ? isEnglish
+                          ? ExperimentStringsEn.suggestionOFF
+                          : isItalian
+                              ? ExperimentStringsIt.suggestionOFF
+                              : ExperimentStringsDe.suggestionOFF
+                      : experimentData.suggested_dose.toStringAsFixed(2),
+                  style: TextStyle(color: Colors.blueGrey),
+                ),
+              ),
+              // Cell per il valore di riferimento
+            ],
+          );
+        }).toList(),
       ),
     );
   }

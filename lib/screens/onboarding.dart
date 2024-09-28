@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/screens/landing.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:gluclas_app/screens/smoothing.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
@@ -419,6 +420,63 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             fontSize: GluclasAppThemeData.smallFontSize,
                           );
                         }
+
+                        return;
+                      }
+
+                      if (age != -1 && (age < 0 || age > 120)) {
+                        Fluttertoast.showToast(
+                          msg: isEnglish
+                              ? OnboardingStringsEn.enterReasonableValuesAge
+                              : isItalian
+                                  ? OnboardingStringsIt.enterReasonableValuesAge
+                                  : OnboardingStringsDe
+                                      .enterReasonableValuesAge,
+                          toastLength: Toast.LENGTH_SHORT,
+                          gravity: ToastGravity.BOTTOM,
+                          timeInSecForIosWeb: 1,
+                          backgroundColor: GluclasAppThemeData.errorColor,
+                          textColor: GluclasAppThemeData.tertiaryColor,
+                          fontSize: GluclasAppThemeData.smallFontSize,
+                        );
+                        return;
+                      }
+
+                      if (weight != -1 && (weight < 20 || weight > 300)) {
+                        Fluttertoast.showToast(
+                          msg: isEnglish
+                              ? OnboardingStringsEn.enterReasonableValuesWeight
+                              : isItalian
+                                  ? OnboardingStringsIt
+                                      .enterReasonableValuesWeight
+                                  : OnboardingStringsDe
+                                      .enterReasonableValuesWeight,
+                          toastLength: Toast.LENGTH_SHORT,
+                          gravity: ToastGravity.BOTTOM,
+                          timeInSecForIosWeb: 1,
+                          backgroundColor: GluclasAppThemeData.errorColor,
+                          textColor: GluclasAppThemeData.tertiaryColor,
+                          fontSize: GluclasAppThemeData.smallFontSize,
+                        );
+                        return;
+                      }
+
+                      if (height != -1 && (height < 50 || height > 250)) {
+                        Fluttertoast.showToast(
+                          msg: isEnglish
+                              ? OnboardingStringsEn.enterReasonableValuesHeight
+                              : isItalian
+                                  ? OnboardingStringsIt
+                                      .enterReasonableValuesHeight
+                                  : OnboardingStringsDe
+                                      .enterReasonableValuesHeight,
+                          toastLength: Toast.LENGTH_SHORT,
+                          gravity: ToastGravity.BOTTOM,
+                          timeInSecForIosWeb: 1,
+                          backgroundColor: GluclasAppThemeData.errorColor,
+                          textColor: GluclasAppThemeData.tertiaryColor,
+                          fontSize: GluclasAppThemeData.smallFontSize,
+                        );
                         return;
                       }
 
@@ -430,20 +488,39 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                   ? OnboardingStringsIt.notInserted
                                   : OnboardingStringsDe.notInserted;
 
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => LandingPage(
-                            pzId: pzId,
-                            pzgender: gender,
-                            pzage: age,
-                            pzweight: weight,
-                            pzheight: height,
-                            typeofclamp: typeOfClamp,
-                            pzgroup: group,
+                      if (typeOfClamp == OnboardingStringsEn.isoIV ||
+                          typeOfClamp == OnboardingStringsIt.isoIV ||
+                          typeOfClamp == OnboardingStringsDe.isoIV) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => SmoothingPage(
+                              pzId: pzId,
+                              pzgender: gender,
+                              pzage: age,
+                              pzweight: weight,
+                              pzheight: height,
+                              typeofclamp: typeOfClamp,
+                              pzgroup: group,
+                            ),
                           ),
-                        ),
-                      );
+                        );
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => LandingPage(
+                              pzId: pzId,
+                              pzgender: gender,
+                              pzage: age,
+                              pzweight: weight,
+                              pzheight: height,
+                              typeofclamp: typeOfClamp,
+                              pzgroup: group,
+                            ),
+                          ),
+                        );
+                      }
                     } else {
                       Fluttertoast.showToast(
                         msg: isEnglish

@@ -1,11 +1,12 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
+import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_hyper.dart';
+import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_hypo.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_data.dart';
-import 'package:gluclas_app/models/entities/experiment_info.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
-import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_hypo.dart';
+import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_eu.dart';
 import 'package:gluclas_app/shared_preferences.dart';
 import 'package:gluclas_app/widget/charts/zoomable_chart.dart';
 
@@ -18,16 +19,41 @@ class BgChartHypo extends StatefulWidget {
 }
 
 class _MeasurementLineChartWidgetState extends State<BgChartHypo> {
+  late DateTime tStart;
+
+  Future<DateTime> _fetchExperimentStartTime(
+      DatabaseRepository dbr, int idExp) async {
+    var experimentInfo = await dbr.findOneExperiment(idExp);
+    tStart = experimentInfo!.tStart;
+    return tStart;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Consumer<DatabaseRepository>(builder: (context, dbr, child) {
-      var prefs = Provider.of<Preferences>(context, listen: false);
-      int idExp = prefs.getIdExperiment();
-      return FutureBuilder<List<ExperimentData>>(
-          future: dbr.findExperimentData(idExp),
-          builder: (context, snapshot) {
-            if (snapshot.hasData) {
-              return ZoomableChart(
+    var prefs = Provider.of<Preferences>(context, listen: false);
+    int idExp = prefs.getIdExperiment();
+    var databaseRepository =
+        Provider.of<DatabaseRepository>(context, listen: false);
+
+    return FutureBuilder<DateTime>(
+      future: _fetchExperimentStartTime(databaseRepository, idExp),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Center(child: CircularProgressIndicator());
+        } else if (snapshot.hasError) {
+          return Center(child: Text('Error: ${snapshot.error}'));
+        } else {
+          tStart = snapshot.data!;
+
+          return FutureBuilder<List<ExperimentData>>(
+            future: databaseRepository.findExperimentData(idExp),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return Center(child: CircularProgressIndicator());
+              } else if (snapshot.hasError) {
+                return Center(child: Text('Error: ${snapshot.error}'));
+              } else {
+                return ZoomableChart(
                   maxX: 40,
                   builder: (minX, maxX) {
                     return LineChart(
@@ -66,18 +92,21 @@ class _MeasurementLineChartWidgetState extends State<BgChartHypo> {
                         lineBarsData: [
                           LineChartBarData(
                             spots: snapshot.data!
-                                .map((data) => FlSpot(data.time_tic.toDouble(),
+                                .map((data) => FlSpot(
+                                    data.time_measurement
+                                        .difference(tStart)
+                                        .inMinutes
+                                        .toDouble(), // Calcola la differenza in minuti normalizzata
                                     data.measurements.toDouble()))
                                 .toList(),
                             isCurved: true,
                             curveSmoothness: 0.1,
                           ),
-
-                          // Aggiungi la retta costante a 230*0.9
+                          // Aggiungi le rette costanti come già definito
                           LineChartBarData(
                             spots: [
-                              FlSpot(-1, 50 * 0.8),
-                              FlSpot(maxX, 50 * 0.8),
+                              FlSpot(-1, 230 * 0.9),
+                              FlSpot(maxX, 230 * 0.9),
                             ],
                             isCurved: false,
                             color: GluclasAppThemeData.secondaryColor,
@@ -89,8 +118,8 @@ class _MeasurementLineChartWidgetState extends State<BgChartHypo> {
                           // Aggiungi la retta costante a 230
                           LineChartBarData(
                             spots: [
-                              FlSpot(-1, 50),
-                              FlSpot(maxX, 50),
+                              FlSpot(-1, 230),
+                              FlSpot(maxX, 230),
                             ],
                             isCurved: false,
                             color: Colors.black,
@@ -101,8 +130,8 @@ class _MeasurementLineChartWidgetState extends State<BgChartHypo> {
                           // Aggiungi la retta costante a 230*1.1
                           LineChartBarData(
                             spots: [
-                              FlSpot(-1, 50 * 1.2),
-                              FlSpot(maxX, 50 * 1.2),
+                              FlSpot(-1, 230 * 1.1),
+                              FlSpot(maxX, 230 * 1.1),
                             ],
                             isCurved: false,
                             color: GluclasAppThemeData.secondaryColor,
@@ -113,11 +142,13 @@ class _MeasurementLineChartWidgetState extends State<BgChartHypo> {
                         ],
                       ),
                     );
-                  });
-            } else {
-              return CircularProgressIndicator();
-            }
-          });
-    });
+                  },
+                );
+              }
+            },
+          );
+        }
+      },
+    );
   }
 }

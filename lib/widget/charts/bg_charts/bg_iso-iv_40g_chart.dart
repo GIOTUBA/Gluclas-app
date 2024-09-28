@@ -22,6 +22,7 @@ class BgChartISO extends StatefulWidget {
 class _MeasurementLineChartWidgetState extends State<BgChartISO> {
   List<double> referenceCurve_values = [];
   List<double> referenceCurve_times = [];
+  DateTime tStart = DateTime(2023, 12, 2, 15, 30, 0);
 
   @override
   void initState() {
@@ -36,6 +37,14 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
     var databaseRepository =
         Provider.of<DatabaseRepository>(context, listen: false);
     var exp = await databaseRepository.findOneExperiment(idExp);
+    var experimentInfo = await databaseRepository.findOneExperiment(idExp);
+    tStart = experimentInfo!.tStart;
+    tStart = DateTime(
+        experimentInfo.tStart.year,
+        experimentInfo.tStart.month,
+        experimentInfo.tStart.day,
+        experimentInfo.tStart.hour,
+        experimentInfo.tStart.minute);
 
     if (exp != null) {
       setState(() {
@@ -58,10 +67,17 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
           : 10;
       var prefs = Provider.of<Preferences>(context, listen: false);
       int idExp = prefs.getIdExperiment();
+
       return FutureBuilder<List<ExperimentData>>(
           future: dbr.findExperimentData(idExp),
           builder: (context, snapshot) {
             if (snapshot.hasData) {
+              // Debug per visualizzare i valori temporali
+              snapshot.data!.forEach((data) {
+                print(
+                    "Measurement: ${data.measurements}, Time: ${data.time_measurement}");
+                print("tstart: $tStart");
+              });
               return ZoomableChart(
                   maxX: 40,
                   builder: (minX, maxX) {
@@ -73,7 +89,44 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
                         maxX: maxX,
                         minY: minY,
                         maxY: maxY,
-                        lineTouchData: LineTouchData(enabled: true),
+                        lineTouchData: LineTouchData(
+                          enabled: true,
+                          touchTooltipData: LineTouchTooltipData(
+                            tooltipBgColor: Colors.blueAccent,
+                            getTooltipItems: (touchedSpots) {
+                              return touchedSpots.map((touchedSpot) {
+                                if (touchedSpot.barIndex == 0) {
+                                  // Mostra il tooltip solo per la serie reale (indice 0)
+                                  return LineTooltipItem(
+                                    '${touchedSpot.y}',
+                                    const TextStyle(color: Colors.white),
+                                  );
+                                } else {
+                                  // Se è la curva di riferimento, non mostrare il tooltip
+                                  // return null;
+                                  return LineTooltipItem('${touchedSpot.y}',
+                                      const TextStyle(color: Colors.white));
+                                }
+                              }).toList();
+                            },
+                          ),
+                          touchCallback: (FlTouchEvent event,
+                              LineTouchResponse? response) {
+                            if (event.isInterestedForInteractions &&
+                                response != null) {
+                              final touchedSpots = response.lineBarSpots;
+
+                              if (touchedSpots != null &&
+                                  touchedSpots.isNotEmpty) {
+                                // Verifica se la serie toccata è quella dei dati reali (indice 0)
+                                if (touchedSpots[0].barIndex == 0) {
+                                  print(
+                                      'Toccato valore reale: ${touchedSpots[0].y}');
+                                }
+                              }
+                            }
+                          },
+                        ),
                         titlesData: BgTitlesISO.getTitleData(context),
                         gridData: FlGridData(
                           show: true,
@@ -101,25 +154,29 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
                         lineBarsData: [
                           LineChartBarData(
                             spots: snapshot.data!
-                                .map((data) => FlSpot(data.time_tic.toDouble(),
+                                .map((data) => FlSpot(
+                                    data.time_measurement
+                                        .difference(tStart)
+                                        .inMinutes
+                                        .toDouble(), // Calcola la differenza in minuti normalizzata
                                     data.measurements.toDouble()))
                                 .toList(),
                             isCurved: true,
                             curveSmoothness: 0.1,
                           ),
                           LineChartBarData(
-                              spots: referenceCurve_values.map((value) {
-                                final index =
-                                    referenceCurve_values.indexOf(value);
-                                return FlSpot(
-                                    referenceCurve_times[index], value);
-                              }).toList(),
+                              show: true,
+                              spots: List.generate(referenceCurve_values.length,
+                                  (index) {
+                                return FlSpot(referenceCurve_times[index],
+                                    referenceCurve_values[index]);
+                              }),
                               isCurved: false,
                               color: Colors.black,
                               belowBarData: BarAreaData(show: false),
                               dashArray: [5, 5],
                               dotData: FlDotData(
-                                show: true,
+                                show: false,
                                 getDotPainter: (spot, percent, barData, index) {
                                   return FlDotCirclePainter(
                                       radius: 3.2,

@@ -76,7 +76,7 @@ class _Experiment extends State<Experiment> {
 
   //// SAMPLING TIME
 
-  int samplingTime = 18;
+  int samplingTime = 300;
 
   //// SAMPLING TIME
 
@@ -1160,7 +1160,7 @@ class _Experiment extends State<Experiment> {
                                   : ExperimentStringsDe.insertTime),
                           TextField(
                             controller: timeController,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -1215,50 +1215,349 @@ class _Experiment extends State<Experiment> {
                                             ? ExperimentStringsIt.confirm
                                             : ExperimentStringsDe.confirm),
                                     onPressed: () async {
-                                      //prendi last idData associato a quel EXP e poi incrementa QUAQUA
-
+                                      // Prendi l'ultimo idData associato a quel EXP e poi incrementa QUAQUA
                                       double? parsedValue =
                                           double.tryParse(measurement);
 
-                                      if (parsedValue != null) {
-                                        if (parsedValue < 20 ||
-                                            parsedValue > 400) {
-                                          Fluttertoast.showToast(
-                                            msg: isEnglish
-                                                ? ExperimentStringsEn.outOfRange
-                                                : isItalian
-                                                    ? ExperimentStringsIt
-                                                        .outOfRange
-                                                    : ExperimentStringsDe
-                                                        .outOfRange,
-                                            toastLength: Toast.LENGTH_SHORT,
-                                            gravity: ToastGravity.BOTTOM,
-                                            timeInSecForIosWeb: 1,
-                                            backgroundColor:
-                                                GluclasAppThemeData.errorColor,
-                                            textColor: GluclasAppThemeData
-                                                .tertiaryColor,
-                                            fontSize: GluclasAppThemeData
-                                                .smallFontSize,
-                                          );
-                                        } else {
-                                          doseAlreadyInserted = false;
-                                          prefs.setDoseAlreadyInserted(
-                                              doseAlreadyInserted);
+                                      // Controllo del valore di parsedValue
+                                      if (parsedValue == null) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn
+                                                  .insertValueforBG
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .insertValueforBG
+                                                  : ExperimentStringsDe
+                                                      .insertValueforBG,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se parsedValue è nullo
+                                      }
+
+                                      // Controllo del range di parsedValue
+                                      if (parsedValue < 20 ||
+                                          parsedValue > 400) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn.outOfRange
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .outOfRange
+                                                  : ExperimentStringsDe
+                                                      .outOfRange,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se parsedValue è fuori range
+                                      }
+
+                                      // Controllo dell'orario
+                                      final timeValue = timeController.text;
+                                      final timeRegExp = RegExp(
+                                          r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$');
+
+                                      if (!timeRegExp.hasMatch(timeValue)) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn
+                                                  .invalidTimeFormat
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .invalidTimeFormat
+                                                  : ExperimentStringsDe
+                                                      .invalidTimeFormat,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se il formato dell'orario è errato
+                                      }
+
+                                      // Split l'orario e controlla i range di ore e minuti
+                                      List<String> parts = timeValue.split(':');
+                                      int hours = int.parse(parts[0]);
+                                      int minutes = int.parse(parts[1]);
+
+                                      if (hours < 0 ||
+                                          hours > 23 ||
+                                          minutes < 0 ||
+                                          minutes > 59) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn
+                                                  .invalidTimeRange
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .invalidTimeRange
+                                                  : ExperimentStringsDe
+                                                      .invalidTimeRange,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se ore o minuti non sono validi
+                                      }
+
+                                      // Se tutti i controlli sono superati, procedi con l'inserimento dei dati
+                                      doseAlreadyInserted = false;
+                                      prefs.setDoseAlreadyInserted(
+                                          doseAlreadyInserted);
+
+                                      String timeText = timeController.text;
+                                      DateTime currentDate = DateTime.now();
+                                      idData++;
+                                      measurementInserted = true;
+                                      _dosedialogTimerController
+                                          .restart(); // Il timer per la dose riparte
+                                      setState(() {
+                                        confirmClicked = true;
+                                        time_measurement = DateTime(
+                                          currentDate.year,
+                                          currentDate.month,
+                                          currentDate.day,
+                                          hours,
+                                          minutes,
+                                        );
+                                      });
+
+                                      // Controllo esistente misurazioni
+                                      List<ExperimentData?>
+                                          existingMeasurements =
+                                          await dbr.findMeasurementByTic(
+                                              idexp, ticGlobal);
+                                      List<double> existingMeasurement =
+                                          existingMeasurements
+                                              .map((e) => e!.measurements)
+                                              .toList();
+
+                                      double measurements =
+                                          double.parse(measurement);
+
+                                      // MODIFICA: METTI ticGlobal
+                                      if (existingMeasurement.isEmpty &&
+                                          measurements != '') {
+                                        // Controllo che non ci siano già misure con quel tic
+                                        Provider.of<DatabaseRepository>(context,
+                                                listen: false)
+                                            .insertExperimentData(
+                                          ExperimentData(
+                                            idData,
+                                            measurements,
+                                            time_measurement,
+                                            idexp,
+                                            ticGlobal,
+                                            -0.1,
+                                            0,
+                                            true,
+                                            time_measurement,
+                                            0,
+                                            false,
+                                          ),
+                                        );
+
+                                        prefs.saveLastMeasurement(measurements);
+                                        prefs.saveLastMeasurementTime(
+                                            time_measurement.toString());
+                                        setState(() {
+                                          dataPoints.add(FlSpot(
+                                              ticGlobal.toDouble(),
+                                              measurements));
+                                        });
+
+                                        // Naviga indietro e gestisci lo stato dei dialog
+                                        Navigator.of(context).pop();
+                                        _measurementDialogClosedManually = true;
+                                        _doseDialogClosedManually = true;
+                                        _measurementdialogTimerController
+                                            .pause();
+
+                                        if (suggestionON) {
+                                          showDoseDialog(context);
+                                        }
+                                      } else {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn.fiveMinutes
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .fiveMinutes
+                                                  : ExperimentStringsDe
+                                                      .fiveMinutes,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 2,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                      }
+                                    });
+                              } else {
+                                return
+
+                                    //Consumer<appProvider>(builder: (context, provider, child) {
+
+                                    TextButton(
+                                        child: Text(isEnglish
+                                            ? ExperimentStringsEn.confirm
+                                            : isItalian
+                                                ? ExperimentStringsIt.confirm
+                                                : ExperimentStringsDe.confirm),
+                                        onPressed: () async {
+                                          // Prendi l'ultimo idData associato a quel EXP e poi incrementa QUAQUA
+                                          double? parsedValue =
+                                              double.tryParse(measurement);
+
+                                          // Controllo del valore di parsedValue
+                                          if (parsedValue == null) {
+                                            Fluttertoast.showToast(
+                                              msg: isEnglish
+                                                  ? ExperimentStringsEn
+                                                      .insertValueforBG
+                                                  : isItalian
+                                                      ? ExperimentStringsIt
+                                                          .insertValueforBG
+                                                      : ExperimentStringsDe
+                                                          .insertValueforBG,
+                                              toastLength: Toast.LENGTH_SHORT,
+                                              gravity: ToastGravity.BOTTOM,
+                                              timeInSecForIosWeb: 1,
+                                              backgroundColor:
+                                                  GluclasAppThemeData
+                                                      .errorColor,
+                                              textColor: GluclasAppThemeData
+                                                  .tertiaryColor,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallFontSize,
+                                            );
+                                            return; // Ferma l'esecuzione se parsedValue è nullo
+                                          }
+
+                                          // Controllo del range di parsedValue
+                                          if (parsedValue < 20 ||
+                                              parsedValue > 400) {
+                                            Fluttertoast.showToast(
+                                              msg: isEnglish
+                                                  ? ExperimentStringsEn
+                                                      .outOfRange
+                                                  : isItalian
+                                                      ? ExperimentStringsIt
+                                                          .outOfRange
+                                                      : ExperimentStringsDe
+                                                          .outOfRange,
+                                              toastLength: Toast.LENGTH_SHORT,
+                                              gravity: ToastGravity.BOTTOM,
+                                              timeInSecForIosWeb: 1,
+                                              backgroundColor:
+                                                  GluclasAppThemeData
+                                                      .errorColor,
+                                              textColor: GluclasAppThemeData
+                                                  .tertiaryColor,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallFontSize,
+                                            );
+                                            return; // Ferma l'esecuzione se parsedValue è fuori range
+                                          }
+
+                                          // Controllo dell'orario
+                                          final timeValue = timeController.text;
+                                          final timeRegExp = RegExp(
+                                              r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$');
+
+                                          if (!timeRegExp.hasMatch(timeValue)) {
+                                            Fluttertoast.showToast(
+                                              msg: isEnglish
+                                                  ? ExperimentStringsEn
+                                                      .invalidTimeFormat
+                                                  : isItalian
+                                                      ? ExperimentStringsIt
+                                                          .invalidTimeFormat
+                                                      : ExperimentStringsDe
+                                                          .invalidTimeFormat,
+                                              toastLength: Toast.LENGTH_SHORT,
+                                              gravity: ToastGravity.BOTTOM,
+                                              timeInSecForIosWeb: 1,
+                                              backgroundColor:
+                                                  GluclasAppThemeData
+                                                      .errorColor,
+                                              textColor: GluclasAppThemeData
+                                                  .tertiaryColor,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallFontSize,
+                                            );
+                                            return; // Ferma l'esecuzione se il formato dell'orario è errato
+                                          }
+
+                                          // Split l'orario e controlla i range di ore e minuti
+                                          List<String> parts =
+                                              timeValue.split(':');
+                                          int hours = int.parse(parts[0]);
+                                          int minutes = int.parse(parts[1]);
+
+                                          if (hours < 0 ||
+                                              hours > 23 ||
+                                              minutes < 0 ||
+                                              minutes > 59) {
+                                            Fluttertoast.showToast(
+                                              msg: isEnglish
+                                                  ? ExperimentStringsEn
+                                                      .invalidTimeRange
+                                                  : isItalian
+                                                      ? ExperimentStringsIt
+                                                          .invalidTimeRange
+                                                      : ExperimentStringsDe
+                                                          .invalidTimeRange,
+                                              toastLength: Toast.LENGTH_SHORT,
+                                              gravity: ToastGravity.BOTTOM,
+                                              timeInSecForIosWeb: 1,
+                                              backgroundColor:
+                                                  GluclasAppThemeData
+                                                      .errorColor,
+                                              textColor: GluclasAppThemeData
+                                                  .tertiaryColor,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallFontSize,
+                                            );
+                                            return; // Ferma l'esecuzione se ore o minuti non sono validi
+                                          }
 
                                           String timeText = timeController.text;
-                                          List<String> timeParts =
-                                              timeText.split(':');
-
-                                          int hours = int.parse(timeParts[0]);
-                                          int minutes = int.parse(timeParts[1]);
-
-                                          // Costruire un oggetto DateTime con la data corrente e l'ora e i minuti inseriti
                                           DateTime currentDate = DateTime.now();
-                                          idData++;
+                                          _idData++;
                                           measurementInserted = true;
                                           _dosedialogTimerController
-                                              .restart(); //il timer per la dose  riparte
+                                              .restart(); // Il timer per la dose riparte
                                           setState(() {
                                             confirmClicked = true;
                                             time_measurement = DateTime(
@@ -1269,10 +1568,8 @@ class _Experiment extends State<Experiment> {
                                               minutes,
                                             );
                                           });
-                                          // if (measurement.isEmpty) {
-                                          //   return;
-                                          // }
 
+                                          // Controllo esistente misurazioni
                                           List<ExperimentData?>
                                               existingMeasurements =
                                               await dbr.findMeasurementByTic(
@@ -1285,27 +1582,28 @@ class _Experiment extends State<Experiment> {
                                           double measurements =
                                               double.parse(measurement);
 
-                                          //MODIFICA: METTI ticGlobal
+                                          // MODIFICA: METTI ticGlobal
                                           if (existingMeasurement.isEmpty &&
                                               measurements != '') {
-                                            //controllo che non ci siano già misure con quel tic
+                                            // Controllo che non ci siano già misure con quel tic
                                             Provider.of<DatabaseRepository>(
                                                     context,
                                                     listen: false)
                                                 .insertExperimentData(
-                                                    ExperimentData(
-                                              idData,
-                                              measurements,
-                                              time_measurement,
-                                              idexp,
-                                              ticGlobal,
-                                              -0.1,
-                                              0,
-                                              true,
-                                              time_measurement,
-                                              0,
-                                              false,
-                                            ));
+                                              ExperimentData(
+                                                _idData,
+                                                measurements,
+                                                time_measurement,
+                                                idexp,
+                                                ticGlobal,
+                                                -0.1,
+                                                0,
+                                                true,
+                                                time_measurement,
+                                                0,
+                                                false,
+                                              ),
+                                            );
 
                                             prefs.saveLastMeasurement(
                                                 measurements);
@@ -1317,16 +1615,11 @@ class _Experiment extends State<Experiment> {
                                                   measurements));
                                             });
 
-                                            // setState(() {});
-
-                                            // if (!context.mounted) return;
+                                            // Naviga indietro e gestisci lo stato dei dialog
                                             Navigator.of(context).pop();
-
                                             _measurementDialogClosedManually =
                                                 true;
                                             _doseDialogClosedManually = true;
-
-                                            // _doseDialogTimerController.restart();
                                             _measurementdialogTimerController
                                                 .pause();
 
@@ -1355,215 +1648,6 @@ class _Experiment extends State<Experiment> {
                                                   .smallFontSize,
                                             );
                                           }
-                                        }
-                                      } else {
-                                        Fluttertoast.showToast(
-                                          msg: isEnglish
-                                              ? ExperimentStringsEn
-                                                  .insertValueforBG
-                                              : isItalian
-                                                  ? ExperimentStringsIt
-                                                      .insertValueforBG
-                                                  : ExperimentStringsDe
-                                                      .insertValueforBG,
-                                          toastLength: Toast.LENGTH_SHORT,
-                                          gravity: ToastGravity.BOTTOM,
-                                          timeInSecForIosWeb: 1,
-                                          backgroundColor:
-                                              GluclasAppThemeData.errorColor,
-                                          textColor:
-                                              GluclasAppThemeData.tertiaryColor,
-                                          fontSize:
-                                              GluclasAppThemeData.smallFontSize,
-                                        );
-                                      }
-                                    });
-                              } else {
-                                return
-
-                                    //Consumer<appProvider>(builder: (context, provider, child) {
-
-                                    TextButton(
-                                        child: Text(isEnglish
-                                            ? ExperimentStringsEn.confirm
-                                            : isItalian
-                                                ? ExperimentStringsIt.confirm
-                                                : ExperimentStringsDe.confirm),
-                                        onPressed: () async {
-                                          //prendi last idData associato a quel EXP e poi incrementa QUAQUA
-                                          double? parsedValue =
-                                              double.tryParse(measurement);
-
-                                          if (parsedValue != null) {
-                                            if (parsedValue < 20 ||
-                                                parsedValue > 400) {
-                                              Fluttertoast.showToast(
-                                                msg: isEnglish
-                                                    ? ExperimentStringsEn
-                                                        .outOfRange
-                                                    : isItalian
-                                                        ? ExperimentStringsIt
-                                                            .outOfRange
-                                                        : ExperimentStringsDe
-                                                            .outOfRange,
-                                                toastLength: Toast.LENGTH_SHORT,
-                                                gravity: ToastGravity.BOTTOM,
-                                                timeInSecForIosWeb: 1,
-                                                backgroundColor:
-                                                    GluclasAppThemeData
-                                                        .errorColor,
-                                                textColor: GluclasAppThemeData
-                                                    .tertiaryColor,
-                                                fontSize: GluclasAppThemeData
-                                                    .smallFontSize,
-                                              );
-                                            } else {
-                                              String timeText =
-                                                  timeController.text;
-                                              List<String> timeParts =
-                                                  timeText.split(':');
-
-                                              int hours =
-                                                  int.parse(timeParts[0]);
-                                              int minutes =
-                                                  int.parse(timeParts[1]);
-
-                                              // Costruire un oggetto DateTime con la data corrente e l'ora e i minuti inseriti
-                                              DateTime currentDate =
-                                                  DateTime.now();
-                                              _idData++;
-                                              measurementInserted = true;
-                                              _dosedialogTimerController
-                                                  .restart(); //il timer per la dose  riparte
-                                              setState(() {
-                                                confirmClicked = true;
-                                                time_measurement = DateTime(
-                                                  currentDate.year,
-                                                  currentDate.month,
-                                                  currentDate.day,
-                                                  hours,
-                                                  minutes,
-                                                );
-                                              });
-                                              // if (measurement.isEmpty) {
-                                              //   return;
-                                              // } // L'HO COMMENTATO PERCHè NON AGGINGRVA LA MISURA SE NON AVEVO MESSO ANCHE LA DOSE, MA DOVREBBE METTERE ANCHE SOLO LA MISURA NEL GRAFICO
-                                              // Puoi fare qualcosa con il valore inserito qui, ad esempio inviarlo a un server o aggiungerlo a una list
-                                              List<ExperimentData?>
-                                                  existingMeasurements =
-                                                  await dbr
-                                                      .findMeasurementByTic(
-                                                          idexp, ticGlobal);
-
-                                              double measurements =
-                                                  double.parse(measurement);
-                                              var prefs =
-                                                  Provider.of<Preferences>(
-                                                      context,
-                                                      listen: false);
-
-                                              bool doseAlreadyInserted = prefs
-                                                  .getDoseAlreadyInserted();
-
-                                              doseAlreadyInserted = false;
-                                              prefs.setDoseAlreadyInserted(
-                                                  doseAlreadyInserted);
-
-                                              if (existingMeasurements
-                                                      .isEmpty &&
-                                                  measurements != '') {
-                                                Provider.of<DatabaseRepository>(
-                                                        context,
-                                                        listen: false)
-                                                    .insertExperimentData(
-                                                        ExperimentData(
-                                                  _idData,
-                                                  measurements,
-                                                  time_measurement,
-                                                  idexp,
-                                                  ticGlobal,
-                                                  -0.1,
-                                                  0,
-                                                  true,
-                                                  time_measurement,
-                                                  0,
-                                                  false,
-                                                ));
-
-                                                prefs.saveLastMeasurementTime(
-                                                    time_measurement
-                                                        .toString());
-                                                prefs.saveLastMeasurement(
-                                                    measurements);
-
-                                                setState(() {
-                                                  dataPoints.add(FlSpot(
-                                                      ticGlobal.toDouble(),
-                                                      measurements));
-                                                });
-                                                // setState(() {});
-                                                // if (!context.mounted) return;
-                                                Navigator.of(context).pop();
-                                                _measurementDialogClosedManually =
-                                                    true;
-                                                _doseDialogClosedManually =
-                                                    true;
-
-                                                // _doseDialogTimerController.restart();
-                                                _measurementdialogTimerController
-                                                    .pause();
-
-                                                if (suggestionON) {
-                                                  showDoseDialog(context);
-                                                }
-                                              } else {
-                                                ScaffoldMessenger.of(context)
-                                                    .showSnackBar(
-                                                  SnackBar(
-                                                    content: Text(
-                                                      isEnglish
-                                                          ? ExperimentStringsEn
-                                                              .fiveMinutes
-                                                          : isItalian
-                                                              ? ExperimentStringsIt
-                                                                  .fiveMinutes
-                                                              : ExperimentStringsDe
-                                                                  .fiveMinutes,
-                                                      style: TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.bold),
-                                                    ),
-                                                    duration: const Duration(
-                                                        seconds: 5),
-                                                    backgroundColor:
-                                                        GluclasAppThemeData
-                                                            .errorColor,
-                                                  ),
-                                                );
-                                              }
-                                            }
-                                          } else {
-                                            Fluttertoast.showToast(
-                                              msg: isEnglish
-                                                  ? ExperimentStringsEn
-                                                      .insertValueforBG
-                                                  : isItalian
-                                                      ? ExperimentStringsIt
-                                                          .insertValueforBG
-                                                      : ExperimentStringsDe
-                                                          .insertValueforBG,
-                                              toastLength: Toast.LENGTH_SHORT,
-                                              gravity: ToastGravity.BOTTOM,
-                                              timeInSecForIosWeb: 1,
-                                              backgroundColor:
-                                                  GluclasAppThemeData
-                                                      .errorColor,
-                                              textColor: GluclasAppThemeData
-                                                  .tertiaryColor,
-                                              fontSize: GluclasAppThemeData
-                                                  .smallFontSize,
-                                            );
-                                          }
                                         });
                               }
                             });
@@ -1579,7 +1663,8 @@ class _Experiment extends State<Experiment> {
 
   String getCurrentTime() {
     DateTime now = DateTime.now();
-    DateTime nextHour = now.add(const Duration(hours: 1));
+    // DateTime nextHour = now.add(const Duration(hours: 1));
+    DateTime nextHour = now;
     String formattedTime =
         '${nextHour.hour}:${nextHour.minute.toString().padLeft(2, '0')}';
     return formattedTime;
@@ -1647,8 +1732,8 @@ class _Experiment extends State<Experiment> {
     }
 
 // Calcola la differenza di tempo in secondi
-    // double Ts = lastTime.difference(penultimateTime).inMinutes.toDouble();
-    double Ts = 5;
+    double Ts = lastTime.difference(penultimateTime).inMinutes.toDouble();
+    // double Ts = 5;
 
     await pidController.setParametersFromExperiment(databaseRepository, idExp);
 
@@ -1797,11 +1882,43 @@ class _Experiment extends State<Experiment> {
                   Expanded(
                     child: TextField(
                       controller: timedoseController,
-                      decoration: const InputDecoration(
+                      onChanged: (value) {
+                        setState(() {
+                          // RegExp per verificare il formato HH:mm (24 ore)
+                          final timeRegExp =
+                              RegExp(r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$');
+                          if (!timeRegExp.hasMatch(value)) {
+                            // Mostra l'errore se il formato non è corretto
+                            Fluttertoast.showToast(
+                              msg: isEnglish
+                                  ? ExperimentStringsEn.invalidTimeFormat
+                                  : isItalian
+                                      ? ExperimentStringsIt.invalidTimeFormat
+                                      : ExperimentStringsDe.invalidTimeFormat,
+                              toastLength: Toast.LENGTH_SHORT,
+                              gravity: ToastGravity.BOTTOM,
+                              timeInSecForIosWeb: 1,
+                              backgroundColor: GluclasAppThemeData.errorColor,
+                              textColor: GluclasAppThemeData.tertiaryColor,
+                              fontSize: GluclasAppThemeData.smallFontSize,
+                            );
+                          }
+                        });
+                      },
+                      decoration: InputDecoration(
+                        errorText: timedoseController.text.isNotEmpty &&
+                                !RegExp(r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$')
+                                    .hasMatch(timedoseController.text)
+                            ? isEnglish
+                                ? ExperimentStringsEn.invalidTimeFormat
+                                : isItalian
+                                    ? ExperimentStringsIt.invalidTimeFormat
+                                    : ExperimentStringsDe.invalidTimeFormat
+                            : null,
                         border: OutlineInputBorder(),
                       ),
                     ),
-                  ),
+                  )
                 ],
               ),
               const SizedBox(height: 10),
@@ -1877,6 +1994,38 @@ class _Experiment extends State<Experiment> {
                                       minutesDose,
                                     );
                                   });
+
+                                  // Controllo su actualDose
+                                  if (actualDose < 0 && actualDose != -0.1) {
+                                    Fluttertoast.showToast(
+                                      msg: isEnglish
+                                          ? ExperimentStringsEn.insertValidGIR
+                                          : isItalian
+                                              ? ExperimentStringsIt
+                                                  .insertValidGIR
+                                              : ExperimentStringsDe
+                                                  .insertValidGIR,
+                                      toastLength: Toast.LENGTH_LONG,
+                                      gravity: ToastGravity.BOTTOM,
+                                      backgroundColor:
+                                          GluclasAppThemeData.errorColor,
+                                      textColor: Colors.white,
+                                      fontSize: 16.0,
+                                    );
+                                    doseInserted = false;
+                                    var prefs = Provider.of<Preferences>(
+                                        context,
+                                        listen: false);
+                                    doseAlreadyInserted = false;
+                                    prefs.setDoseAlreadyInserted(
+                                        doseAlreadyInserted);
+                                    _doseInserted = false;
+                                    _doseDialogClosedManually = false;
+
+                                    print("actualDose: $actualDose");
+                                    return; // Ferma l'esecuzione se actualDose è minore di zero
+                                  }
+
                                   //se non c'è il sugerrimento del PID setto la suggerita a negativa
                                   if (actualDose < 0 && doseSuggested >= 0) {
                                     //vuol dire che non ho toccato il campo manuale e quindi la dose usata è la SUGGERITA
@@ -2022,6 +2171,7 @@ class _Experiment extends State<Experiment> {
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -2041,49 +2191,44 @@ class _Experiment extends State<Experiment> {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return Center(child: CircularProgressIndicator());
                   } else if (snapshot.hasError) {
-                    return SizedBox(
-                      width: 200.0, // Larghezza minima
-                      height: 100.0, // Altezza minima
-                      child: Center(
-                          child: Text(
-                        isEnglish
-                            ? ExperimentStringsEn.loadingError
-                            : isItalian
-                                ? ExperimentStringsIt.loadingError
-                                : ExperimentStringsDe.loadingError,
-                      )),
-                    );
+                    return _buildErrorMessage(isEnglish, isItalian, isGerman);
                   } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                    return SizedBox(
-                      width: 200.0, // Larghezza minima
-                      height: 100.0, // Altezza minima
-                      child: Center(
-                          child: Text(
-                        isEnglish
-                            ? ExperimentStringsEn.noData
-                            : isItalian
-                                ? ExperimentStringsIt.noData
-                                : ExperimentStringsDe.noData,
-                      )),
-                    );
+                    return _buildNoDataMessage(isEnglish, isItalian, isGerman);
                   }
 
-                  return ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: 200.0, // Larghezza minima
-                      maxWidth: MediaQuery.of(context).size.width *
-                          0.9, // Larghezza massima
-                      minHeight: 100.0, // Altezza minima
-                      maxHeight: MediaQuery.of(context).size.height *
-                          0.5, // Altezza massima
-                    ),
-                    child: SingleChildScrollView(
-                      child: Wrap(
-                        children: [
-                          _buildDataTable(snapshot.data!),
-                        ],
-                      ),
-                    ),
+                  // Fetch ExperimentInfo
+                  return FutureBuilder<ExperimentInfo?>(
+                    future: _fetchExperimentInfo(dbr, idExperiment),
+                    builder: (context, infoSnapshot) {
+                      if (infoSnapshot.connectionState ==
+                          ConnectionState.waiting) {
+                        return Center(child: CircularProgressIndicator());
+                      } else if (infoSnapshot.hasError) {
+                        return _buildErrorMessage(
+                            isEnglish, isItalian, isGerman);
+                      } else if (!infoSnapshot.hasData) {
+                        return _buildNoDataMessage(
+                            isEnglish, isItalian, isGerman);
+                      }
+
+                      final experimentInfo = infoSnapshot.data!;
+
+                      return ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: 200.0,
+                          maxWidth: MediaQuery.of(context).size.width * 0.9,
+                          minHeight: 100.0,
+                          maxHeight: MediaQuery.of(context).size.height * 0.5,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Wrap(
+                            children: [
+                              _buildDataTable(snapshot.data!, experimentInfo),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   );
                 },
               );
@@ -2108,99 +2253,193 @@ class _Experiment extends State<Experiment> {
     );
   }
 
+  Widget _buildErrorMessage(bool isEnglish, bool isItalian, bool isGerman) {
+    return SizedBox(
+      width: 200.0,
+      height: 100.0,
+      child: Center(
+        child: Text(
+          isEnglish
+              ? ExperimentStringsEn.loadingError
+              : isItalian
+                  ? ExperimentStringsIt.loadingError
+                  : ExperimentStringsDe.loadingError,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoDataMessage(bool isEnglish, bool isItalian, bool isGerman) {
+    return SizedBox(
+      width: 200.0,
+      height: 100.0,
+      child: Center(
+        child: Text(
+          isEnglish
+              ? ExperimentStringsEn.noData
+              : isItalian
+                  ? ExperimentStringsIt.noData
+                  : ExperimentStringsDe.noData,
+        ),
+      ),
+    );
+  }
+
   Future<List<ExperimentData>> _fetchExperimentData(
       DatabaseRepository dbr, int idExperiment) async {
     return await dbr.findExperimentData(idExperiment);
   }
 
-  Widget _buildDataTable(List<ExperimentData> data) {
+  Future<ExperimentInfo?> _fetchExperimentInfo(
+      DatabaseRepository dbr, int idExperiment) async {
+    return await dbr.findOneExperiment(idExperiment);
+  }
+
+  Widget _buildDataTable(
+      List<ExperimentData> data, ExperimentInfo experimentInfo) {
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
+
+    // Converti la curva OGTT in una lista di valori
+    List<double> ogttValues = experimentInfo.ogtt_curve
+        .split(',')
+        .where((value) =>
+            double.tryParse(value) != null) // Filtra solo i valori numerici
+        .map((value) => double.parse(value))
+        .toList();
+
+    String typeOfClamp = experimentInfo.typeofclamp;
+    DateTime tStart = experimentInfo.tStart;
+    tStart = DateTime(
+        experimentInfo.tStart.year,
+        experimentInfo.tStart.month,
+        experimentInfo.tStart.day,
+        experimentInfo.tStart.hour,
+        experimentInfo.tStart.minute);
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
-        columnSpacing: 20.0, // Spazio tra le colonne
+        columnSpacing: 20.0,
         columns: [
           DataColumn(
+            label: Text(
+              isEnglish
+                  ? ExperimentStringsEn.BGtime
+                  : isItalian
+                      ? ExperimentStringsIt.BGtime
+                      : ExperimentStringsDe.BGtime,
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          if (typeOfClamp == ExperimentStringsEn.isoIV ||
+              typeOfClamp == ExperimentStringsIt.isoIV ||
+              typeOfClamp == ExperimentStringsDe.isoIV)
+            DataColumn(
               label: Text(
-                  isEnglish
-                      ? ExperimentStringsEn.BGtime
-                      : isItalian
-                          ? ExperimentStringsIt.BGtime
-                          : ExperimentStringsDe.BGtime,
-                  style: TextStyle(fontWeight: FontWeight.bold))),
-          DataColumn(
-              label: Text(
-                  isEnglish
-                      ? ExperimentStringsEn.BG
-                      : isItalian
-                          ? ExperimentStringsIt.BG
-                          : ExperimentStringsDe.BG,
-                  style: TextStyle(fontWeight: FontWeight.bold))),
-          DataColumn(
-              label: Text(
-                  isEnglish
-                      ? ExperimentStringsEn.GIRtime
-                      : isItalian
-                          ? ExperimentStringsIt.GIRtime
-                          : ExperimentStringsDe.GIRtime,
-                  style: TextStyle(fontWeight: FontWeight.bold))),
-          DataColumn(
-              label: Text(
-                  isEnglish
-                      ? ExperimentStringsEn.administeredGIRdata
-                      : isItalian
-                          ? ExperimentStringsIt.administeredGIRdata
-                          : ExperimentStringsDe.administeredGIRdata,
-                  style: TextStyle(fontWeight: FontWeight.bold))),
-          DataColumn(
-              label: Text(
-                  isEnglish
-                      ? ExperimentStringsEn.suggestedGIRdata
-                      : isItalian
-                          ? ExperimentStringsIt.suggestedGIRdata
-                          : ExperimentStringsDe.suggestedGIRdata,
-                  style: TextStyle(fontWeight: FontWeight.bold))),
-        ],
-        rows: data
-            .map(
-              (experimentData) => DataRow(
-                cells: [
-                  DataCell(Text(
-                    "${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')}",
-                    style: TextStyle(color: Colors.blueGrey),
-                  )),
-                  DataCell(Text(
-                    experimentData.measurements.toString(),
-                    style: TextStyle(color: Colors.blueGrey),
-                  )),
-                  DataCell(Text(
-                    "${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')}",
-                    style: TextStyle(color: Colors.blueGrey),
-                  )),
-                  DataCell(Text(
-                    experimentData.manual_dose.toStringAsFixed(2),
-                    style: TextStyle(color: Colors.blueGrey),
-                  )),
-                  DataCell(
-                    Text(
-                      experimentData.suggested_dose == -0.1
-                          ? isEnglish
-                              ? ExperimentStringsEn.suggestionOFF
-                              : isItalian
-                                  ? ExperimentStringsIt.suggestionOFF
-                                  : ExperimentStringsDe.suggestionOFF
-                          : experimentData.suggested_dose.toStringAsFixed(2),
-                      style: TextStyle(color: Colors.blueGrey),
-                    ),
-                  ),
-                ],
+                isEnglish
+                    ? ExperimentStringsEn.ogttValue
+                    : isItalian
+                        ? ExperimentStringsIt.ogttValue
+                        : ExperimentStringsDe.ogttValue,
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
-            )
-            .toList(),
+            ),
+
+          DataColumn(
+            label: Text(
+              isEnglish
+                  ? ExperimentStringsEn.BG
+                  : isItalian
+                      ? ExperimentStringsIt.BG
+                      : ExperimentStringsDe.BG,
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          DataColumn(
+            label: Text(
+              isEnglish
+                  ? ExperimentStringsEn.GIRtime
+                  : isItalian
+                      ? ExperimentStringsIt.GIRtime
+                      : ExperimentStringsDe.GIRtime,
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          DataColumn(
+            label: Text(
+              isEnglish
+                  ? ExperimentStringsEn.administeredGIRdata
+                  : isItalian
+                      ? ExperimentStringsIt.administeredGIRdata
+                      : ExperimentStringsDe.administeredGIRdata,
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          DataColumn(
+            label: Text(
+              isEnglish
+                  ? ExperimentStringsEn.suggestedGIRdata
+                  : isItalian
+                      ? ExperimentStringsIt.suggestedGIRdata
+                      : ExperimentStringsDe.suggestedGIRdata,
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          // Nuova colonna per il valore di riferimento
+        ],
+        rows: data.map((experimentData) {
+          // Calcola il tempo trascorso dall'inizio dell'esperimento
+
+          int minutesFromStart =
+              experimentData.time_measurement.difference(tStart).inMinutes;
+
+          return DataRow(
+            cells: [
+              DataCell(Text(
+                "${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')}",
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              if (typeOfClamp == ExperimentStringsEn.isoIV ||
+                  typeOfClamp == ExperimentStringsIt.isoIV ||
+                  typeOfClamp == ExperimentStringsDe.isoIV)
+                DataCell(Text(
+                  minutesFromStart < ogttValues.length
+                      ? ogttValues[minutesFromStart].toStringAsFixed(2)
+                      : "N/A",
+                  style: TextStyle(color: Colors.blueGrey),
+                )),
+              DataCell(Text(
+                experimentData.measurements.toString(),
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              DataCell(Text(
+                "${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')}",
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              DataCell(Text(
+                experimentData.manual_dose.toStringAsFixed(2),
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              DataCell(
+                Text(
+                  experimentData.suggested_dose == -0.1
+                      ? isEnglish
+                          ? ExperimentStringsEn.suggestionOFF
+                          : isItalian
+                              ? ExperimentStringsIt.suggestionOFF
+                              : ExperimentStringsDe.suggestionOFF
+                      : experimentData.suggested_dose.toStringAsFixed(2),
+                  style: TextStyle(color: Colors.blueGrey),
+                ),
+              ),
+              // Cell per il valore di riferimento
+            ],
+          );
+        }).toList(),
       ),
     );
   }
