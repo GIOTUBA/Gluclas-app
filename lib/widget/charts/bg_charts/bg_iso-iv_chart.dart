@@ -15,15 +15,11 @@ import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
 class BgChartISO extends StatefulWidget {
   final List<FlSpot> dataPoints;
-  final double minX;
-  final double maxX;
-  final Function(double, double) onZoomChange;
+  final ZoomableController controller;
 
   BgChartISO({
     required this.dataPoints,
-    required this.minX,
-    required this.maxX,
-    required this.onZoomChange,
+    required this.controller,
   });
 
   @override
@@ -90,10 +86,10 @@ class _BgChartISOState extends State<BgChartISO> {
                 // print("tstart: $tStart");
               });
               return ZoomableChartISOIV(
-                  minX: widget.minX,
-                  maxX: widget.maxX,
-                  onZoomChange: widget.onZoomChange,
-                  builder: (minX, maxX) {
+                  controller: widget.controller,
+                  initialMinY: 3, // Limiti Y per la dose
+                  initialMaxY: 12,
+                  builder: (minX, maxX, minY, maxY) {
                     return LineChart(
                       LineChartData(
                         backgroundColor: GluclasAppThemeData.tertiaryColor,

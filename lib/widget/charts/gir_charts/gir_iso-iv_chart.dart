@@ -16,16 +16,12 @@ import 'package:gluclas_app/widget/titles/gir_titles/gir_titles.dart';
 class GirChartISO extends StatefulWidget {
   final List<FlSpot> dataPointsActual;
   final List<FlSpot> dataPointsSuggested;
-  final double minX;
-  final double maxX;
-  final Function(double, double) onZoomChange;
+  final ZoomableController controller;
 
   GirChartISO({
     required this.dataPointsActual,
     required this.dataPointsSuggested,
-    required this.minX,
-    required this.maxX,
-    required this.onZoomChange,
+    required this.controller,
   });
 
   @override
@@ -126,10 +122,10 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                   ),
                   Expanded(
                     child: ZoomableChartISOIV(
-                        minX: widget.minX,
-                        maxX: widget.maxX,
-                        onZoomChange: widget.onZoomChange,
-                        builder: (minX, maxX) {
+                        controller: widget.controller,
+                        initialMinY: -0.1, // Limiti Y per la dose
+                        initialMaxY: 1.5,
+                        builder: (minX, maxX, minY, maxY) {
                           return LineChart(
                             LineChartData(
                               backgroundColor:
@@ -137,8 +133,8 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                               clipData: FlClipData.all(),
                               minX: minX,
                               maxX: maxX,
-                              minY: -0.05,
-                              maxY: 1.5,
+                              minY: minY,
+                              maxY: maxY,
                               lineTouchData: LineTouchData(enabled: true),
                               titlesData:
                                   DoseTitlesGlucose.getTitleData(context),

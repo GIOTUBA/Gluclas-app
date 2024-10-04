@@ -218,55 +218,58 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                 List<double> time_list = convertStringToList(widget.time_curve);
                 List<FlSpot> dataPoints =
                     convertToFlSpots(Vector.fromList(ogtt_list), time_list);
-                return Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Center(
-                        child: Text(
-                            isEnglish
-                                ? LandingStringsEn.thisIsOgtt
-                                : isItalian
-                                    ? LandingStringsIt.thisIsOgtt
-                                    : LandingStringsDe.thisIsOgtt,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                fontSize: GluclasAppThemeData.mediumFontSize))),
-                    Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: SizedBox(
-                        height: 300, // Altezza del grafico
-                        child: BgChartISOLanding(dataPoints: dataPoints),
-                      ),
-                    ),
-                    Center(
-                      child: Text(
-                        isEnglish
-                            ? LandingStringsEn.whenReady
-                            : isItalian
-                                ? LandingStringsIt.whenReady
-                                : LandingStringsDe.whenReady,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: GluclasAppThemeData.bigFontSize),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Center(
-                      child: OutlinedButton(
-                        onPressed: () {
-                          _proceedToNextScreen(
-                              dbr, id, widget.time_curve, widget.ogtt_curve);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          shape: const CircleBorder(),
-                          padding: const EdgeInsets.all(20),
+                return SingleChildScrollView(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Center(
+                          child: Text(
+                              isEnglish
+                                  ? LandingStringsEn.thisIsOgtt
+                                  : isItalian
+                                      ? LandingStringsIt.thisIsOgtt
+                                      : LandingStringsDe.thisIsOgtt,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  fontSize:
+                                      GluclasAppThemeData.mediumFontSize))),
+                      Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: SizedBox(
+                          height: 300, // Altezza del grafico
+                          child: BgChartISOLanding(dataPoints: dataPoints),
                         ),
-                        child: const Icon(Icons.play_arrow,
-                            size: 50,
-                            color: GluclasAppThemeData.secondaryColor),
                       ),
-                    ),
-                  ],
+                      Center(
+                        child: Text(
+                          isEnglish
+                              ? LandingStringsEn.whenReady
+                              : isItalian
+                                  ? LandingStringsIt.whenReady
+                                  : LandingStringsDe.whenReady,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: GluclasAppThemeData.bigFontSize),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Center(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            _proceedToNextScreen(
+                                dbr, id, widget.time_curve, widget.ogtt_curve);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            shape: const CircleBorder(),
+                            padding: const EdgeInsets.all(20),
+                          ),
+                          child: const Icon(Icons.play_arrow,
+                              size: 50,
+                              color: GluclasAppThemeData.secondaryColor),
+                        ),
+                      ),
+                    ],
+                  ),
                 );
               } else {
                 List<double> ogtt_list = convertStringToList(widget.ogtt_curve);

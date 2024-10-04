@@ -68,6 +68,8 @@ class _HomePageState extends State<HomePage> {
                       : isItalian
                           ? HomeStringsIt.welcome
                           : HomeStringsDe.welcome,
+                  textAlign:
+                      TextAlign.center, // Aggiunge l'allineamento centrale
                   style: const TextStyle(
                     fontSize: GluclasAppThemeData.biggestFontSize -
                         3, // Font più grande
@@ -77,6 +79,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
+
             Expanded(
               flex: 1,
               child: Container(

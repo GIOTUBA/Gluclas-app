@@ -348,7 +348,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       bool isDisabled =
                           clamp == OnboardingStringsEn.hyperglycemic ||
                               clamp == OnboardingStringsEn.euglycemic ||
-                              clamp == OnboardingStringsEn.hypoglycemic;
+                              clamp == OnboardingStringsEn.hypoglycemic ||
+                              clamp == OnboardingStringsIt.hyperglycemic ||
+                              clamp == OnboardingStringsIt.euglycemic ||
+                              clamp == OnboardingStringsIt.hypoglycemic ||
+                              clamp == OnboardingStringsDe.hyperglycemic ||
+                              clamp == OnboardingStringsDe.euglycemic ||
+                              clamp == OnboardingStringsDe.hypoglycemic;
 
                       return DropdownMenuItem<String>(
                         value: clamp,
@@ -369,7 +375,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       if (value != null &&
                           value != OnboardingStringsEn.hyperglycemic &&
                           value != OnboardingStringsEn.euglycemic &&
-                          value != OnboardingStringsEn.hypoglycemic) {
+                          value != OnboardingStringsEn.hypoglycemic &&
+                          value != OnboardingStringsDe.hyperglycemic &&
+                          value != OnboardingStringsDe.euglycemic &&
+                          value != OnboardingStringsDe.hypoglycemic &&
+                          value != OnboardingStringsIt.hyperglycemic &&
+                          value != OnboardingStringsIt.euglycemic &&
+                          value != OnboardingStringsIt.hypoglycemic) {
                         setState(() {
                           _typeOfClampController.text = value;
                         });

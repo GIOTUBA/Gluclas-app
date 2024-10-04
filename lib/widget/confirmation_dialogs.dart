@@ -177,6 +177,7 @@ class ConfirmationDialogs {
                 // Chiama la funzione stopExperiment del repository
                 await repository.stopExperiment(experimentId);
                 prefs.saveIsExperiment(false);
+                prefs.setDoseAlreadyInserted(false);
 
                 // Ferma i timer e altre operazioni se necessario
                 _controller.pause();

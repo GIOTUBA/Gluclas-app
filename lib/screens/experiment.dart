@@ -14,6 +14,7 @@ import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_eu.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hyper.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_chart_hypo.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_iso-iv_chart.dart';
+import 'package:gluclas_app/widget/charts/zoomable_chart_iso.dart';
 import 'package:gluclas_app/widget/confirmation_dialogs.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
@@ -54,6 +55,7 @@ class _Experiment extends State<Experiment> {
   }
 
   _Experiment();
+  ZoomableController zoomController = ZoomableController();
 
   final CountdownController _controller = CountdownController(autoStart: true);
   final CountdownController _measurementdialogTimerController =
@@ -588,9 +590,7 @@ class _Experiment extends State<Experiment> {
                               color: GluclasAppThemeData.primaryColor,
                               child: BgChartISO(
                                 dataPoints: dataPoints,
-                                minX: globalMinX,
-                                maxX: globalMaxX,
-                                onZoomChange: updateZoomRange,
+                                controller: zoomController,
                               ),
                             );
                           } else {
@@ -657,9 +657,7 @@ class _Experiment extends State<Experiment> {
                               child: GirChartISO(
                                 dataPointsActual: dataPoints,
                                 dataPointsSuggested: dataPointsSuggested,
-                                minX: globalMinX,
-                                maxX: globalMaxX,
-                                onZoomChange: updateZoomRange,
+                                controller: zoomController,
                               ),
                             );
                           } else {
@@ -734,8 +732,12 @@ class _Experiment extends State<Experiment> {
                                 bool selectedIsSuggested =
                                     data.selectedIsSuggested;
 
+                                // bool doseAlreadyInserted =
+                                //     prefs.getDoseAlreadyInserted();
                                 bool doseAlreadyInserted =
-                                    prefs.getDoseAlreadyInserted();
+                                    data.isDoseAlreadyInserted;
+                                print(
+                                    "doseAlreadyInserted: $doseAlreadyInserted");
 
                                 return Container(
                                   color: GluclasAppThemeData.primaryColor,
@@ -823,82 +825,90 @@ class _Experiment extends State<Experiment> {
                                           elevation: 5,
                                           child: Padding(
                                             padding: const EdgeInsets.all(8.0),
-                                            child: Column(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.spaceEvenly,
-                                              children: [
-                                                Text(
-                                                  doseAlreadyInserted
-                                                      ? isEnglish
-                                                          ? ExperimentStringsEn
-                                                              .lastGIR
-                                                          : isItalian
-                                                              ? ExperimentStringsIt
-                                                                  .lastGIR
-                                                              : ExperimentStringsDe
-                                                                  .lastGIR
-                                                      : '',
-                                                  style: TextStyle(
-                                                      fontSize:
-                                                          GluclasAppThemeData
-                                                              .smallerFontSize),
-                                                ),
-                                                Row(
-                                                  children: [
-                                                    Text(
-                                                      doseAlreadyInserted
-                                                          ? selectedIsSuggested
-                                                              ? '$LastSuggestedDosedb_string  '
-                                                              : '$LastManualDosedb_string  '
-                                                          : isEnglish
-                                                              ? ExperimentStringsEn
-                                                                  .noGIR
-                                                              : isItalian
-                                                                  ? ExperimentStringsIt
-                                                                      .noGIR
-                                                                  : ExperimentStringsDe
-                                                                      .noGIR,
-                                                      style: TextStyle(
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                        fontSize:
-                                                            GluclasAppThemeData
-                                                                    .smallerFontSize -
-                                                                1,
+                                            child: doseAlreadyInserted
+                                                ? Column(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .spaceEvenly,
+                                                    children: [
+                                                      Text(
+                                                        isEnglish
+                                                            ? ExperimentStringsEn
+                                                                .lastGIR
+                                                            : isItalian
+                                                                ? ExperimentStringsIt
+                                                                    .lastGIR
+                                                                : ExperimentStringsDe
+                                                                    .lastGIR,
+                                                        style: TextStyle(
+                                                            fontSize:
+                                                                GluclasAppThemeData
+                                                                    .smallerFontSize),
                                                       ),
-                                                    ),
-                                                    Text(
-                                                      doseAlreadyInserted
-                                                          ? isEnglish
-                                                              ? ExperimentStringsEn
-                                                                  .at
-                                                              : isItalian
-                                                                  ? ExperimentStringsIt
-                                                                      .at
-                                                                  : ExperimentStringsDe
-                                                                      .at
-                                                          : '',
-                                                      style: TextStyle(
-                                                          fontSize:
-                                                              GluclasAppThemeData
-                                                                  .smallerFontSize),
-                                                    ),
-                                                    Text(
-                                                      doseAlreadyInserted
-                                                          ? ('$hourandminutes_dose ($minuteFromStart_dose_string min)')
-                                                          : '',
-                                                      style: TextStyle(
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                        fontSize:
-                                                            GluclasAppThemeData
-                                                                .smallerFontSize,
+                                                      Row(
+                                                        children: [
+                                                          Text(
+                                                            '$LastManualDosedb_string  ',
+                                                            style: TextStyle(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                                fontSize:
+                                                                    GluclasAppThemeData
+                                                                        .smallerFontSize),
+                                                          ),
+                                                          Text(
+                                                            doseAlreadyInserted
+                                                                ? isEnglish
+                                                                    ? ExperimentStringsEn
+                                                                        .at
+                                                                    : isItalian
+                                                                        ? ExperimentStringsIt
+                                                                            .at
+                                                                        : ExperimentStringsDe
+                                                                            .at
+                                                                : '',
+                                                            style: TextStyle(
+                                                                fontSize:
+                                                                    GluclasAppThemeData
+                                                                        .smallerFontSize),
+                                                          ),
+                                                          Text(
+                                                            ('$hourandminutes_dose ($minuteFromStart_dose_string min)'),
+                                                            style: TextStyle(
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                              fontSize:
+                                                                  GluclasAppThemeData
+                                                                      .smallerFontSize,
+                                                            ),
+                                                          ),
+                                                        ],
                                                       ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
+                                                    ],
+                                                  )
+                                                : Column(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .spaceEvenly,
+                                                    children: [
+                                                      Text(
+                                                        isEnglish
+                                                            ? ExperimentStringsEn
+                                                                .noGIR
+                                                            : isItalian
+                                                                ? ExperimentStringsIt
+                                                                    .noGIR
+                                                                : ExperimentStringsDe
+                                                                    .noGIR,
+                                                        style: TextStyle(
+                                                            fontSize:
+                                                                GluclasAppThemeData
+                                                                    .smallerFontSize),
+                                                      ),
+                                                    ],
+                                                  ),
                                           ),
                                         ),
                                       ),
