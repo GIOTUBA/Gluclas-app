@@ -293,69 +293,89 @@ class _OnboardingPageState extends State<OnboardingPage> {
               // type of clamp dropdown
 
               Container(
-                margin: const EdgeInsets.symmetric(vertical: 5.0),
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                decoration: BoxDecoration(
-                  color: GluclasAppThemeData.tertiaryColor,
-                  borderRadius: BorderRadius.circular(10.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: GluclasAppThemeData.shadowColor,
-                      spreadRadius: 2,
-                      blurRadius: 5,
-                      offset: const Offset(0, 3), // changes position of shadow
-                    ),
-                  ],
-                ),
-                child: DropdownButtonFormField<String>(
-                  decoration: InputDecoration(
-                    border: InputBorder.none,
-                    labelText: isEnglish
-                        ? OnboardingStringsEn.clampType
-                        : isItalian
-                            ? OnboardingStringsIt.clampType
-                            : OnboardingStringsDe.clampType,
-                    labelStyle: TextStyle(color: GluclasAppThemeData.textColor),
+                  margin: const EdgeInsets.symmetric(vertical: 5.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  decoration: BoxDecoration(
+                    color: GluclasAppThemeData.tertiaryColor,
+                    borderRadius: BorderRadius.circular(10.0),
+                    boxShadow: [
+                      BoxShadow(
+                        color: GluclasAppThemeData.shadowColor,
+                        spreadRadius: 2,
+                        blurRadius: 5,
+                        offset:
+                            const Offset(0, 3), // changes position of shadow
+                      ),
+                    ],
                   ),
-                  value: _typeOfClampController.text.isNotEmpty
-                      ? _typeOfClampController.text
-                      : null,
-                  items: [
-                    isEnglish
-                        ? OnboardingStringsEn.hyperglycemic
-                        : isItalian
-                            ? OnboardingStringsIt.hyperglycemic
-                            : OnboardingStringsDe.hyperglycemic,
-                    isEnglish
-                        ? OnboardingStringsEn.euglycemic
-                        : isItalian
-                            ? OnboardingStringsIt.euglycemic
-                            : OnboardingStringsDe.euglycemic,
-                    isEnglish
-                        ? OnboardingStringsEn.hypoglycemic
-                        : isItalian
-                            ? OnboardingStringsIt.hypoglycemic
-                            : OnboardingStringsDe.hypoglycemic,
-                    isEnglish
-                        ? OnboardingStringsEn.isoIV
-                        : isItalian
-                            ? OnboardingStringsIt.isoIV
-                            : OnboardingStringsDe.isoIV,
-                  ].map((String clamp) {
-                    return DropdownMenuItem<String>(
-                      value: clamp,
-                      child: Text(clamp,
-                          style:
-                              TextStyle(color: GluclasAppThemeData.textColor)),
-                    );
-                  }).toList(),
-                  onChanged: (String? value) {
-                    setState(() {
-                      _typeOfClampController.text = value ?? '';
-                    });
-                  },
-                ),
-              ),
+                  child: DropdownButtonFormField<String>(
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      labelText: isEnglish
+                          ? OnboardingStringsEn.clampType
+                          : isItalian
+                              ? OnboardingStringsIt.clampType
+                              : OnboardingStringsDe.clampType,
+                      labelStyle:
+                          TextStyle(color: GluclasAppThemeData.textColor),
+                    ),
+                    value: _typeOfClampController.text.isNotEmpty
+                        ? _typeOfClampController.text
+                        : null,
+                    items: [
+                      isEnglish
+                          ? OnboardingStringsEn.hyperglycemic
+                          : isItalian
+                              ? OnboardingStringsIt.hyperglycemic
+                              : OnboardingStringsDe.hyperglycemic,
+                      isEnglish
+                          ? OnboardingStringsEn.euglycemic
+                          : isItalian
+                              ? OnboardingStringsIt.euglycemic
+                              : OnboardingStringsDe.euglycemic,
+                      isEnglish
+                          ? OnboardingStringsEn.hypoglycemic
+                          : isItalian
+                              ? OnboardingStringsIt.hypoglycemic
+                              : OnboardingStringsDe.hypoglycemic,
+                      isEnglish
+                          ? OnboardingStringsEn.isoIV
+                          : isItalian
+                              ? OnboardingStringsIt.isoIV
+                              : OnboardingStringsDe.isoIV,
+                    ].map((String clamp) {
+                      // Disabilita i primi 3 tipi di clamp
+                      bool isDisabled =
+                          clamp == OnboardingStringsEn.hyperglycemic ||
+                              clamp == OnboardingStringsEn.euglycemic ||
+                              clamp == OnboardingStringsEn.hypoglycemic;
+
+                      return DropdownMenuItem<String>(
+                        value: clamp,
+                        enabled:
+                            !isDisabled, // Disabilita le opzioni se è uno dei primi 3 clamp
+                        child: Text(
+                          clamp,
+                          style: TextStyle(
+                            color: isDisabled
+                                ? Colors
+                                    .grey // Grigio per gli elementi disabilitati
+                                : GluclasAppThemeData.textColor,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (String? value) {
+                      if (value != null &&
+                          value != OnboardingStringsEn.hyperglycemic &&
+                          value != OnboardingStringsEn.euglycemic &&
+                          value != OnboardingStringsEn.hypoglycemic) {
+                        setState(() {
+                          _typeOfClampController.text = value;
+                        });
+                      }
+                    },
+                  )),
 
               const SizedBox(height: 18.0),
 
@@ -377,41 +397,67 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       ? _patientIdController.text
                       : ''; // Ottenere il valore del "Patient ID"
 
-                  // Verifica se il campo "Patient ID" è stato inserito
+                  String pzWeight = _weightController.text.isNotEmpty
+                      ? _weightController.text
+                      : '';
+
+// Verifica se il campo "Patient ID" è stato inserito
                   if (pzId.isNotEmpty) {
                     // Verifica se il campo "Type of Clamp" è stato selezionato
                     if (typeOfClamp.isNotEmpty) {
-                      String gender = _genderController.text.isNotEmpty
-                          ? _genderController.text
-                          : isEnglish
-                              ? OnboardingStringsEn.notInserted
-                              : isItalian
-                                  ? OnboardingStringsIt.notInserted
-                                  : OnboardingStringsDe.notInserted;
+                      // Verifica se il peso è stato inserito
+                      if (pzWeight.isNotEmpty) {
+                        String gender = _genderController.text.isNotEmpty
+                            ? _genderController.text
+                            : isEnglish
+                                ? OnboardingStringsEn.notInserted
+                                : isItalian
+                                    ? OnboardingStringsIt.notInserted
+                                    : OnboardingStringsDe.notInserted;
 
-                      // Valida e converte l'età
-                      int? age = validateAndParse_int(_ageController.text);
+                        // Valida e converte l'età
+                        int? age = validateAndParse_int(_ageController.text);
 
-                      // Valida e converte il peso
-                      double? weight =
-                          validateAndParse_double(_weightController.text);
+                        // Valida e converte il peso
+                        double? weight =
+                            validateAndParse_double(_weightController.text);
 
-                      // Valida e converte l'altezza
-                      double? height =
-                          validateAndParse_double(_heightController.text);
+                        // Valida e converte l'altezza
+                        double? height =
+                            validateAndParse_double(_heightController.text);
 
-                      // Controlla se ci sono errori
-                      // Dentro il onPressed dell'ElevatedButton
-                      if (age == null || weight == null || height == null) {
-                        if (_ageController.text.isNotEmpty ||
-                            _weightController.text.isNotEmpty ||
-                            _heightController.text.isNotEmpty) {
+                        // Controlla se ci sono errori
+                        if (age == null || weight == null || height == null) {
+                          if (_ageController.text.isNotEmpty ||
+                              _weightController.text.isNotEmpty ||
+                              _heightController.text.isNotEmpty) {
+                            Fluttertoast.showToast(
+                              msg: isEnglish
+                                  ? OnboardingStringsEn.enterValidNumbers
+                                  : isItalian
+                                      ? OnboardingStringsIt.enterValidNumbers
+                                      : OnboardingStringsDe.enterValidNumbers,
+                              toastLength: Toast.LENGTH_SHORT,
+                              gravity: ToastGravity.BOTTOM,
+                              timeInSecForIosWeb: 1,
+                              backgroundColor: GluclasAppThemeData.errorColor,
+                              textColor: GluclasAppThemeData.tertiaryColor,
+                              fontSize: GluclasAppThemeData.smallFontSize,
+                            );
+                          }
+
+                          return;
+                        }
+
+                        if (age != -1 && (age < 0 || age > 120)) {
                           Fluttertoast.showToast(
                             msg: isEnglish
-                                ? OnboardingStringsEn.enterValidNumbers
+                                ? OnboardingStringsEn.enterReasonableValuesAge
                                 : isItalian
-                                    ? OnboardingStringsIt.enterValidNumbers
-                                    : OnboardingStringsDe.enterValidNumbers,
+                                    ? OnboardingStringsIt
+                                        .enterReasonableValuesAge
+                                    : OnboardingStringsDe
+                                        .enterReasonableValuesAge,
                             toastLength: Toast.LENGTH_SHORT,
                             gravity: ToastGravity.BOTTOM,
                             timeInSecForIosWeb: 1,
@@ -419,106 +465,103 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             textColor: GluclasAppThemeData.tertiaryColor,
                             fontSize: GluclasAppThemeData.smallFontSize,
                           );
+                          return;
                         }
 
-                        return;
-                      }
+                        if (weight != -1 && (weight < 30 || weight > 300)) {
+                          Fluttertoast.showToast(
+                            msg: isEnglish
+                                ? OnboardingStringsEn
+                                    .enterReasonableValuesWeight
+                                : isItalian
+                                    ? OnboardingStringsIt
+                                        .enterReasonableValuesWeight
+                                    : OnboardingStringsDe
+                                        .enterReasonableValuesWeight,
+                            toastLength: Toast.LENGTH_SHORT,
+                            gravity: ToastGravity.BOTTOM,
+                            timeInSecForIosWeb: 1,
+                            backgroundColor: GluclasAppThemeData.errorColor,
+                            textColor: GluclasAppThemeData.tertiaryColor,
+                            fontSize: GluclasAppThemeData.smallFontSize,
+                          );
+                          return;
+                        }
 
-                      if (age != -1 && (age < 0 || age > 120)) {
-                        Fluttertoast.showToast(
-                          msg: isEnglish
-                              ? OnboardingStringsEn.enterReasonableValuesAge
-                              : isItalian
-                                  ? OnboardingStringsIt.enterReasonableValuesAge
-                                  : OnboardingStringsDe
-                                      .enterReasonableValuesAge,
-                          toastLength: Toast.LENGTH_SHORT,
-                          gravity: ToastGravity.BOTTOM,
-                          timeInSecForIosWeb: 1,
-                          backgroundColor: GluclasAppThemeData.errorColor,
-                          textColor: GluclasAppThemeData.tertiaryColor,
-                          fontSize: GluclasAppThemeData.smallFontSize,
-                        );
-                        return;
-                      }
+                        if (height != -1 && (height < 50 || height > 250)) {
+                          Fluttertoast.showToast(
+                            msg: isEnglish
+                                ? OnboardingStringsEn
+                                    .enterReasonableValuesHeight
+                                : isItalian
+                                    ? OnboardingStringsIt
+                                        .enterReasonableValuesHeight
+                                    : OnboardingStringsDe
+                                        .enterReasonableValuesHeight,
+                            toastLength: Toast.LENGTH_SHORT,
+                            gravity: ToastGravity.BOTTOM,
+                            timeInSecForIosWeb: 1,
+                            backgroundColor: GluclasAppThemeData.errorColor,
+                            textColor: GluclasAppThemeData.tertiaryColor,
+                            fontSize: GluclasAppThemeData.smallFontSize,
+                          );
+                          return;
+                        }
 
-                      if (weight != -1 && (weight < 20 || weight > 300)) {
-                        Fluttertoast.showToast(
-                          msg: isEnglish
-                              ? OnboardingStringsEn.enterReasonableValuesWeight
-                              : isItalian
-                                  ? OnboardingStringsIt
-                                      .enterReasonableValuesWeight
-                                  : OnboardingStringsDe
-                                      .enterReasonableValuesWeight,
-                          toastLength: Toast.LENGTH_SHORT,
-                          gravity: ToastGravity.BOTTOM,
-                          timeInSecForIosWeb: 1,
-                          backgroundColor: GluclasAppThemeData.errorColor,
-                          textColor: GluclasAppThemeData.tertiaryColor,
-                          fontSize: GluclasAppThemeData.smallFontSize,
-                        );
-                        return;
-                      }
+                        String group = _groupController.text.isNotEmpty
+                            ? _groupController.text
+                            : isEnglish
+                                ? OnboardingStringsEn.notInserted
+                                : isItalian
+                                    ? OnboardingStringsIt.notInserted
+                                    : OnboardingStringsDe.notInserted;
 
-                      if (height != -1 && (height < 50 || height > 250)) {
-                        Fluttertoast.showToast(
-                          msg: isEnglish
-                              ? OnboardingStringsEn.enterReasonableValuesHeight
-                              : isItalian
-                                  ? OnboardingStringsIt
-                                      .enterReasonableValuesHeight
-                                  : OnboardingStringsDe
-                                      .enterReasonableValuesHeight,
-                          toastLength: Toast.LENGTH_SHORT,
-                          gravity: ToastGravity.BOTTOM,
-                          timeInSecForIosWeb: 1,
-                          backgroundColor: GluclasAppThemeData.errorColor,
-                          textColor: GluclasAppThemeData.tertiaryColor,
-                          fontSize: GluclasAppThemeData.smallFontSize,
-                        );
-                        return;
-                      }
-
-                      String group = _groupController.text.isNotEmpty
-                          ? _groupController.text
-                          : isEnglish
-                              ? OnboardingStringsEn.notInserted
-                              : isItalian
-                                  ? OnboardingStringsIt.notInserted
-                                  : OnboardingStringsDe.notInserted;
-
-                      if (typeOfClamp == OnboardingStringsEn.isoIV ||
-                          typeOfClamp == OnboardingStringsIt.isoIV ||
-                          typeOfClamp == OnboardingStringsDe.isoIV) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => SmoothingPage(
-                              pzId: pzId,
-                              pzgender: gender,
-                              pzage: age,
-                              pzweight: weight,
-                              pzheight: height,
-                              typeofclamp: typeOfClamp,
-                              pzgroup: group,
+                        if (typeOfClamp == OnboardingStringsEn.isoIV ||
+                            typeOfClamp == OnboardingStringsIt.isoIV ||
+                            typeOfClamp == OnboardingStringsDe.isoIV) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => SmoothingPage(
+                                pzId: pzId,
+                                pzgender: gender,
+                                pzage: age,
+                                pzweight: weight,
+                                pzheight: height,
+                                typeofclamp: typeOfClamp,
+                                pzgroup: group,
+                              ),
                             ),
-                          ),
-                        );
+                          );
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => LandingPage(
+                                pzId: pzId,
+                                pzgender: gender,
+                                pzage: age,
+                                pzweight: weight,
+                                pzheight: height,
+                                typeofclamp: typeOfClamp,
+                                pzgroup: group,
+                              ),
+                            ),
+                          );
+                        }
                       } else {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => LandingPage(
-                              pzId: pzId,
-                              pzgender: gender,
-                              pzage: age,
-                              pzweight: weight,
-                              pzheight: height,
-                              typeofclamp: typeOfClamp,
-                              pzgroup: group,
-                            ),
-                          ),
+                        Fluttertoast.showToast(
+                          msg: isEnglish
+                              ? OnboardingStringsEn.patientWeightNotFilled
+                              : isItalian
+                                  ? OnboardingStringsIt.patientWeightNotFilled
+                                  : OnboardingStringsDe.patientWeightNotFilled,
+                          toastLength: Toast.LENGTH_SHORT,
+                          gravity: ToastGravity.BOTTOM,
+                          timeInSecForIosWeb: 1,
+                          backgroundColor: GluclasAppThemeData.errorColor,
+                          textColor: GluclasAppThemeData.tertiaryColor,
+                          fontSize: GluclasAppThemeData.smallFontSize,
                         );
                       }
                     } else {
@@ -535,7 +578,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         textColor: GluclasAppThemeData.tertiaryColor,
                         fontSize: GluclasAppThemeData.smallFontSize,
                       );
-                      // Se "Type of Clamp" non è stato selezionato, mostra un messaggio di avviso
                     }
                   } else {
                     Fluttertoast.showToast(
@@ -550,8 +592,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       textColor: GluclasAppThemeData.tertiaryColor,
                       fontSize: GluclasAppThemeData.smallFontSize,
                     );
-
-                    // Se "Patient ID" non è stato inserito, mostra un messaggio di avviso
                   }
                 },
                 child: Container(

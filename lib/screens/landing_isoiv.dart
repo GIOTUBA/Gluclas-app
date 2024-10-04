@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'package:csv/csv.dart';
-import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_40g_chart.dart';
+import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_chart.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso_iv_landing.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/language_provider.dart';
@@ -269,9 +269,30 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                   ],
                 );
               } else {
+                List<double> ogtt_list = convertStringToList(widget.ogtt_curve);
+                List<double> time_list = convertStringToList(widget.time_curve);
+                List<FlSpot> dataPoints =
+                    convertToFlSpots(Vector.fromList(ogtt_list), time_list);
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    Center(
+                        child: Text(
+                            isEnglish
+                                ? LandingStringsEn.thisIsOgtt
+                                : isItalian
+                                    ? LandingStringsIt.thisIsOgtt
+                                    : LandingStringsDe.thisIsOgtt,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: GluclasAppThemeData.mediumFontSize))),
+                    Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: SizedBox(
+                        height: 300, // Altezza del grafico
+                        child: BgChartISOLanding(dataPoints: dataPoints),
+                      ),
+                    ),
                     Center(
                       child: Text(
                         isEnglish

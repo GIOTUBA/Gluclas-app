@@ -43,13 +43,13 @@ class _BgChartISODialogState extends State<BgChartISODialog> {
                       ? widget.dataPoints
                               .map((e) => e.y)
                               .reduce((a, b) => a < b ? a : b) -
-                          10
+                          10 / 18
                       : 0;
                   double maxY = widget.dataPoints.isNotEmpty
                       ? widget.dataPoints
                               .map((e) => e.y)
                               .reduce((a, b) => a > b ? a : b) +
-                          10
+                          10 / 18
                       : 10;
 
                   return LineChart(
@@ -65,7 +65,7 @@ class _BgChartISODialogState extends State<BgChartISODialog> {
                       gridData: FlGridData(
                         show: true,
                         verticalInterval: 5,
-                        horizontalInterval: 20,
+                        horizontalInterval: 20 / 18,
                         getDrawingHorizontalLine: (value) {
                           return FlLine(
                             color: GluclasAppThemeData.gridColor,

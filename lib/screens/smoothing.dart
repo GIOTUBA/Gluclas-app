@@ -8,7 +8,7 @@ import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:gluclas_app/screens/landing_isoiv.dart';
-import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_40g_chart.dart';
+import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_chart.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_dialog.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso_iv_landing.dart';
 import 'package:provider/provider.dart';
@@ -100,70 +100,6 @@ class _SmoothingPageState extends State<SmoothingPage> {
     }
   }
 
-  void _insertExperimentInfo(DatabaseRepository dbr, int experimentId,
-      List<FlSpot> smoothedDataPoints) {
-    if (smoothedDataPoints.isNotEmpty) {
-      try {
-        // Estrai i valori OGTT e i tempi dai dati smoothed
-        List<double> ogttCurve =
-            smoothedDataPoints.map((point) => point.y).toList();
-        List<double> timeCurve =
-            smoothedDataPoints.map((point) => point.x).toList();
-
-        // print("ogttcurveDouble nel DB $ogttCurve");
-        // print("timecurveDouble  nel DB $timeCurve");
-
-        // Converti le liste in stringhe per salvarle nel database
-        String ogttCurveStr = ExperimentInfo.convertListToString(ogttCurve);
-        String timeCurveStr = ExperimentInfo.convertListToString(timeCurve);
-
-        // print("ogttcurveStringa nel DB $ogttCurveStr");
-        // print("timecurveStringa  nel DB $timeCurveStr");
-
-        // Crea un oggetto ExperimentInfo con i dati smoothed
-        ExperimentInfo experimentInfo = ExperimentInfo(
-          experimentId,
-          widget.pzId,
-          widget.pzgender,
-          0,
-          DateTime.now(),
-          false,
-          widget.pzage,
-          widget.pzweight,
-          widget.pzheight,
-          widget.typeofclamp,
-          widget.pzgroup,
-          ogttCurveStr, // Memorizza la curva OGTT smoothed come stringa
-          timeCurveStr, // Memorizza i tempi smoothed come stringa
-        );
-
-        // Inserisci i dati nel database
-        dbr.insertExperimentInfo(experimentInfo);
-      } catch (e) {
-        print('Error processing the smoothed data: $e');
-      }
-    } else {
-      // Inserisci i dati di default se i dati smoothed non sono disponibili
-      ExperimentInfo experimentInfo = ExperimentInfo(
-        experimentId,
-        widget.pzId,
-        widget.pzgender,
-        0,
-        DateTime.now(),
-        false,
-        widget.pzage,
-        widget.pzweight,
-        widget.pzheight,
-        widget.typeofclamp,
-        widget.pzgroup,
-        '', // Nessun dato OGTT smoothed
-        '', // Nessun dato sui tempi
-      );
-
-      dbr.insertExperimentInfo(experimentInfo);
-    }
-  }
-
   void _showToast(String message) {
     Fluttertoast.showToast(
       msg: message,
@@ -200,6 +136,7 @@ class _SmoothingPageState extends State<SmoothingPage> {
 
     List<dynamic> timeValues = _csvData![0];
     List<dynamic> ogttValues = _csvData![1];
+    ogttValues = ogttValues.map((v) => v / 18).toList();
 
     // Genera i punti FlSpot dai valori della riga
     List<FlSpot> dataPoints = [];
@@ -323,6 +260,8 @@ class _SmoothingPageState extends State<SmoothingPage> {
           .map((v) =>
               truncateToTwoDecimalPlaces(double.tryParse(v.toString()) ?? 0.0))
           .toList();
+
+      originalValues = originalValues.map((v) => v / 18).toList();
 
 // LINEAR INTERPOLATION E EXTERPOLATION PER I VALORI FUORI DA MAX (ORIGINAL TIMES)
       double timeStep = 5.0;
@@ -757,31 +696,21 @@ class _SmoothingPageState extends State<SmoothingPage> {
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Center(
-                      child: Text(
-                        isEnglish
-                            ? LandingStringsEn.whenReady
-                            : isItalian
-                                ? LandingStringsIt.whenReady
-                                : LandingStringsDe.whenReady,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: GluclasAppThemeData.bigFontSize),
-                      ),
-                    ),
                     const SizedBox(height: 20),
                     if (widget.typeofclamp == OnboardingStringsEn.isoIV ||
                         widget.typeofclamp == OnboardingStringsIt.isoIV ||
                         widget.typeofclamp == OnboardingStringsDe.isoIV) ...[
-                      Text(
-                        isEnglish
-                            ? LandingStringsEn.uploadFile
-                            : isItalian
-                                ? LandingStringsIt.uploadFile
-                                : LandingStringsDe.uploadFile,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: GluclasAppThemeData.mediumFontSize),
+                      Center(
+                        child: Text(
+                          isEnglish
+                              ? LandingStringsEn.uploadFile
+                              : isItalian
+                                  ? LandingStringsIt.uploadFile
+                                  : LandingStringsDe.uploadFile,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: GluclasAppThemeData.bigFontSize),
+                        ),
                       ),
                       const SizedBox(height: 20),
                       ElevatedButton(
@@ -794,11 +723,13 @@ class _SmoothingPageState extends State<SmoothingPage> {
                       ),
                       const SizedBox(height: 20),
                       if (_filePath != null)
-                        Text(isEnglish
-                            ? LandingStringsEn.selectedFile(_filePath)
-                            : isItalian
-                                ? LandingStringsIt.selectedFile(_filePath)
-                                : LandingStringsDe.selectedFile(_filePath)),
+                        Text(
+                          isEnglish
+                              ? LandingStringsEn.selectedFile(_filePath)
+                              : isItalian
+                                  ? LandingStringsIt.selectedFile(_filePath)
+                                  : LandingStringsDe.selectedFile(_filePath),
+                        )
                     ],
                     const SizedBox(height: 20),
                     Center(
@@ -819,8 +750,6 @@ class _SmoothingPageState extends State<SmoothingPage> {
                                   counterID); // Mostra il dialogo con il grafico
                             }
                           } else {
-                            // Set default values for non-isoIV clamps
-                            _csvData = [];
                             _proceedToNextScreen(dbr, counterID);
                           }
                         },

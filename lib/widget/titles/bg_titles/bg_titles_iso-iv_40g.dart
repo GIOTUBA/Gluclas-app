@@ -38,16 +38,34 @@ class BgTitlesISO {
       leftTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          interval: 10,
+          interval: 1,
           getTitlesWidget: (value, TitleMeta meta) {
-            final startValue = 40;
-            final endValue = 380;
-            final interval = 20;
+            final startValue = 40 / 18;
+            final endValue = 380 / 18;
+            final interval = 1;
 
-            final valuesToShow = List.generate(
-              ((endValue - startValue) / interval).toInt() + 1,
-              (index) => startValue + index * interval,
-            );
+            // final valuesToShow = List.generate(
+            //   ((endValue - startValue) / interval).toInt() + 1,
+            //   (index) => startValue + index * interval,
+            // );
+            // print('Values to show: $valuesToShow');
+            List valuesToShow = [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ];
 
             if (valuesToShow.contains(value)) {
               return Text(

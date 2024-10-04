@@ -39,16 +39,29 @@ class BgTitlesEu {
       leftTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          interval: 10,
+          interval: 1,
           getTitlesWidget: (value, TitleMeta meta) {
-            final startValue = 80;
-            final endValue = 160;
-            final interval = 20;
+            final startValue = 80 / 18;
+            final endValue = 160 / 18;
+            final interval = 20 / 18;
 
-            final valuesToShow = List.generate(
-              ((endValue - startValue) / interval).toInt() + 1,
-              (index) => startValue + index * interval,
-            );
+            List valuesToShow = [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ];
 
             if (valuesToShow.contains(value)) {
               return Text(

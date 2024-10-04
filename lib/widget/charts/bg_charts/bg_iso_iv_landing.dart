@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:gluclas_app/models/entities/experiment_data.dart';
 import 'package:gluclas_app/models/entities/experiment_info.dart';
 import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_iso-iv_40g.dart';
+import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_isoiv_experiment.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
 import 'package:gluclas_app/shared_preferences.dart';
@@ -43,14 +44,14 @@ class _MeasurementLineChartWidgetState extends State<BgChartISOLanding> {
                       ? widget.dataPoints
                               .map((e) => e.y)
                               .reduce((a, b) => a < b ? a : b) -
-                          10
+                          10 / 18
                       : 0;
                   double maxY = widget.dataPoints.isNotEmpty
                       ? widget.dataPoints
                               .map((e) => e.y)
                               .reduce((a, b) => a > b ? a : b) +
-                          10
-                      : 10;
+                          10 / 18
+                      : 10 / 18;
 
                   return LineChart(
                     LineChartData(
@@ -65,7 +66,7 @@ class _MeasurementLineChartWidgetState extends State<BgChartISOLanding> {
                       gridData: FlGridData(
                         show: true,
                         verticalInterval: 5,
-                        horizontalInterval: 20,
+                        horizontalInterval: 20 / 18,
                         getDrawingHorizontalLine: (value) {
                           return FlLine(
                             color: GluclasAppThemeData.gridColor,

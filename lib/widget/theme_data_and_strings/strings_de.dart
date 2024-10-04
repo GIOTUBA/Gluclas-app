@@ -41,7 +41,7 @@ class OnboardingStringsDe {
   // ONBOARDING
 
   static const String onboardingDescription =
-      'Im folgenden Bereich können Sie zusätzliche Informationen über den Patienten angeben, die Ihnen später bei der Bestimmung der optimalen Glukoseinfusion helfen können (Patienten-ID und Klemmentyp sind obligatorisch, das Gewicht des Patienten wird verwendet, um die optimale Glukoseinfusion zu berechnen)';
+      'Im folgenden Bereich können Sie zusätzliche Informationen über den Patienten angeben, die Ihnen später bei der Bestimmung der optimalen Glukoseinfusion helfen können (Patienten-ID, Gewicht und Klemmentyp sind obligatorisch)';
   static const String patientID = 'Patienten-ID';
   static const String patientGroup = 'Patientengruppe';
   static const String clampType = 'Klemmentyp';
@@ -60,6 +60,8 @@ class OnboardingStringsDe {
       'Bitte wählen Sie "Klemmentyp" aus';
   static const String patientIDNotFilled =
       'Bitte füllen Sie das Feld "Patienten-ID" aus';
+  static const String patientWeightNotFilled =
+      'Bitte füllen Sie das Feld "Gewicht" aus';
   static const String enterValidNumbers =
       'Bitte geben Sie gültige Zahlen für Alter, Gewicht und Größe ein';
   static const String notInserted = 'Nicht eingefügt';
@@ -103,7 +105,7 @@ class ExperimentStringsDe {
   static const String hypoglycemic = 'Hypoglykämische Klemme';
   static const String isoIV = 'Iso-IV-Klemme';
   static const String lastGIR = 'Letzte IV-Glukoseinfusion (g/min): ';
-  static const String lastBG = 'Letzte BG-Messung (mg/dl):';
+  static const String lastBG = 'Letzte BG-Messung (mmol/l):';
   static const String noGIR = 'Keine Glukoseinfusion aufgezeichnet ';
   static const String at = 'Um: ';
   static const String noBG = 'Keine BG-Messung aufgezeichnet ';
@@ -112,6 +114,7 @@ class ExperimentStringsDe {
   static String experimentStopped = 'Experiment gestoppt';
   static const String invalidTimeFormat = 'Ungültiges Zeitformat';
   static const String invalidTimeRange = 'Ungültiger Zeitbereich';
+  static const String timeFromStart = 'Zeit ab Start (minuten)';
 
   // DRAWER
 
@@ -133,9 +136,9 @@ class ExperimentStringsDe {
   //BG DIALOG
 
   static const String insertNewBG = 'Neue Messung einfügen';
-  static const String insertBGValue = 'BG-Wert einfügen (mg/dl)';
+  static const String insertBGValue = 'BG-Wert einfügen (mmol/l)';
   static const String insertValue = 'Wert einfügen!';
-  static const String insertTime = 'Zeit einfügen';
+  static const String insertTime = 'Zeit einfügen (Minuten ab Start)';
   static const String confirm = 'Bestätigen';
   static const String outOfRange =
       'Der Glukosewert liegt außerhalb des sicheren Bereichs, überprüfen Sie den eingegebenen Wert';
@@ -159,13 +162,13 @@ class ExperimentStringsDe {
   //DATA DIALOG
   static const String BGtime = 'BG-Zeit';
   static const String GIRtime = 'GIR-Zeit';
-  static const String BG = "BG [mg/dL]";
+  static const String BG = "BG [mmol/l]";
   static const String administeredGIRdata = 'Verabreichte GIR [g/min]';
   static const String experimentData = 'Experimentdaten';
   static const String loadingError = 'Fehler beim Laden der Daten';
   static const String noData = 'Keine Daten';
   static const String close = 'Schließen';
-  static const String ogttValue = 'OGTT BG-Wert [mg/dL]';
+  static const String ogttValue = 'OGTT BG-Wert [mmol/l]';
 }
 
 class ConfirmationDialogsStringsDe {
@@ -186,7 +189,7 @@ class ConfirmationDialogsStringsDe {
 }
 
 class ChartsTitlesStringsDe {
-  static const String BG = 'Blutglukose [mg/dL]';
+  static const String BG = 'Blutglukose [mmol/l]';
   static const String time = 'Zeit [Minuten]';
   static const String GIR = 'GIR [g/min]';
   static const String suggestedGIR = 'Vorgeschlagene Infusion';

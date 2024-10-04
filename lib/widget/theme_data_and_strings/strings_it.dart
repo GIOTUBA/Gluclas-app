@@ -41,7 +41,7 @@ class OnboardingStringsIt {
   // ONBOARDING
 
   static const String onboardingDescription =
-      'Nello spazio sottostante, puoi fornire ulteriori informazioni sul paziente che potrebbero aiutarti successivamente a determinare l\'infusione ottimale di glucosio (ID paziente e Tipo di Clamp sono obbligatori, il peso del paziente viene utilizzato per calcolare il tasso di infusione ottimale di glucosio)';
+      'Nello spazio sottostante, puoi fornire ulteriori informazioni sul paziente che potrebbero aiutarti successivamente a determinare l\'infusione ottimale di glucosio (ID paziente, Peso e Tipo di Clamp sono obbligatori)';
   static const String patientID = 'ID paziente';
   static const String patientGroup = 'Gruppo paziente';
   static const String clampType = 'Tipo di Clamp';
@@ -58,6 +58,7 @@ class OnboardingStringsIt {
   static const String confirm = 'Conferma';
   static const String typeOfClampNotSelected = 'Seleziona "Tipo di Clamp"';
   static const String patientIDNotFilled = 'Compila il campo "ID paziente"';
+  static const String patientWeightNotFilled = 'Compila il campo "Peso"';
   static const String enterValidNumbers =
       'Inserisci numeri validi per Età, Peso e Altezza';
   static const String notInserted = 'Non inserito';
@@ -97,9 +98,8 @@ class ExperimentStringsIt {
   static const String euglycemic = 'Clamp Euglicemico';
   static const String hypoglycemic = 'Clamp Ipoglicemico';
   static const String isoIV = 'Clamp Iso-IV';
-  static const String lastGIR =
-      'Ultima infusione di glucosio endovenoso (g/min) : ';
-  static const String lastBG = 'Ultima misurazione di glicemia (mg/dl) :';
+  static const String lastGIR = 'Ultima infusione di glucosio (g/min) : ';
+  static const String lastBG = 'Ultima misurazione di glicemia (mmol/l) :';
   static const String noGIR =
       'Nessuna infusione di glucosio intravenoso registrata ';
   static const String at = 'Alle: ';
@@ -109,6 +109,7 @@ class ExperimentStringsIt {
   static String experimentStopped = 'Esperimento Fermato';
   static const String invalidTimeFormat = 'Formato orario non valido';
   static const String invalidTimeRange = 'Intervallo orario non valido';
+  static const String timeFromStart = 'Tempo dall\'inizio (minuti)';
 
   // DRAWER
 
@@ -130,9 +131,9 @@ class ExperimentStringsIt {
   // BG DIALOG
 
   static const String insertNewBG = 'Inserisci una nuova misurazione';
-  static const String insertBGValue = 'Inserisci valore glicemia (mg/dl)';
+  static const String insertBGValue = 'Inserisci valore glicemia (mmol/l)';
   static const String insertValue = 'Inserisci un valore!';
-  static const String insertTime = 'Inserisci orario';
+  static const String insertTime = 'Inserisci tempo (minuti dall\'inizio)';
   static const String confirm = 'Conferma';
   static const String outOfRange =
       'Il valore della glicemia è fuori dall\'intervallo di sicurezza, controlla il valore inserito';
@@ -155,14 +156,14 @@ class ExperimentStringsIt {
   //DATA DIALOG
   static const String BGtime = 'Tempo BG';
   static const String GIRtime = 'Tempo GIR';
-  static const String BG = "BG [mg/dL]";
+  static const String BG = "BG [mmol/l]";
   static const String administeredGIRdata = 'GIR somministrato [g/min]';
   static const String suggestedGIRdata = 'GIR suggerito [g/min]';
   static const String experimentData = "Dati Esperimento";
   static const String loadingError = "Errore nel caricamento dei dati";
   static const String noData = "Nessun dato disponibile";
   static const String close = 'Chiudi';
-  static const String ogttValue = 'Valore BG OGTT [mg/dL]';
+  static const String ogttValue = 'Valore BG OGTT [mmol/l]';
 }
 
 class ConfirmationDialogsStringsIt {
@@ -182,7 +183,7 @@ class ConfirmationDialogsStringsIt {
 }
 
 class ChartsTitlesStringsIt {
-  static const String BG = 'Glicemia [mg/dL]';
+  static const String BG = 'Glicemia [mmol/l]';
   static const String time = 'Tempo [minuti]';
   static const String GIR = 'GIR [g/min]';
   static const String suggestedGIR = 'Infusione  Suggerita';

@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'package:csv/csv.dart';
-import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_40g_chart.dart';
+import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_chart.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso_iv_landing.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/language_provider.dart';

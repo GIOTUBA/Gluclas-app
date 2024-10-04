@@ -41,7 +41,7 @@ class DoseTitlesGlucose {
           interval: 0.2,
           getTitlesWidget: (value, TitleMeta meta) {
             final valuesToShow = List.generate(
-                6,
+                8,
                 (index) =>
                     index * 0.2); // Crea una lista con i valori desiderati
             if (valuesToShow.contains(value)) {

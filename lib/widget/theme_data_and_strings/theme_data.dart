@@ -17,7 +17,7 @@ class GluclasAppThemeData {
   static final barrierColor = Colors.black.withOpacity(0.9);
   static const borderColor = Color.fromARGB(255, 55, 67, 77);
   static const actualInfusionColor = Colors.blue;
-  static const suggestedInfusionColor = Colors.red;
+  static const suggestedInfusionColor = Colors.amber;
   static const chartNumbersColor = Color.fromARGB(255, 104, 115, 125);
 
   // Overall application theme data

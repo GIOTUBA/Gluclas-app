@@ -42,6 +42,8 @@ class _MeasurementLineChartWidgetState extends State<BgChartEu> {
           return Center(child: Text('Error: ${snapshot.error}'));
         } else {
           tStart = snapshot.data!;
+          tStart = DateTime(tStart.year, tStart.month, tStart.day, tStart.hour,
+              tStart.minute);
 
           return FutureBuilder<List<ExperimentData>>(
             future: databaseRepository.findExperimentData(idExp),
@@ -60,14 +62,14 @@ class _MeasurementLineChartWidgetState extends State<BgChartEu> {
                         clipData: FlClipData.all(),
                         minX: minX,
                         maxX: maxX,
-                        minY: 70,
-                        maxY: 160,
+                        minY: 70 / 18,
+                        maxY: 160 / 18,
                         lineTouchData: LineTouchData(enabled: true),
                         titlesData: BgTitlesEu.getTitleData(context),
                         gridData: FlGridData(
                           show: true,
                           verticalInterval: 5,
-                          horizontalInterval: 10,
+                          horizontalInterval: 10 / 18,
                           getDrawingHorizontalLine: (value) {
                             return FlLine(
                               color: GluclasAppThemeData.gridColor,
@@ -103,8 +105,8 @@ class _MeasurementLineChartWidgetState extends State<BgChartEu> {
                           // Aggiungi le rette costanti come già definito
                           LineChartBarData(
                             spots: [
-                              FlSpot(-1, 100 * 0.9),
-                              FlSpot(maxX, 100 * 0.9),
+                              FlSpot(-1, 100 / 18 * 0.9),
+                              FlSpot(maxX, 100 / 18 * 0.9),
                             ],
                             isCurved: false,
                             color: GluclasAppThemeData.secondaryColor,
@@ -116,8 +118,8 @@ class _MeasurementLineChartWidgetState extends State<BgChartEu> {
                           // Aggiungi la retta costante a 230
                           LineChartBarData(
                             spots: [
-                              FlSpot(-1, 100),
-                              FlSpot(maxX, 100),
+                              FlSpot(-1, 100 / 18),
+                              FlSpot(maxX, 100 / 18),
                             ],
                             isCurved: false,
                             color: Colors.black,
@@ -128,8 +130,8 @@ class _MeasurementLineChartWidgetState extends State<BgChartEu> {
                           // Aggiungi la retta costante a 230*1.1
                           LineChartBarData(
                             spots: [
-                              FlSpot(-1, 100 * 1.1),
-                              FlSpot(maxX, 100 * 1.1),
+                              FlSpot(-1, 100 / 18 * 1.1),
+                              FlSpot(maxX, 100 / 18 * 1.1),
                             ],
                             isCurved: false,
                             color: GluclasAppThemeData.secondaryColor,

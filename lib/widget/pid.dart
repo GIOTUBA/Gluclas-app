@@ -78,31 +78,31 @@ class PIDController {
       if (typeOfClamp == OnboardingStringsEn.hyperglycemic ||
           typeOfClamp == OnboardingStringsIt.hyperglycemic ||
           typeOfClamp == OnboardingStringsDe.hyperglycemic) {
-        Kp = 0.02;
-        Ki = 0.001;
-        Kd = 0.002;
-        reference = 230;
+        Kp = 0.02 * 18;
+        Ki = 0.001 * 18;
+        Kd = 0.002 * 18;
+        reference = 230 / 18;
       } else if (typeOfClamp == OnboardingStringsEn.euglycemic ||
           typeOfClamp == OnboardingStringsIt.euglycemic ||
           typeOfClamp == OnboardingStringsDe.euglycemic) {
-        Kp = 0.025;
-        Ki = 0.003;
-        Kd = 0.001;
-        reference = 100;
+        Kp = 0.025 * 18;
+        Ki = 0.003 * 18;
+        Kd = 0.001 * 18;
+        reference = 100 / 18;
       } else if (typeOfClamp == OnboardingStringsEn.hypoglycemic ||
           typeOfClamp == OnboardingStringsIt.hypoglycemic ||
           typeOfClamp == OnboardingStringsDe.hypoglycemic) {
-        Kp = 0.02;
-        Ki = 0.001;
-        Kd = 0.001;
-        reference = 50;
+        Kp = 0.02 * 18;
+        Ki = 0.001 * 18;
+        Kd = 0.001 * 18;
+        reference = 50 / 18;
       } else if (typeOfClamp == OnboardingStringsEn.isoIV ||
           typeOfClamp == OnboardingStringsIt.isoIV ||
           typeOfClamp == OnboardingStringsDe.isoIV) {
-        Kp = 0.04;
-        Ki = 0.001;
-        Kd = 0.001;
-        alpha = 1.25;
+        Kp = 0.04 * 18;
+        Ki = 0.001 * 18;
+        Kd = 0.001 * 18;
+        alpha = 1.25 * 18;
       }
     }
     weight = experimentInfo?.pzweight;
@@ -175,8 +175,8 @@ class PIDController {
     double mean_weigth_prediabetics = 88;
 // FF ACTION
     if (ogttCurve.isNotEmpty) {
-      double ref_ff = ogttCurve[ticIndex.toInt() + 1];
-      double ref_ff_old = ogttCurve[ticIndex.toInt()];
+      double ref_ff = ogttCurve[minutesFromStart + 5];
+      double ref_ff_old = ogttCurve[minutesFromStart];
       double increment = (ref_ff - ref_ff_old) /
           Ts; // SARA DA VEDERE SE METTERE TUTTO CON IL JITTER (TIMEY-TIMEY_OLD) O LASCIARE UNFORME CON TS
 // DEVI ANCHE METTERE IL CHECK SUL VALORE FINALE

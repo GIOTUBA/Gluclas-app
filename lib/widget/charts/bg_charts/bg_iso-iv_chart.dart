@@ -1,9 +1,11 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/models/entities/experiment_info.dart';
+import 'package:gluclas_app/widget/charts/zoomable_chart_iso.dart';
 import 'package:gluclas_app/widget/ogtt_data.dart';
 import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_hyper.dart';
 import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_iso-iv_40g.dart';
+import 'package:gluclas_app/widget/titles/bg_titles/bg_titles_isoiv_experiment.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_data.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
@@ -13,13 +15,22 @@ import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
 class BgChartISO extends StatefulWidget {
   final List<FlSpot> dataPoints;
-  BgChartISO({required this.dataPoints});
+  final double minX;
+  final double maxX;
+  final Function(double, double) onZoomChange;
+
+  BgChartISO({
+    required this.dataPoints,
+    required this.minX,
+    required this.maxX,
+    required this.onZoomChange,
+  });
 
   @override
-  State<BgChartISO> createState() => _MeasurementLineChartWidgetState();
+  State<BgChartISO> createState() => _BgChartISOState();
 }
 
-class _MeasurementLineChartWidgetState extends State<BgChartISO> {
+class _BgChartISOState extends State<BgChartISO> {
   List<double> referenceCurve_values = [];
   List<double> referenceCurve_times = [];
   DateTime tStart = DateTime(2023, 12, 2, 15, 30, 0);
@@ -60,11 +71,11 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
   Widget build(BuildContext context) {
     return Consumer<DatabaseRepository>(builder: (context, dbr, child) {
       double minY = referenceCurve_values.isNotEmpty
-          ? referenceCurve_values.reduce((a, b) => a < b ? a : b) - 10
+          ? referenceCurve_values.reduce((a, b) => a < b ? a : b) - 10 / 18
           : 0;
       double maxY = referenceCurve_values.isNotEmpty
-          ? referenceCurve_values.reduce((a, b) => a > b ? a : b) + 20
-          : 10;
+          ? referenceCurve_values.reduce((a, b) => a > b ? a : b) + 20 / 18
+          : 10 / 18;
       var prefs = Provider.of<Preferences>(context, listen: false);
       int idExp = prefs.getIdExperiment();
 
@@ -74,12 +85,14 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
             if (snapshot.hasData) {
               // Debug per visualizzare i valori temporali
               snapshot.data!.forEach((data) {
-                print(
-                    "Measurement: ${data.measurements}, Time: ${data.time_measurement}");
-                print("tstart: $tStart");
+                // print(
+                //     "Measurement: ${data.measurements}, Time: ${data.time_measurement}");
+                // print("tstart: $tStart");
               });
-              return ZoomableChart(
-                  maxX: 40,
+              return ZoomableChartISOIV(
+                  minX: widget.minX,
+                  maxX: widget.maxX,
+                  onZoomChange: widget.onZoomChange,
                   builder: (minX, maxX) {
                     return LineChart(
                       LineChartData(
@@ -89,49 +102,12 @@ class _MeasurementLineChartWidgetState extends State<BgChartISO> {
                         maxX: maxX,
                         minY: minY,
                         maxY: maxY,
-                        lineTouchData: LineTouchData(
-                          enabled: true,
-                          touchTooltipData: LineTouchTooltipData(
-                            tooltipBgColor: Colors.blueAccent,
-                            getTooltipItems: (touchedSpots) {
-                              return touchedSpots.map((touchedSpot) {
-                                if (touchedSpot.barIndex == 0) {
-                                  // Mostra il tooltip solo per la serie reale (indice 0)
-                                  return LineTooltipItem(
-                                    '${touchedSpot.y}',
-                                    const TextStyle(color: Colors.white),
-                                  );
-                                } else {
-                                  // Se è la curva di riferimento, non mostrare il tooltip
-                                  // return null;
-                                  return LineTooltipItem('${touchedSpot.y}',
-                                      const TextStyle(color: Colors.white));
-                                }
-                              }).toList();
-                            },
-                          ),
-                          touchCallback: (FlTouchEvent event,
-                              LineTouchResponse? response) {
-                            if (event.isInterestedForInteractions &&
-                                response != null) {
-                              final touchedSpots = response.lineBarSpots;
-
-                              if (touchedSpots != null &&
-                                  touchedSpots.isNotEmpty) {
-                                // Verifica se la serie toccata è quella dei dati reali (indice 0)
-                                if (touchedSpots[0].barIndex == 0) {
-                                  print(
-                                      'Toccato valore reale: ${touchedSpots[0].y}');
-                                }
-                              }
-                            }
-                          },
-                        ),
-                        titlesData: BgTitlesISO.getTitleData(context),
+                        lineTouchData: LineTouchData(enabled: true),
+                        titlesData: BgTitlesISOExp.getTitleData(context),
                         gridData: FlGridData(
                           show: true,
                           verticalInterval: 5,
-                          horizontalInterval: 20,
+                          horizontalInterval: 20 / 18,
                           getDrawingHorizontalLine: (value) {
                             return FlLine(
                               color: GluclasAppThemeData.gridColor,
