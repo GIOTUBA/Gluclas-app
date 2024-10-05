@@ -42,6 +42,8 @@ class _ZoomableChartState extends State<ZoomableChartISOIV> {
 
     widget.controller.minXNotifier.addListener(_updateMinX);
     widget.controller.maxXNotifier.addListener(_updateMaxX);
+    widget.controller.zoomLevelXNotifier
+        .addListener(_syncZoomLevels); // Listener per sincronizzare lo slider
   }
 
   void _updateMinX() {
@@ -56,6 +58,12 @@ class _ZoomableChartState extends State<ZoomableChartISOIV> {
     });
   }
 
+  void _syncZoomLevels() {
+    setState(() {
+      zoomLevelX = widget.controller.zoomLevelXNotifier.value;
+    });
+  }
+
   // Funzione per gestire lo zoom sull'asse X separato
   void _handleZoomChangeX(double zoomFactor) {
     setState(() {
@@ -65,19 +73,26 @@ class _ZoomableChartState extends State<ZoomableChartISOIV> {
       double rangeX =
           (widget.controller.initialMaxX - widget.controller.initialMinX) /
               zoomLevelX;
-      double centerX =
-          (widget.controller.initialMaxX + widget.controller.initialMinX) / 2;
+      double centerX = (minX + maxX) / 2;
 
       minX = centerX - rangeX / 2;
       maxX = centerX + rangeX / 2;
 
-      // Limita minX a non andare sotto il valore iniziale (es: -1)
+      // Limita minX a non andare sotto il valore iniziale
       if (minX < widget.controller.initialMinX) {
         minX = widget.controller.initialMinX;
         maxX = minX + rangeX;
       }
 
+      // Limita maxX a non andare oltre il valore massimo
+      if (maxX > widget.controller.initialMaxX) {
+        maxX = widget.controller.initialMaxX;
+        minX = maxX - rangeX;
+      }
+
       widget.controller.updateMinMax(minX, maxX);
+      widget.controller.updateZoomLevelX(
+          zoomLevelX); // Sincronizza il livello di zoom tra i grafici
     });
   }
 
@@ -93,6 +108,17 @@ class _ZoomableChartState extends State<ZoomableChartISOIV> {
       minY = centerY - rangeY / 2;
       maxY = centerY + rangeY / 2;
 
+      // Imposta il limite inferiore a -0.5 anziché 0
+      if (minY < -0.15) {
+        minY = -0.15;
+        maxY = minY + rangeY;
+      }
+
+      if (maxY > 20) {
+        maxY = 20;
+        minY = maxY - rangeY;
+      }
+
       widget.controller.updateMinMaxY(minY, maxY);
     });
   }
@@ -101,6 +127,8 @@ class _ZoomableChartState extends State<ZoomableChartISOIV> {
   void dispose() {
     widget.controller.minXNotifier.removeListener(_updateMinX);
     widget.controller.maxXNotifier.removeListener(_updateMaxX);
+    widget.controller.zoomLevelXNotifier
+        .removeListener(_syncZoomLevels); // Rimuove il listener per il sync
     super.dispose();
   }
 
@@ -114,15 +142,25 @@ class _ZoomableChartState extends State<ZoomableChartISOIV> {
             Expanded(
               child: RotatedBox(
                 quarterTurns: 3, // Ruota lo slider per renderlo verticale
-                child: Slider(
-                  value: zoomLevelY,
-                  min: 1.0,
-                  max: 5.0, // Imposta il massimo livello di zoom per Y
-                  divisions: 4,
-                  onChanged: (double value) {
-                    _handleZoomChangeY(
-                        value); // Cambia il livello di zoom sull'asse Y
-                  },
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 4.0, // Altezza del track
+                    thumbShape: RoundSliderThumbShape(
+                        enabledThumbRadius: 8.0), // Dimensione del thumb
+                    overlayShape: RoundSliderOverlayShape(
+                        overlayRadius:
+                            10.0), // Dimensione dell'overlay quando si tocca il thumb
+                  ),
+                  child: Slider(
+                    value: zoomLevelY,
+                    min: 1.0,
+                    max: 3.0, // Imposta il massimo livello di zoom per Y
+                    divisions: 2,
+                    onChanged: (double value) {
+                      _handleZoomChangeY(
+                          value); // Cambia il livello di zoom sull'asse Y
+                    },
+                  ),
                 ),
               ),
             ),
@@ -137,15 +175,22 @@ class _ZoomableChartState extends State<ZoomableChartISOIV> {
                   onHorizontalDragUpdate: (dragUpdDet) {
                     setState(() {
                       double primDelta = dragUpdDet.primaryDelta ?? 0.0;
-                      // Scroll orizzontale (sincronizzato tramite il controller)
-                      minX -= primDelta * 0.2; // Velocizza il drag orizzontale
-                      maxX -= primDelta * 0.2;
 
+                      // Calcola la lunghezza attuale dell'intervallo X
+                      double rangeX = maxX - minX;
+
+                      // Scroll orizzontale mantenendo il livello di zoom
+                      minX -= primDelta * 0.2;
+                      maxX = minX + rangeX;
+
+                      // Se si supera il limite minimo, blocca a -1
                       if (minX < widget.controller.initialMinX) {
                         minX = widget.controller.initialMinX;
-                        maxX = widget.controller.initialMaxX;
+                        maxX = minX + rangeX;
                       }
 
+                      // Non limitare più a 60, permette di andare oltre
+                      // L'unico limite è il minimo che parte da -1
                       widget.controller.updateMinMax(minX, maxX);
                     });
                   },
@@ -161,10 +206,15 @@ class _ZoomableChartState extends State<ZoomableChartISOIV> {
                           rangeY; // Mantieni la distanza costante tra minY e maxY
 
                       // Limiti verticali
-                      if (minY < 0) {
-                        minY = 0;
-                        maxY =
+                      if (minY < -0.15) {
+                        minY = -0.15;
+                        maxY = minY +
                             rangeY; // Mantieni il range quando tocchi il limite inferiore
+                      }
+
+                      if (maxY > 20) {
+                        maxY = 20;
+                        minY = maxY - rangeY;
                       }
 
                       widget.controller.updateMinMaxY(minY, maxY);
@@ -184,15 +234,24 @@ class _ZoomableChartState extends State<ZoomableChartISOIV> {
                 ),
               ),
               // Slider per lo zoom orizzontale (X), sotto il grafico
-              Slider(
-                value: zoomLevelX,
-                min: 1.0,
-                max: 5.0, // Imposta il massimo livello di zoom per X
-                divisions: 4,
-                onChanged: (double value) {
-                  _handleZoomChangeX(
-                      value); // Cambia il livello di zoom sull'asse X
-                },
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 4.0, // Altezza del track
+                  thumbShape: RoundSliderThumbShape(
+                      enabledThumbRadius: 8.0), // Dimensione del thumb
+                  overlayShape: RoundSliderOverlayShape(
+                      overlayRadius: 10.0), // Dimensione dell'overlay
+                ),
+                child: Slider(
+                  value: zoomLevelX,
+                  min: 1.0,
+                  max: 3.0, // Imposta il massimo livello di zoom per X
+                  divisions: 2,
+                  onChanged: (double value) {
+                    _handleZoomChangeX(
+                        value); // Cambia il livello di zoom sull'asse X
+                  },
+                ),
               ),
             ],
           ),
@@ -207,6 +266,8 @@ class ZoomableController {
   ValueNotifier<double> maxXNotifier;
   ValueNotifier<double> minYNotifier;
   ValueNotifier<double> maxYNotifier;
+  ValueNotifier<double>
+      zoomLevelXNotifier; // Aggiunto per sincronizzare lo zoom tra i grafici
 
   final double initialMinX;
   final double initialMaxX;
@@ -215,13 +276,15 @@ class ZoomableController {
 
   ZoomableController({
     this.initialMinX = -1,
-    this.initialMaxX = 80,
+    this.initialMaxX = 60,
     this.initialMinY = 4, // Aggiungi i valori per Y
     this.initialMaxY = 12,
   })  : minXNotifier = ValueNotifier<double>(initialMinX),
         maxXNotifier = ValueNotifier<double>(initialMaxX),
-        minYNotifier = ValueNotifier<double>(initialMinY), // Inizializza Y
-        maxYNotifier = ValueNotifier<double>(initialMaxY);
+        minYNotifier = ValueNotifier<double>(initialMinY),
+        maxYNotifier = ValueNotifier<double>(initialMaxY),
+        zoomLevelXNotifier =
+            ValueNotifier<double>(1.0); // Inizializza il livello di zoom
 
   // Metodo per resettare tutti i valori
   void reset() {
@@ -229,6 +292,7 @@ class ZoomableController {
     maxXNotifier.value = initialMaxX;
     minYNotifier.value = initialMinY;
     maxYNotifier.value = initialMaxY;
+    zoomLevelXNotifier.value = 1.0; // Resetta anche il livello di zoom X
   }
 
   // Metodo per aggiornare solo minX e maxX (scroll orizzontale)
@@ -241,5 +305,10 @@ class ZoomableController {
   void updateMinMaxY(double newMinY, double newMaxY) {
     minYNotifier.value = newMinY;
     maxYNotifier.value = newMaxY;
+  }
+
+  // Metodo per aggiornare il livello di zoom X
+  void updateZoomLevelX(double zoomLevelX) {
+    zoomLevelXNotifier.value = zoomLevelX;
   }
 }

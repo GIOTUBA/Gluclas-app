@@ -123,7 +123,7 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                   Expanded(
                     child: ZoomableChartISOIV(
                         controller: widget.controller,
-                        initialMinY: -0.1, // Limiti Y per la dose
+                        initialMinY: -0.15, // Limiti Y per la dose
                         initialMaxY: 1.5,
                         builder: (minX, maxX, minY, maxY) {
                           return LineChart(

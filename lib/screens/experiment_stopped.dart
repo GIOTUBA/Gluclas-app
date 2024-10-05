@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/language_provider.dart';
+import 'package:gluclas_app/main.dart';
 import 'package:gluclas_app/models/database.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_eu.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_chart_hyper.dart';
@@ -776,9 +777,10 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 // Funzione per salvare i dati in un file CSV
 
 // All'interno della tua funzione
-
   Future<void> _exportDataToCSV(ExperimentInfo info, List<ExperimentData> data,
       BuildContext context) async {
+    if (!mounted) return; // Verifica se il widget è montato
+
     var prefs = Provider.of<Preferences>(context, listen: false);
     int IdExp = prefs.getIdExperiment();
     DateTime tStart = info.tStart;
@@ -822,7 +824,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
       })
     ];
 
-    // Converti i dati in formato CSV con punto e virgola come delimitatore per Excel
+    // Converti i dati in formato CSV
     String csvString =
         const ListToCsvConverter(fieldDelimiter: ';').convert(csvData);
 
@@ -837,28 +839,88 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     }
 
     // Definisci il percorso del file
-    final filePath = '${directory.path}/experiment_data$IdExp.csv';
+    final filePath = '${directory!.path}/experiment_data$IdExp.csv';
+    File file = File(filePath);
+
+    // Verifica se il file esiste già
+    if (await file.exists()) {
+      bool? shouldOverwrite = await _showOverwriteDialog(context);
+      if (shouldOverwrite == null) {
+        // Se l'utente ha scelto "Cancel", termina l'operazione
+        return;
+      } else if (!shouldOverwrite) {
+        // Aggiungi un timestamp o un numero per evitare sovrascrittura
+        String newFileName =
+            'experiment_data$IdExp${DateTime.now().millisecondsSinceEpoch}.csv';
+        file = File('${directory.path}/$newFileName');
+      }
+    }
 
     // Scrivi il CSV su file
-    File file = File(filePath);
     await file.writeAsString(csvString);
 
-    // Verifica se il file esiste
+    // Verifica se il file esiste e mostra un messaggio di conferma
     if (await file.exists()) {
-      // Mostra un messaggio di conferma
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Data exported to ${directory.path}'),
-        ),
-      );
+      if (mounted) {
+        // Verifica di nuovo che il widget sia ancora montato
+        ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+          SnackBar(
+            content: Text('Data exported to ${directory.path}'),
+          ),
+        );
+      }
     } else {
-      // Se il file non esiste, mostra un messaggio di errore
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to save the file.'),
-        ),
-      );
+      if (mounted) {
+        // Verifica che il widget sia montato prima di usare context
+        ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save the file.'),
+          ),
+        );
+      }
     }
+  }
+
+// Mostra un dialog per chiedere se sovrascrivere il file esistente
+  Future<bool?> _showOverwriteDialog(BuildContext context) async {
+    bool? shouldOverwrite; // Variabile per tracciare la scelta
+
+    await showDialog(
+      barrierDismissible:
+          false, // Impedisce la chiusura del dialogo cliccando fuori
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('File already exists'),
+          content: Text('Do you want to overwrite the existing file?'),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () {
+                shouldOverwrite = true; // Imposta true per sovrascrivere
+                Navigator.of(context).pop();
+              },
+              child: Text('Yes'),
+            ),
+            TextButton(
+              onPressed: () {
+                shouldOverwrite = false; // Imposta false per non sovrascrivere
+                Navigator.of(context).pop();
+              },
+              child: Text('No'),
+            ),
+            TextButton(
+              onPressed: () {
+                shouldOverwrite = null; // Imposta null per annullare
+                Navigator.of(context).pop();
+              },
+              child: Text('Cancel'),
+            ),
+          ],
+        );
+      },
+    );
+
+    return shouldOverwrite; // Ritorna true, false, o null a seconda della scelta
   }
 
   void _showExperimentDataDialog(BuildContext context, int idExperiment) {

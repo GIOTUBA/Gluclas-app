@@ -87,7 +87,7 @@ class _BgChartISOState extends State<BgChartISO> {
               });
               return ZoomableChartISOIV(
                   controller: widget.controller,
-                  initialMinY: 3, // Limiti Y per la dose
+                  initialMinY: 3, // Limiti Y per la misura
                   initialMaxY: 12,
                   builder: (minX, maxX, minY, maxY) {
                     return LineChart(

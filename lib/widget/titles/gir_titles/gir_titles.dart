@@ -25,6 +25,14 @@ class DoseTitlesGlucose {
         : isItalian
             ? ChartsTitlesStringsIt.time
             : ChartsTitlesStringsDe.time;
+
+    // Generiamo esplicitamente i valori da visualizzare sull'asse Y (da 0.0 a 20.0 con intervallo di 0.2)
+    final List<double> valuesToShow =
+        List.generate(101, (index) => index * 0.2);
+
+    // Tolleranza per evitare problemi di confronto con valori in virgola mobile
+    const double tolerance = 0.01;
+
     return FlTitlesData(
       show: true,
       rightTitles: AxisTitles(
@@ -38,28 +46,25 @@ class DoseTitlesGlucose {
       leftTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          interval: 0.2,
+          interval: 0.2, // Intervallo di 0.2 per l'asse Y
           getTitlesWidget: (value, TitleMeta meta) {
-            final valuesToShow = List.generate(
-                8,
-                (index) =>
-                    index * 0.2); // Crea una lista con i valori desiderati
-            if (valuesToShow.contains(value)) {
+            // Confrontiamo con una tolleranza
+            if (valuesToShow.any((val) => (val - value).abs() < tolerance)) {
               return Text(
-                value.toStringAsFixed(1),
+                value.toStringAsFixed(
+                    1), // Mostra i valori con una cifra decimale
                 style: TextStyle(
                   color: GluclasAppThemeData.chartNumbersColor,
                   fontWeight: FontWeight.bold,
-                  fontSize: 8,
+                  fontSize: 8, // Aumenta la dimensione del testo se necessario
                 ),
               );
             }
-            return Container(); // Se non è un valore da visualizzare, restituisci un contenitore vuoto
+            return Container(); // Non mostrare nulla se il valore non è nella lista
           },
         ),
         axisNameWidget: Padding(
-          padding: EdgeInsets.only(
-              left: 35, top: 1), // Modifica la distanza verticale qui
+          padding: EdgeInsets.only(left: 35, top: 1),
           child: Text(girString,
               style: TextStyle(
                   fontWeight: FontWeight.bold,
@@ -74,10 +79,6 @@ class DoseTitlesGlucose {
             reservedSize: 21,
             interval: 5,
             getTitlesWidget: (value, TitleMeta meta) {
-              /*final valuesToShow = List.generate(
-                  21,
-                  (index) =>
-                      index * 24); // Crea una lista con i valori desiderati */
               return Text(
                 (value.toInt() % 5 == 0) ? value.toInt().toString() : '',
                 style: TextStyle(
@@ -86,10 +87,7 @@ class DoseTitlesGlucose {
                   fontSize: 8,
                 ),
               );
-            }
-            //  return Container(); // Se non è un valore da visualizzare, restituisci un contenitore vuoto
-            //  },
-            ),
+            }),
         axisNameWidget: Text(timeString,
             style: TextStyle(
                 fontWeight: FontWeight.bold,

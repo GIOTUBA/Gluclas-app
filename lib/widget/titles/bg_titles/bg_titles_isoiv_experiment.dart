@@ -49,23 +49,8 @@ class BgTitlesISOExp {
             //   (index) => startValue + index * interval,
             // );
             // print('Values to show: $valuesToShow');
-            List valuesToShow = [
-              1,
-              2,
-              3,
-              4,
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ];
+            List valuesToShow = List.generate(21, (index) => 0 + index * 1);
+            // print('Values to show: $valuesToShow');
 
             if (valuesToShow.contains(value)) {
               return Text(

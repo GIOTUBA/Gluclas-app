@@ -11,6 +11,7 @@ import 'package:gluclas_app/screens/landing_isoiv.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_chart.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_dialog.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso_iv_landing.dart';
+import 'package:gluclas_app/widget/charts/zoomable_chart_iso.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
@@ -51,6 +52,7 @@ class SmoothingPage extends StatefulWidget {
 }
 
 class _SmoothingPageState extends State<SmoothingPage> {
+  ZoomableController zoomController = ZoomableController();
   String? _filePath;
   List<List<dynamic>>? _csvData;
   int counterID = 0;
@@ -181,7 +183,9 @@ class _SmoothingPageState extends State<SmoothingPage> {
                   // width: double
                   // .infinity, // Imposta la larghezza al massimo disponibile
                   child: BgChartISODialog(
-                      dataPoints: dataPoints), // Usa la classe originale
+                    dataPoints: dataPoints,
+                    controller: zoomController,
+                  ), // Usa la classe originale
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,

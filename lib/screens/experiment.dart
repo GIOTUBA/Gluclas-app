@@ -408,8 +408,8 @@ class _Experiment extends State<Experiment> {
                                                         // Cambia il colore del timer in base al tempo rimanente
                                                         Color timerColor = time >
                                                                 60
-                                                            ? GluclasAppThemeData
-                                                                .secondaryColor // verde se rimangono più di 60 secondi
+                                                            ? Colors
+                                                                .black // verde se rimangono più di 60 secondi
                                                             : GluclasAppThemeData
                                                                 .errorColor; // rosso se rimangono meno di 60 secondi
 
@@ -1141,10 +1141,11 @@ class _Experiment extends State<Experiment> {
     int timeFromStart = await getTimeFromStart(context);
     TextEditingController timeFromStartController =
         TextEditingController(text: timeFromStart.toString());
+    // BuildContext dialogContext = context;
 
     showDialog(
       barrierColor: GluclasAppThemeData.barrierColor,
-      context: context,
+      context: navigatorKey.currentContext!,
       barrierDismissible: false,
       builder: (BuildContext context) {
         String measurement = ''; // Variabile per memorizzare il valore inserito
