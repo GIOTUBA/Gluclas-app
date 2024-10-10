@@ -29,12 +29,65 @@ class SettingsStringsEn {
 }
 
 class InstructionStringsEn {
-  // INSTRUCTION
-
   static const String instructions = 'Instructions';
-  static const String instructionsContent =
-      'This is the instruction for the app that helps you monitor the glucose infusion. Click down below to get started BLABLABLA';
-  static const String instructionsManual = 'Instruction Manual';
+
+  static const introductionContent =
+      "Welcome to Gluclas 2.0, the mobile app for glycemic clamp support, particularly for the ISO-IV clamp. This glycemic clamp consists of tracking the glucose absorption curve of the previously performed OGTT. After entering the patient's blood glucose measurement, the app will suggest, via a PID controller, an intravenous glucose infusion value to be administered to the patient to reach the desired glucose level.";
+  static const instructionsManual = "Instruction Manual";
+  static const sectionIntroduction = "1. Introduction";
+  // Sezione Installazione e Configurazione
+  static const sectionInstallation = "2. Installation and Setup";
+  static const installationContent =
+      "Gluclas 2.0 is designed for mobile devices running the Android operating system. To install the app, download and install the provided APK file. Follow the on-screen instructions to complete the installation and configure the app. Make sure to enable the necessary permissions for accessing storage and network.";
+
+  // Sezione Creazione Esperimento
+  static const sectionCreateExperiment = "1. Creating an Experiment";
+  static const createExperimentContent = """
+  After installing the app and selecting the language, you will be taken to the homepage where you can create a new experiment. You will then proceed to the data entry page (onboarding page), where you can enter patient data, such as patient ID, weight, age, etc. The only required fields are patient ID, weight, and the clamp type (ISO-IV). After this, you will upload the OGTT curve to be followed during the clamp by selecting it from the device. The curve uploaded will be the smoothed version provided by unipd. The final page before the experiment displays the uploaded curve for review.
+  """;
+
+  // Sezione Inizio Esperimento
+  static const sectionStartExperiment = "2. Starting the Experiment";
+  static const startExperimentContent = """
+  Once the button is pressed, the experiment begins. It is important to synchronize the start of the experiment (decide when to start, such as at -30, -10, or 0). This is agreed upon before beginning the experiment.
+  """;
+
+  // Sezione Inserimento Misura di Glicemia
+  static const sectionEnterGlycemia = "3. Entering Glycemia Measurement";
+  static const enterGlycemiaContent = """
+  When the experiment starts, the user is prompted with a pop-up dialog to enter the glycemia measurement and the time it was taken (0 being the start of the experiment). Once confirmed, the value is displayed on the experiment page, which includes a timer (set to 5 minutes), graphs for glycemia and intravenous glucose, and areas showing the last glycemia and glucose values.
+  """;
+
+  // Sezione Inserimento Valore di Glucosio Intravenoso
+  static const sectionEnterGlucose = "4. Entering Intravenous Glucose Value";
+  static const enterGlucoseContent = """
+  To activate the suggestion feature, click the "Suggestion" button located at the bottom left. The button will switch from red (off) to green (on), enabling the app's glucose infusion suggestions. Now after entering the glycemia, the user is presented with another dialog suggesting a value for intravenous glucose to be infused. The user can accept or modify this value. Both the dialogs will remain active for 1 minute, after that they will automatically close. The user can still open them with the "add" button below. The experiment proceeds until stopped via the "stop" button.
+  """;
+
+  // Sezione Esperimenti in Corso e Fermati
+  static const sectionOngoingStoppedExperiments =
+      "5. Ongoing and Stopped Experiments";
+  static const ongoingStoppedExperimentsContent = """
+  Gluclas 2.0 allows multiple experiments to run simultaneously. From the homepage, users can access ongoing experiments through the "Ongoing Experiments" button or stopped experiments through the "Stopped Experiments" button, where data can be reviewed and exported as a .csv file. Experiments can be deleted with the "Delete Stopped Experiments" button.
+  """;
+
+  // Sezione Best Practices
+  static const sectionBestPractices = "6. Best Practices";
+  static const bestPracticesContent = """
+  For safe and effective use of Gluclas 2.0, it is recommended to enter the glycemia measurement every 5 minutes, following the request from the pop-up dialog when the timer expires. However, the app supports delays in entering the data and deviations from the normal 5-minute measurement protocol.
+
+  It is important to remember that the intravenous glucose values provided by the app are only suggestions. The final decision to accept or modify them always lies with the clinician.
+  """;
+
+  // Sezione Appendice
+  static const sectionAppendix = "7. Appendix";
+  static const appendixContent = """
+  BG = Blood Glucose
+  GIR = Glucose Infusion Rate
+  """;
+
+  static const String doNotDelete =
+      'IMPORTANT: DO NOT UNINSTALL THE APPLICATION FROM THE MOBILE PHONE';
 }
 
 class OnboardingStringsEn {
@@ -102,7 +155,7 @@ class ExperimentStringsEn {
   static const String euglycemic = 'Euglycemic Clamp';
   static const String hypoglycemic = 'Hypoglycemic Clamp';
   static const String isoIV = 'Iso-IV Clamp';
-  static const String lastGIR = 'Last IV glucose infusion (g/min) : ';
+  static const String lastGIR = 'Last IV glucose infusion (ml/h) : ';
   static const String lastBG = 'Last BG measurement (mmol/l) :';
   static const String noGIR = 'No glucose infusion recorded ';
   static const String at = 'At: ';
@@ -151,7 +204,7 @@ class ExperimentStringsEn {
   static const String suggestedGIR = 'Suggested Infusion';
   static const String glucoseInfusion = 'Glucose infusion: ';
   static const String suggestionOFF = 'Suggestion OFF';
-  static const String administredGIR = 'Administered infusion (g/min)';
+  static const String administredGIR = 'Administered infusion (ml/h)';
   static const String confirmWithoutSpecifying =
       'If you confirm without specifying an alternative dose, the effective dose will be the one suggested.';
   static const String insertValidGIR = 'Error: INSERT A VALID DOSE';
@@ -160,8 +213,8 @@ class ExperimentStringsEn {
   static const String BGtime = 'BG time';
   static const String GIRtime = 'GIR time';
   static const String BG = "BG [mmol/l]";
-  static const String administeredGIRdata = 'Administered GIR [g/min]';
-  static const String suggestedGIRdata = 'Suggested GIR [g/min]';
+  static const String administeredGIRdata = 'Administered GIR [ml/h]';
+  static const String suggestedGIRdata = 'Suggested GIR [ml/h]';
   static const String experimentData = "Experiment Data";
   static const String loadingError = 'Error loading data';
   static const String noData = 'No data available';
@@ -188,7 +241,7 @@ class ConfirmationDialogsStringsEn {
 class ChartsTitlesStringsEn {
   static const String BG = 'BG [mmol/l]';
   static const String time = 'Time [minutes]';
-  static const String GIR = 'GIR [g/min]';
+  static const String GIR = 'GIR [ml/h]';
   static const String suggestedGIR = 'Suggested Infusion';
   static const String administeredGIR = 'Administered infusion';
 }

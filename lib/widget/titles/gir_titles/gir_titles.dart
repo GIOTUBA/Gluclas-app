@@ -28,7 +28,9 @@ class DoseTitlesGlucose {
 
     // Generiamo esplicitamente i valori da visualizzare sull'asse Y (da 0.0 a 20.0 con intervallo di 0.2)
     final List<double> valuesToShow =
-        List.generate(101, (index) => index * 0.2);
+        List.generate(101, (index) => index * 0.2 * 600);
+
+    print("valuesToShow: $valuesToShow");
 
     // Tolleranza per evitare problemi di confronto con valori in virgola mobile
     const double tolerance = 0.01;
@@ -46,7 +48,7 @@ class DoseTitlesGlucose {
       leftTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          interval: 0.2, // Intervallo di 0.2 per l'asse Y
+          interval: 0.2 * 600, // Intervallo di 0.2 per l'asse Y
           getTitlesWidget: (value, TitleMeta meta) {
             // Confrontiamo con una tolleranza
             if (valuesToShow.any((val) => (val - value).abs() < tolerance)) {

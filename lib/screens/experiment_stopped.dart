@@ -296,8 +296,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                         // Se il dato esiste, prosegui con l'interfaccia
                         DateTime? tStart = snapshotTstart.data;
 
-                        tStart = DateTime(tStart!.year, tStart.month,
-                            tStart.day, tStart.hour, tStart.minute);
+                        // tStart = DateTime(tStart!.year, tStart.month,
+                        //     tStart.day, tStart.hour, tStart.minute);
 
                         return FutureBuilder(
                             future: dbr.findLastExperimentDataByIdExp(
@@ -410,7 +410,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                                                   .smallerFontSize),
                                                     ),
                                                     Text(
-                                                      ('$hourandminutes_meas ($minuteFromStart_meas_string min)'),
+                                                      ('$minuteFromStart_meas_string min ($hourandminutes_meas)'),
                                                       style: TextStyle(
                                                         fontWeight:
                                                             FontWeight.bold,
@@ -484,7 +484,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                                                         .smallerFontSize),
                                                           ),
                                                           Text(
-                                                            ('$hourandminutes_dose ($minuteFromStart_dose_string min)'),
+                                                            ('$minuteFromStart_dose_string min ($hourandminutes_dose)'),
                                                             style: TextStyle(
                                                               fontWeight:
                                                                   FontWeight
@@ -784,8 +784,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     var prefs = Provider.of<Preferences>(context, listen: false);
     int IdExp = prefs.getIdExperiment();
     DateTime tStart = info.tStart;
-    tStart = DateTime(info.tStart.year, info.tStart.month, info.tStart.day,
-        info.tStart.hour, info.tStart.minute);
+    // tStart = DateTime(info.tStart.year, info.tStart.month, info.tStart.day,
+    //     info.tStart.hour, info.tStart.minute);
 
     // Crea i dati per il CSV
     List<List<dynamic>> csvData = [
@@ -795,8 +795,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         'OGTT BG value [mmol/l]',
         'BG [mmol/l]',
         'GIR time',
-        'GIR actual [g/min]',
-        'GIR suggested [g/min]'
+        'GIR actual [ml/h]',
+        'GIR suggested [ml/h]'
       ],
       ...data.map((row) {
         int minutesFromStart =
@@ -1072,28 +1072,29 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
     String typeOfClamp = experimentInfo.typeofclamp;
     DateTime tStart = experimentInfo.tStart;
-    tStart = DateTime(
-        experimentInfo.tStart.year,
-        experimentInfo.tStart.month,
-        experimentInfo.tStart.day,
-        experimentInfo.tStart.hour,
-        experimentInfo.tStart.minute);
+    // tStart = DateTime(
+    //     experimentInfo.tStart.year,
+    //     experimentInfo.tStart.month,
+    //     experimentInfo.tStart.day,
+    //     experimentInfo.tStart.hour,
+    //     experimentInfo.tStart.minute);
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
         columnSpacing: 20.0,
         columns: [
-          DataColumn(
-            label: Text(
-              isEnglish
-                  ? ExperimentStringsEn.timeFromStart
-                  : isItalian
-                      ? ExperimentStringsIt.timeFromStart
-                      : ExperimentStringsDe.timeFromStart,
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
+          // DataColumn(
+          //   label: Text(
+          //     isEnglish
+          //         ? ExperimentStringsEn.timeFromStart
+          //         : isItalian
+          //             ? ExperimentStringsIt.timeFromStart
+          //             : ExperimentStringsDe.timeFromStart,
+          //     style: TextStyle(fontWeight: FontWeight.bold),
+          //   ),
+          // ),
+
           DataColumn(
             label: Text(
               isEnglish
@@ -1168,12 +1169,12 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
           return DataRow(
             cells: [
+              // DataCell(Text(
+              //   minutesFromStart.toString(),
+              //   style: TextStyle(color: Colors.blueGrey),
+              // )),
               DataCell(Text(
-                minutesFromStart.toString(),
-                style: TextStyle(color: Colors.blueGrey),
-              )),
-              DataCell(Text(
-                "${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')}",
+                " $minutesFromStart (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
                 style: TextStyle(color: Colors.blueGrey),
               )),
               if (typeOfClamp == ExperimentStringsEn.isoIV ||
@@ -1190,7 +1191,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(
-                "${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')}",
+                " $minutesFromStart (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(

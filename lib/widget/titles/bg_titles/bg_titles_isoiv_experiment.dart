@@ -8,7 +8,7 @@ import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:provider/provider.dart';
 
 class BgTitlesISOExp {
-  static getTitleData(BuildContext context) {
+  static getTitleData(BuildContext context, double minX, double maxX) {
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
     final isEnglish = languageProvider.currentLanguage == 'en';
@@ -25,6 +25,11 @@ class BgTitlesISOExp {
         : isItalian
             ? ChartsTitlesStringsIt.time
             : ChartsTitlesStringsDe.time;
+
+    // Calcola l'intervallo dinamico per i titoli sull'asse X basato su minX e maxX
+    double xRange = maxX - minX;
+    double xInterval = _getXInterval(xRange);
+
     return FlTitlesData(
       show: true,
       rightTitles: AxisTitles(
@@ -40,17 +45,7 @@ class BgTitlesISOExp {
           showTitles: true,
           interval: 1,
           getTitlesWidget: (value, TitleMeta meta) {
-            final startValue = 40 / 18;
-            final endValue = 380 / 18;
-            final interval = 1;
-
-            // final valuesToShow = List.generate(
-            //   ((endValue - startValue) / interval).toInt() + 1,
-            //   (index) => startValue + index * interval,
-            // );
-            // print('Values to show: $valuesToShow');
-            List valuesToShow = List.generate(21, (index) => 0 + index * 1);
-            // print('Values to show: $valuesToShow');
+            List valuesToShow = List.generate(2001, (index) => 0 + index * 1);
 
             if (valuesToShow.contains(value)) {
               return Text(
@@ -80,21 +75,35 @@ class BgTitlesISOExp {
         sideTitles: SideTitles(
             showTitles: true,
             reservedSize: 22,
-            interval: 5,
+            interval: xInterval, // Usa l'intervallo dinamico basato sul range X
             getTitlesWidget: (value, TitleMeta meta) {
               return Text(
-                (value.toInt() % 5 == 0) ? value.toInt().toString() : '',
+                (value.toInt() % xInterval == 0)
+                    ? value.toInt().toString()
+                    : '',
                 style: TextStyle(
                   color: GluclasAppThemeData.chartNumbersColor,
                   fontWeight: FontWeight.bold,
                   fontSize: 8,
                 ),
               );
-            }
-            //  return Container(); // Se non è un valore da visualizzare, restituisci un contenitore vuoto
-            //  },
-            ),
+            }),
       ),
     );
+  }
+
+  // Funzione che calcola l'intervallo dei titoli X basato sul range corrente
+  static double _getXInterval(double xRange) {
+    if (xRange > 200) {
+      return 50; // Intervallo maggiore se il range è molto grande
+    } else if (xRange > 100) {
+      return 20;
+    } else if (xRange > 50) {
+      return 10;
+    } else if (xRange > 20) {
+      return 5;
+    } else {
+      return 2; // Intervallo più piccolo per range ridotti
+    }
   }
 }

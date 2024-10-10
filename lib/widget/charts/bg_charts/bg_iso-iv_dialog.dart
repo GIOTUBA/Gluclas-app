@@ -44,20 +44,6 @@ class _BgChartISODialogState extends State<BgChartISODialog> {
                 initialMaxY: 12,
 
                 builder: (minX, maxX, minY, maxY) {
-                  // Calcola i limiti dell'asse Y basati sui dati
-                  // double minY = widget.dataPoints.isNotEmpty
-                  //     ? widget.dataPoints
-                  //             .map((e) => e.y)
-                  //             .reduce((a, b) => a < b ? a : b) -
-                  //         10 / 18
-                  //     : 0;
-                  // double maxY = widget.dataPoints.isNotEmpty
-                  //     ? widget.dataPoints
-                  //             .map((e) => e.y)
-                  //             .reduce((a, b) => a > b ? a : b) +
-                  //         10 / 18
-                  //     : 10;
-
                   return LineChart(
                     LineChartData(
                       backgroundColor: GluclasAppThemeData.tertiaryColor,
@@ -67,7 +53,8 @@ class _BgChartISODialogState extends State<BgChartISODialog> {
                       minY: minY,
                       maxY: maxY,
                       lineTouchData: LineTouchData(enabled: true),
-                      titlesData: BgTitlesISOExp.getTitleData(context),
+                      titlesData:
+                          BgTitlesISOExp.getTitleData(context, minX, maxX),
                       gridData: FlGridData(
                         show: true,
                         verticalInterval: 5,

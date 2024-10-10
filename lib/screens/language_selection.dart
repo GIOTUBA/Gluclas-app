@@ -31,6 +31,7 @@ class LanguageSelectionPage extends StatelessWidget {
                 ),
               ),
               SizedBox(height: 30),
+              // English button (enabled)
               ElevatedButton(
                 onPressed: () async {
                   await languageProvider.setLanguage('en');
@@ -48,55 +49,44 @@ class LanguageSelectionPage extends StatelessWidget {
                       fontSize: 18, color: GluclasAppThemeData.textColor),
                 ),
                 style: ElevatedButton.styleFrom(
-                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24), backgroundColor: GluclasAppThemeData.secondaryColor,
+                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+                  backgroundColor: GluclasAppThemeData.secondaryColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
               ),
               SizedBox(height: 20),
+              // Italian button (disabled)
               ElevatedButton(
-                onPressed: () async {
-                  await languageProvider.setLanguage('it');
-                  prefs.setIsLanguageSelected(true);
-
-                  Navigator.pushNamedAndRemoveUntil(
-                    context,
-                    HomePage.routename,
-                    (route) => false,
-                  );
-                },
+                onPressed: null, // Disable the button
                 child: Text(
                   'Italiano',
                   style: TextStyle(
                       fontSize: 18, color: GluclasAppThemeData.textColor),
                 ),
                 style: ElevatedButton.styleFrom(
-                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24), backgroundColor: GluclasAppThemeData.secondaryColor,
+                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+                  backgroundColor:
+                      Colors.grey, // Set the disabled color to grey
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
               ),
               SizedBox(height: 20),
+              // German button (disabled)
               ElevatedButton(
-                onPressed: () async {
-                  await languageProvider.setLanguage('de');
-                  prefs.setIsLanguageSelected(true);
-
-                  Navigator.pushNamedAndRemoveUntil(
-                    context,
-                    HomePage.routename,
-                    (route) => false,
-                  );
-                },
+                onPressed: null, // Disable the button
                 child: Text(
                   'Deutsch',
                   style: TextStyle(
                       fontSize: 18, color: GluclasAppThemeData.textColor),
                 ),
                 style: ElevatedButton.styleFrom(
-                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24), backgroundColor: GluclasAppThemeData.secondaryColor,
+                  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+                  backgroundColor:
+                      Colors.grey, // Set the disabled color to grey
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

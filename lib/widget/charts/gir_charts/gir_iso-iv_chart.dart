@@ -6,6 +6,7 @@ import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
+import 'package:gluclas_app/widget/titles/gir_titles/gir_titles_isoiv.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/experiment_data.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
@@ -45,12 +46,12 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
         Provider.of<DatabaseRepository>(context, listen: false);
     var experimentInfo = await databaseRepository.findOneExperiment(idExp);
     tStart = experimentInfo!.tStart;
-    tStart = DateTime(
-        experimentInfo.tStart.year,
-        experimentInfo.tStart.month,
-        experimentInfo.tStart.day,
-        experimentInfo.tStart.hour,
-        experimentInfo.tStart.minute);
+    // tStart = DateTime(
+    //     experimentInfo.tStart.year,
+    //     experimentInfo.tStart.month,
+    //     experimentInfo.tStart.day,
+    //     experimentInfo.tStart.hour,
+    //     experimentInfo.tStart.minute);
   }
 
   @override
@@ -80,6 +81,8 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
           future: dbr.findExperimentDataWithoutWrongDose(idExp),
           builder: (context, snapshot) {
             if (snapshot.hasData) {
+              List<ExperimentData> sortedData = snapshot.data!;
+              sortedData.sort((a, b) => a.time_dose.compareTo(b.time_dose));
               return Column(
                 children: [
                   Container(
@@ -123,8 +126,8 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                   Expanded(
                     child: ZoomableChartISOIV(
                         controller: widget.controller,
-                        initialMinY: -0.15, // Limiti Y per la dose
-                        initialMaxY: 1.5,
+                        initialMinY: -0.15 * 600, // Limiti Y per la dose
+                        initialMaxY: 2 * 600,
                         builder: (minX, maxX, minY, maxY) {
                           return LineChart(
                             LineChartData(
@@ -136,12 +139,12 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                               minY: minY,
                               maxY: maxY,
                               lineTouchData: LineTouchData(enabled: true),
-                              titlesData:
-                                  DoseTitlesGlucose.getTitleData(context),
+                              titlesData: DoseTitlesGlucoseISOIV.getTitleData(
+                                  context, minX, maxX),
                               gridData: FlGridData(
                                 show: true,
                                 verticalInterval: 5,
-                                horizontalInterval: 0.2,
+                                horizontalInterval: 0.2 * 600,
                                 getDrawingHorizontalLine: (value) {
                                   return FlLine(
                                     color: GluclasAppThemeData.gridColor,
@@ -165,6 +168,39 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                               lineBarsData: [
                                 LineChartBarData(
                                   spots: snapshot.data!
+                                      .where(
+                                          (data) => data.suggested_dose != -0.1)
+                                      .map((data) => FlSpot(
+                                          data.time_dose
+                                              .difference(tStart)
+                                              .inMinutes
+                                              .toDouble(),
+                                          double.parse(data.suggested_dose
+                                              .toStringAsFixed(
+                                                  2)))) // Approssimazione a due cifre decimali
+                                      .toList(),
+                                  isStepLineChart: true,
+                                  color: GluclasAppThemeData
+                                      .suggestedInfusionColor,
+                                  barWidth: 4.0,
+                                  dashArray: [5, 5],
+                                  dotData: FlDotData(
+                                    show: true,
+                                    getDotPainter:
+                                        (spot, percent, barData, index) {
+                                      return FlDotCirclePainter(
+                                        radius:
+                                            8, // Dimensione più grande per i dati suggeriti
+                                        color: GluclasAppThemeData
+                                            .suggestedInfusionColor,
+                                        strokeWidth: 2,
+                                        strokeColor: Colors.white,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                LineChartBarData(
+                                  spots: snapshot.data!
                                       .map((data) => FlSpot(
                                           data.time_dose
                                               .difference(tStart)
@@ -183,31 +219,15 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                     getDotPainter:
                                         (spot, percent, barData, index) {
                                       return FlDotCirclePainter(
-                                        radius: 7,
+                                        radius:
+                                            5, // Dimensione più piccola per i dati actual
                                         color: GluclasAppThemeData
                                             .actualInfusionColor,
-                                        strokeWidth: 2,
+                                        strokeWidth: 1,
                                         strokeColor: Colors.white,
                                       );
                                     },
                                   ),
-                                ),
-                                LineChartBarData(
-                                  spots: snapshot.data!
-                                      .where(
-                                          (data) => data.suggested_dose != -0.1)
-                                      .map((data) => FlSpot(
-                                          data.time_dose
-                                              .difference(tStart)
-                                              .inMinutes
-                                              .toDouble(),
-                                          double.parse(data.suggested_dose
-                                              .toStringAsFixed(
-                                                  2)))) // Approssimazione a due cifre decimali
-                                      .toList(),
-                                  isStepLineChart: true,
-                                  color: GluclasAppThemeData
-                                      .suggestedInfusionColor,
                                 ),
                               ],
                             ),

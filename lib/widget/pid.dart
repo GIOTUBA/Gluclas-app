@@ -55,12 +55,12 @@ class PIDController {
       int ticGlobal = experimentData!.time_tic;
       DateTime tStart = experimentInfo.tStart;
       print("questa è tStart $tStart");
-      tStart = DateTime(
-          experimentInfo.tStart.year,
-          experimentInfo.tStart.month,
-          experimentInfo.tStart.day,
-          experimentInfo.tStart.hour,
-          experimentInfo.tStart.minute);
+      // tStart = DateTime(
+      //     experimentInfo.tStart.year,
+      //     experimentInfo.tStart.month,
+      //     experimentInfo.tStart.day,
+      //     experimentInfo.tStart.hour,
+      //     experimentInfo.tStart.minute);
       print("questa è tStart dopo$tStart");
       DateTime tNow = experimentData.time_measurement;
       minutesFromStart = tNow.difference(tStart).inMinutes;
@@ -212,6 +212,8 @@ class PIDController {
     if (u < 0) {
       u = 0;
     }
+
+    u = u * 600; // convert in ml/h  (glucose 10%)
 
     return ControlAction(u, sumError);
   }

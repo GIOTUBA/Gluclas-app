@@ -66,8 +66,8 @@ class _DoseLineChartWidgetState extends State<GirChartEu> {
               return Text('Error fetching start time');
             } else {
               tStart = startTimeSnapshot.data!;
-              tStart = DateTime(tStart.year, tStart.month, tStart.day,
-                  tStart.hour, tStart.minute);
+              // tStart = DateTime(tStart.year, tStart.month, tStart.day,
+              //     tStart.hour, tStart.minute);
 
               return FutureBuilder<List<ExperimentData>>(
                   future: dbr.findExperimentDataWithoutWrongDose(idExp),

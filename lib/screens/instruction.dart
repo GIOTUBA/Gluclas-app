@@ -15,13 +15,20 @@ class InstructionPage extends StatelessWidget {
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
 
+    // Usa una funzione che seleziona la stringa corretta
+    String getString(Function() en, Function() it, Function() de) {
+      if (isEnglish) return en();
+      if (isItalian) return it();
+      if (isGerman) return de();
+      return en(); // Default to English in case no match
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEnglish
-            ? InstructionStringsEn.instructionsManual
-            : isItalian
-                ? InstructionStringsIt.instructionsManual
-                : InstructionStringsDe.instructionsManual),
+        title: Text(getString(
+            () => InstructionStringsEn.instructionsManual,
+            () => InstructionStringsIt.instructionsManual,
+            () => InstructionStringsDe.instructionsManual)),
         backgroundColor: GluclasAppThemeData.primaryColor,
       ),
       body: Padding(
@@ -31,26 +38,218 @@ class InstructionPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                isEnglish
-                    ? InstructionStringsEn.instructionsManual
-                    : isItalian
-                        ? InstructionStringsIt.instructionsManual
-                        : InstructionStringsDe.instructionsManual,
+                getString(
+                    () => InstructionStringsEn.doNotDelete,
+                    () => InstructionStringsIt.doNotDelete,
+                    () => InstructionStringsDe.doNotDelete),
                 style: TextStyle(
-                  fontSize: 20,
+                  color: Colors.red,
                   fontWeight: FontWeight.bold,
+                  fontSize: 16,
                 ),
               ),
-              SizedBox(height: 10),
-              Text(
-                isEnglish
-                    ? InstructionStringsEn.instructionsContent
-                    : isItalian
-                        ? InstructionStringsIt.instructionsContent
-                        : InstructionStringsDe.instructionsContent,
-                style: TextStyle(fontSize: 16),
+              SizedBox(height: 20),
+              ExpansionTile(
+                title: Text(
+                  getString(
+                    () => InstructionStringsEn.sectionIntroduction,
+                    () => InstructionStringsIt.sectionIntroduction,
+                    () => InstructionStringsDe.sectionIntroduction,
+                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Text(
+                      getString(
+                        () => InstructionStringsEn.introductionContent,
+                        () => InstructionStringsIt.introductionContent,
+                        () => InstructionStringsDe.introductionContent,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              // Aggiungi qui il contenuto del manuale
+              ExpansionTile(
+                title: Text(
+                  getString(
+                    () => InstructionStringsEn.sectionInstallation,
+                    () => InstructionStringsIt.sectionInstallation,
+                    () => InstructionStringsDe.sectionInstallation,
+                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Text(
+                      getString(
+                        () => InstructionStringsEn.installationContent,
+                        () => InstructionStringsIt.installationContent,
+                        () => InstructionStringsDe.installationContent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ExpansionTile(
+                title: Text(
+                  getString(
+                    () => InstructionStringsEn.sectionCreateExperiment,
+                    () => InstructionStringsIt.sectionCreateExperiment,
+                    () => InstructionStringsDe.sectionCreateExperiment,
+                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Text(
+                      getString(
+                        () => InstructionStringsEn.createExperimentContent,
+                        () => InstructionStringsIt.createExperimentContent,
+                        () => InstructionStringsDe.createExperimentContent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ExpansionTile(
+                title: Text(
+                  getString(
+                    () => InstructionStringsEn.sectionStartExperiment,
+                    () => InstructionStringsIt.sectionStartExperiment,
+                    () => InstructionStringsDe.sectionStartExperiment,
+                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Text(
+                      getString(
+                        () => InstructionStringsEn.startExperimentContent,
+                        () => InstructionStringsIt.startExperimentContent,
+                        () => InstructionStringsDe.startExperimentContent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ExpansionTile(
+                title: Text(
+                  getString(
+                    () => InstructionStringsEn.sectionEnterGlycemia,
+                    () => InstructionStringsIt.sectionEnterGlycemia,
+                    () => InstructionStringsDe.sectionEnterGlycemia,
+                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Text(
+                      getString(
+                        () => InstructionStringsEn.enterGlycemiaContent,
+                        () => InstructionStringsIt.enterGlycemiaContent,
+                        () => InstructionStringsDe.enterGlycemiaContent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ExpansionTile(
+                title: Text(
+                  getString(
+                    () => InstructionStringsEn.sectionEnterGlucose,
+                    () => InstructionStringsIt.sectionEnterGlucose,
+                    () => InstructionStringsDe.sectionEnterGlucose,
+                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Text(
+                      getString(
+                        () => InstructionStringsEn.enterGlucoseContent,
+                        () => InstructionStringsIt.enterGlucoseContent,
+                        () => InstructionStringsDe.enterGlucoseContent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ExpansionTile(
+                title: Text(
+                  getString(
+                    () => InstructionStringsEn.sectionOngoingStoppedExperiments,
+                    () => InstructionStringsIt.sectionOngoingStoppedExperiments,
+                    () => InstructionStringsDe.sectionOngoingStoppedExperiments,
+                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Text(
+                      getString(
+                        () => InstructionStringsEn
+                            .ongoingStoppedExperimentsContent,
+                        () => InstructionStringsIt
+                            .ongoingStoppedExperimentsContent,
+                        () => InstructionStringsDe
+                            .ongoingStoppedExperimentsContent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ExpansionTile(
+                title: Text(
+                  getString(
+                    () => InstructionStringsEn.sectionBestPractices,
+                    () => InstructionStringsIt.sectionBestPractices,
+                    () => InstructionStringsDe.sectionBestPractices,
+                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Text(
+                      getString(
+                        () => InstructionStringsEn.bestPracticesContent,
+                        () => InstructionStringsIt.bestPracticesContent,
+                        () => InstructionStringsDe.bestPracticesContent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ExpansionTile(
+                title: Text(
+                  getString(
+                    () => InstructionStringsEn.sectionAppendix,
+                    () => InstructionStringsIt.sectionAppendix,
+                    () => InstructionStringsDe.sectionAppendix,
+                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Text(
+                      getString(
+                        () => InstructionStringsEn.appendixContent,
+                        () => InstructionStringsIt.appendixContent,
+                        () => InstructionStringsDe.appendixContent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

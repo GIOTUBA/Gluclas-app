@@ -46,12 +46,13 @@ class _BgChartISOState extends State<BgChartISO> {
     var exp = await databaseRepository.findOneExperiment(idExp);
     var experimentInfo = await databaseRepository.findOneExperiment(idExp);
     tStart = experimentInfo!.tStart;
-    tStart = DateTime(
-        experimentInfo.tStart.year,
-        experimentInfo.tStart.month,
-        experimentInfo.tStart.day,
-        experimentInfo.tStart.hour,
-        experimentInfo.tStart.minute);
+    print("questa è tStart $tStart");
+    // tStart = DateTime(
+    //     experimentInfo.tStart.year,
+    //     experimentInfo.tStart.month,
+    //     experimentInfo.tStart.day,
+    //     experimentInfo.tStart.hour,
+    //     experimentInfo.tStart.minute);
 
     if (exp != null) {
       setState(() {
@@ -79,12 +80,11 @@ class _BgChartISOState extends State<BgChartISO> {
           future: dbr.findExperimentData(idExp),
           builder: (context, snapshot) {
             if (snapshot.hasData) {
-              // Debug per visualizzare i valori temporali
-              snapshot.data!.forEach((data) {
-                // print(
-                //     "Measurement: ${data.measurements}, Time: ${data.time_measurement}");
-                // print("tstart: $tStart");
-              });
+              // Ordina i dati per time_measurement rispetto a tStart
+              List<ExperimentData> sortedData = snapshot.data!;
+              sortedData.sort(
+                  (a, b) => a.time_measurement.compareTo(b.time_measurement));
+
               return ZoomableChartISOIV(
                   controller: widget.controller,
                   initialMinY: 3, // Limiti Y per la misura
@@ -99,7 +99,8 @@ class _BgChartISOState extends State<BgChartISO> {
                         minY: minY,
                         maxY: maxY,
                         lineTouchData: LineTouchData(enabled: true),
-                        titlesData: BgTitlesISOExp.getTitleData(context),
+                        titlesData:
+                            BgTitlesISOExp.getTitleData(context, minX, maxX),
                         gridData: FlGridData(
                           show: true,
                           verticalInterval: 5,
@@ -125,7 +126,7 @@ class _BgChartISOState extends State<BgChartISO> {
                         ),
                         lineBarsData: [
                           LineChartBarData(
-                            spots: snapshot.data!
+                            spots: sortedData
                                 .map((data) => FlSpot(
                                     data.time_measurement
                                         .difference(tStart)
@@ -135,6 +136,7 @@ class _BgChartISOState extends State<BgChartISO> {
                                 .toList(),
                             isCurved: true,
                             curveSmoothness: 0.1,
+                            color: GluclasAppThemeData.actualInfusionColor,
                           ),
                           LineChartBarData(
                               show: true,

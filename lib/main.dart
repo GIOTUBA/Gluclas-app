@@ -58,6 +58,7 @@ class GluclasApp extends StatelessWidget {
     //     Provider.of<ThemeNotifier>(context); // Accedi al ThemeNotifie
     bool thereIsExperiment = prefs.getIsExperiment();
     bool languageBool = prefs.getIsLanguageSelected();
+    languageBool = true;
     // Widget initialRoute = thereIsExperiment ? Experiment() : HomePage();
     Widget initialRoute;
     if (!languageBool) {

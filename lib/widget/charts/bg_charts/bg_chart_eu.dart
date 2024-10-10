@@ -42,8 +42,8 @@ class _MeasurementLineChartWidgetState extends State<BgChartEu> {
           return Center(child: Text('Error: ${snapshot.error}'));
         } else {
           tStart = snapshot.data!;
-          tStart = DateTime(tStart.year, tStart.month, tStart.day, tStart.hour,
-              tStart.minute);
+          // tStart = DateTime(tStart.year, tStart.month, tStart.day, tStart.hour,
+          //     tStart.minute);
 
           return FutureBuilder<List<ExperimentData>>(
             future: databaseRepository.findExperimentData(idExp),

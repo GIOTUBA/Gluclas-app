@@ -161,8 +161,35 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
     print("ogtt_curve: $ogtt_curve");
     List<double> time_list = convertStringToList(time_curve);
     List<double> ogtt_list = convertStringToList(ogtt_curve);
+
+    if (ogtt_list.length < 300) {
+      double lastValue = ogtt_list.last;
+      for (int i = ogtt_list.length; i < 300; i++) {
+        ogtt_list.add(
+            lastValue); // Aggiungi l'ultimo valore ripetuto fino a 300 campioni
+      }
+    }
+
+    // Allunga la curva dei tempi fino a 300 campioni
+    if (time_list.length < 301) {
+      double lastTime = time_list.last;
+      int initialLength = time_list.length;
+      for (int i = initialLength; i < 301; i++) {
+        time_list.add(lastTime +
+            (i -
+                initialLength +
+                1)); // Aggiungi nuovi tempi lineari correttamente
+      }
+    }
+
     List<FlSpot> smoothedDataPoints_adjusted =
         convertToFlSpots(Vector.fromList(ogtt_list), time_list);
+
+    print(
+        "length of smoothedDataPoints_adjusted: ${smoothedDataPoints_adjusted.length}");
+
+    print(
+        "last value of smoothedDataPoints_adjusted: ${smoothedDataPoints_adjusted.last}");
 
     _insertExperimentInfo(dbr, id, smoothedDataPoints_adjusted);
 
