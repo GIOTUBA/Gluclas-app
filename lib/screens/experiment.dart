@@ -199,6 +199,15 @@ class _Experiment extends State<Experiment> {
       _dosedialogTimerController,
     );
 
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    print("screenWidth: $screenWidth");
+    print("screenHeight: $screenHeight");
+    //
+
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
 
@@ -243,7 +252,7 @@ class _Experiment extends State<Experiment> {
             BottomNavigationBarItem(
               icon: LiteRollingSwitch(
                 value: suggestionON,
-                width: 100,
+                width: screenHeight / 784 * 100,
                 textOn: 'ON',
                 textOff: 'OFF',
                 colorOn: GluclasAppThemeData.secondaryColor,
@@ -279,7 +288,7 @@ class _Experiment extends State<Experiment> {
                 onPressed: () {
                   setState(() {});
                 },
-                elevation: 8,
+                elevation: 6,
                 child: DropdownButtonHideUnderline(
                   child: PopupMenuButton<String>(
                     icon: Container(
@@ -291,7 +300,9 @@ class _Experiment extends State<Experiment> {
                       ),
                       child: Icon(
                         Icons.add,
-                        size: 30.0, // Dimensione più grande per l'icona "+"
+                        size: screenHeight /
+                            784 *
+                            30.0, // Dimensione più grande per l'icona "+"
                         color: GluclasAppThemeData
                             .tertiaryColor, // Colore bianco per l'icona "+"
                       ),
@@ -344,7 +355,7 @@ class _Experiment extends State<Experiment> {
                         }
                       }
                     },
-                    offset: const Offset(0, -120),
+                    offset: Offset(0, -screenHeight / 784 * 120),
                   ),
                 ),
               ),
@@ -360,7 +371,7 @@ class _Experiment extends State<Experiment> {
                     // tooltip: 'stop',
                     onPressed: () => dialogs.showConfirmationDialogStopped(
                         context, repository, idExp),
-                    iconSize: 50,
+                    iconSize: screenHeight / 784 * 50,
                   ),
                 ]),
                 label: ('Stop')),
@@ -403,7 +414,8 @@ class _Experiment extends State<Experiment> {
                                               .smallFontSize)),
                                 ]),
                             Padding(
-                              padding: const EdgeInsets.only(left: 65.0),
+                              padding: EdgeInsets.only(
+                                  left: screenHeight / 784 * 75.0),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -617,67 +629,67 @@ class _Experiment extends State<Experiment> {
                             ),
                           ],
                         ),
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Row(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  Text("time:",
-                                      style: TextStyle(
-                                          fontSize: GluclasAppThemeData
-                                                  .mediumFontSize +
-                                              1)),
-                                ]),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Consumer<DatabaseRepository>(
-                                    builder: (context, dbr, child) {
-                                  return FutureBuilder<int>(
-                                    future: getTimeFromStart(context),
-                                    builder: (context, snapshotTimeFromStart) {
-                                      if (snapshotTimeFromStart
-                                              .connectionState ==
-                                          ConnectionState.done) {
-                                        if (snapshotTimeFromStart.hasData) {
-                                          return RichText(
-                                            text: TextSpan(
-                                              children: [
-                                                TextSpan(
-                                                  text:
-                                                      '${snapshotTimeFromStart.data}', // Il numero dei minuti
-                                                  style: TextStyle(
-                                                    fontSize:
-                                                        24, // Grandezza del numero
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.black,
-                                                  ),
-                                                ),
-                                                TextSpan(
-                                                  text:
-                                                      ' min', // La scritta "min"
-                                                  style: TextStyle(
-                                                    fontSize:
-                                                        18, // Grandezza diversa per "min"
-                                                    fontWeight:
-                                                        FontWeight.normal,
-                                                    color: Colors.black,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          );
-                                        }
-                                      }
-                                      return CircularProgressIndicator(); // Show a loader if the time isn't ready
-                                    },
-                                  );
-                                }),
-                              ],
-                            ),
-                          ],
-                        ),
+                        // Column(
+                        //   mainAxisAlignment: MainAxisAlignment.center,
+                        //   children: [
+                        //     const Row(
+                        //         mainAxisAlignment: MainAxisAlignment.start,
+                        //         children: [
+                        //           Text("time:",
+                        //               style: TextStyle(
+                        //                   fontSize: GluclasAppThemeData
+                        //                           .mediumFontSize +
+                        //                       1)),
+                        //         ]),
+                        //     Row(
+                        //       mainAxisAlignment: MainAxisAlignment.center,
+                        //       children: [
+                        //         Consumer<DatabaseRepository>(
+                        //             builder: (context, dbr, child) {
+                        //           return FutureBuilder<int>(
+                        //             future: getTimeFromStart(context),
+                        //             builder: (context, snapshotTimeFromStart) {
+                        //               if (snapshotTimeFromStart
+                        //                       .connectionState ==
+                        //                   ConnectionState.done) {
+                        //                 if (snapshotTimeFromStart.hasData) {
+                        //                   return RichText(
+                        //                     text: TextSpan(
+                        //                       children: [
+                        //                         TextSpan(
+                        //                           text:
+                        //                               '${snapshotTimeFromStart.data}', // Il numero dei minuti
+                        //                           style: TextStyle(
+                        //                             fontSize:
+                        //                                 24, // Grandezza del numero
+                        //                             fontWeight: FontWeight.bold,
+                        //                             color: Colors.black,
+                        //                           ),
+                        //                         ),
+                        //                         TextSpan(
+                        //                           text:
+                        //                               ' min', // La scritta "min"
+                        //                           style: TextStyle(
+                        //                             fontSize:
+                        //                                 18, // Grandezza diversa per "min"
+                        //                             fontWeight:
+                        //                                 FontWeight.normal,
+                        //                             color: Colors.black,
+                        //                           ),
+                        //                         ),
+                        //                       ],
+                        //                     ),
+                        //                   );
+                        //                 }
+                        //               }
+                        //               return CircularProgressIndicator(); // Show a loader if the time isn't ready
+                        //             },
+                        //           );
+                        //         }),
+                        //       ],
+                        //     ),
+                        //   ],
+                        // ),
                       ],
                     )),
 
@@ -739,7 +751,9 @@ class _Experiment extends State<Experiment> {
                       });
                 }),
 
-                Divider(height: 16, color: GluclasAppThemeData.trasparentColor),
+                Divider(
+                    height: screenHeight / 784 * 16,
+                    color: GluclasAppThemeData.trasparentColor),
 
                 Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                   return FutureBuilder(
@@ -806,7 +820,9 @@ class _Experiment extends State<Experiment> {
                       });
                 }),
 
-                Divider(height: 8, color: GluclasAppThemeData.trasparentColor),
+                Divider(
+                    height: screenHeight / 784 * 8,
+                    color: GluclasAppThemeData.trasparentColor),
 
                 Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                   return FutureBuilder<DateTime?>(
@@ -886,12 +902,13 @@ class _Experiment extends State<Experiment> {
                                       Expanded(
                                         child: Card(
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10.0),
+                                            borderRadius: BorderRadius.circular(
+                                                screenHeight / 784 * 10.0),
                                           ),
                                           elevation: 5,
                                           child: Padding(
-                                            padding: const EdgeInsets.all(8.0),
+                                            padding: EdgeInsets.all(
+                                                screenHeight / 784 * 8.0),
                                             child: Column(
                                               mainAxisAlignment:
                                                   MainAxisAlignment.spaceEvenly,
@@ -957,12 +974,13 @@ class _Experiment extends State<Experiment> {
                                       Expanded(
                                         child: Card(
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10.0),
+                                            borderRadius: BorderRadius.circular(
+                                                screenHeight / 784 * 10.0),
                                           ),
                                           elevation: 5,
                                           child: Padding(
-                                            padding: const EdgeInsets.all(8.0),
+                                            padding: EdgeInsets.all(
+                                                screenHeight / 784 * 8.0),
                                             child: doseAlreadyInserted
                                                 ? Column(
                                                     mainAxisAlignment:
@@ -1064,12 +1082,13 @@ class _Experiment extends State<Experiment> {
                                         child: Card(
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                                  BorderRadius.circular(
+                                                      screenHeight / 784 * 10),
                                             ),
                                             elevation: 5,
                                             child: Padding(
-                                                padding:
-                                                    const EdgeInsets.all(8.0),
+                                                padding: EdgeInsets.all(
+                                                    screenHeight / 784 * 8.0),
                                                 child: Column(
                                                     mainAxisAlignment:
                                                         MainAxisAlignment
@@ -1094,12 +1113,15 @@ class _Experiment extends State<Experiment> {
                                         child: Card(
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(10.0),
+                                                  BorderRadius.circular(
+                                                      screenHeight /
+                                                          784 *
+                                                          10.0),
                                             ),
                                             elevation: 5,
                                             child: Padding(
-                                              padding:
-                                                  const EdgeInsets.all(8.0),
+                                              padding: EdgeInsets.all(
+                                                  screenHeight / 784 * 8.0),
                                               child: Column(
                                                 mainAxisAlignment:
                                                     MainAxisAlignment
@@ -1163,7 +1185,7 @@ class _Experiment extends State<Experiment> {
                                       : ExperimentStringsDe
                                           .experimentNumberWithID(idExp)),
                             ),
-                            const SizedBox(height: 10),
+                            SizedBox(height: screenHeight / 784 * 10),
                             ListTile(
                               title: Text(isEnglish
                                   ? ExperimentStringsEn.patientID
@@ -1281,6 +1303,12 @@ class _Experiment extends State<Experiment> {
     TextEditingController timeFromStartController =
         TextEditingController(text: timeFromStart.toString());
     // BuildContext dialogContext = context;
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
 
     showDialog(
       barrierColor: GluclasAppThemeData.barrierColor,
@@ -1374,7 +1402,7 @@ class _Experiment extends State<Experiment> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: screenHeight / 784 * 10),
                 Row(
                   children: [
                     Expanded(
@@ -1924,6 +1952,13 @@ class _Experiment extends State<Experiment> {
     int idExp = prefs.getIdExperiment();
     bool suggestionON = prefs.getSuggestionOn();
 
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
+
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
     final isEnglish = languageProvider.currentLanguage == 'en';
@@ -2067,7 +2102,7 @@ class _Experiment extends State<Experiment> {
                                 //       : ExperimentStringsIt.glucoseInfusion,
                                 // ),
                               ]),
-                          const SizedBox(width: 15),
+                          SizedBox(width: screenHeight / 784 * 15),
                           Text(
                             suggestionON
                                 ? '$doseSuggestedString ml/h'
@@ -2088,7 +2123,7 @@ class _Experiment extends State<Experiment> {
                         : isItalian
                             ? ExperimentStringsIt.suggestionOFF
                             : ExperimentStringsDe.suggestionOFF),
-                const SizedBox(height: 10),
+                SizedBox(height: screenHeight / 784 * 10),
                 Row(
                   children: [
                     Column(
@@ -2104,7 +2139,7 @@ class _Experiment extends State<Experiment> {
                                 fontSize: GluclasAppThemeData.smallerFontSize)),
                       ],
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: screenHeight / 784 * 10),
                     Expanded(
                       child: TextField(
                         controller: actualDoseController,
@@ -2116,7 +2151,7 @@ class _Experiment extends State<Experiment> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: screenHeight / 784 * 10),
                 Row(
                   children: [
                     Expanded(
@@ -2146,7 +2181,7 @@ class _Experiment extends State<Experiment> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: screenHeight / 784 * 10),
                 Row(
                   children: [
                     Expanded(
@@ -2430,6 +2465,13 @@ class _Experiment extends State<Experiment> {
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
 
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -2512,9 +2554,16 @@ class _Experiment extends State<Experiment> {
   }
 
   Widget _buildErrorMessage(bool isEnglish, bool isItalian, bool isGerman) {
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
+
     return SizedBox(
-      width: 200.0,
-      height: 100.0,
+      width: screenHeight / 784 * 200.0,
+      height: screenHeight / 784 * 100.0,
       child: Center(
         child: Text(
           isEnglish
@@ -2528,9 +2577,16 @@ class _Experiment extends State<Experiment> {
   }
 
   Widget _buildNoDataMessage(bool isEnglish, bool isItalian, bool isGerman) {
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
+
     return SizedBox(
-      width: 200.0,
-      height: 100.0,
+      width: screenHeight / 784 * 200.0,
+      height: screenHeight / 784 * 100.0,
       child: Center(
         child: Text(
           isEnglish
@@ -2561,6 +2617,13 @@ class _Experiment extends State<Experiment> {
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
 
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
+
     // Converti la curva OGTT in una lista di valori
     List<double> ogttValues = experimentInfo.ogtt_curve
         .split(',')
@@ -2581,7 +2644,7 @@ class _Experiment extends State<Experiment> {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
-        columnSpacing: 20.0,
+        columnSpacing: screenHeight / 784 * 20.0,
         columns: [
           // DataColumn(
           //   label: Text(

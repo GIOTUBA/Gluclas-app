@@ -99,7 +99,7 @@ class PIDController {
       } else if (typeOfClamp == OnboardingStringsEn.isoIV ||
           typeOfClamp == OnboardingStringsIt.isoIV ||
           typeOfClamp == OnboardingStringsDe.isoIV) {
-        Kp = 0.04 * 18;
+        Kp = 0.02 * 18;
         Ki = 0.001 * 18;
         Kd = 0.001 * 18;
         alpha = 1.25 * 18;

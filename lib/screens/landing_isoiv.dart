@@ -7,7 +7,9 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_chart.dart';
+import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_dialog.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso_iv_landing.dart';
+import 'package:gluclas_app/widget/charts/zoomable_chart_iso.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
@@ -55,6 +57,7 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
   List<List<dynamic>>? _csvData;
   int counterID = 0;
   List<FlSpot> dataPoints = [];
+  ZoomableController zoomController = ZoomableController();
 
   void _insertExperimentInfo(DatabaseRepository dbr, int experimentId,
       List<FlSpot> smoothedDataPoints) {
@@ -230,6 +233,14 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
+
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: GluclasAppThemeData.primaryColor,
@@ -257,14 +268,17 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                                       ? LandingStringsIt.thisIsOgtt
                                       : LandingStringsDe.thisIsOgtt,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize:
                                       GluclasAppThemeData.mediumFontSize))),
                       Padding(
-                        padding: const EdgeInsets.all(16.0),
+                        padding: EdgeInsets.all(screenHeight / 784 * 16.0),
                         child: SizedBox(
-                          height: 300, // Altezza del grafico
-                          child: BgChartISOLanding(dataPoints: dataPoints),
+                          height:
+                              screenHeight / 784 * 300, // Altezza del grafico
+                          child: BgChartISODialog(
+                              dataPoints: dataPoints,
+                              controller: zoomController),
                         ),
                       ),
                       Center(
@@ -275,11 +289,11 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                                   ? LandingStringsIt.whenReady
                                   : LandingStringsDe.whenReady,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: GluclasAppThemeData.bigFontSize),
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: screenHeight / 784 * 20),
                       Center(
                         child: OutlinedButton(
                           onPressed: () {
@@ -287,11 +301,11 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                                 dbr, id, widget.time_curve, widget.ogtt_curve);
                           },
                           style: ElevatedButton.styleFrom(
-                            shape: const CircleBorder(),
-                            padding: const EdgeInsets.all(20),
+                            shape: CircleBorder(),
+                            padding: EdgeInsets.all(screenHeight / 784 * 20),
                           ),
-                          child: const Icon(Icons.play_arrow,
-                              size: 50,
+                          child: Icon(Icons.play_arrow,
+                              size: screenHeight / 784 * 50,
                               color: GluclasAppThemeData.secondaryColor),
                         ),
                       ),
@@ -314,13 +328,14 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                                     ? LandingStringsIt.thisIsOgtt
                                     : LandingStringsDe.thisIsOgtt,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: GluclasAppThemeData.mediumFontSize))),
                     Padding(
-                      padding: const EdgeInsets.all(16.0),
+                      padding: EdgeInsets.all(screenHeight / 784 * 16.0),
                       child: SizedBox(
-                        height: 300, // Altezza del grafico
-                        child: BgChartISOLanding(dataPoints: dataPoints),
+                        height: screenHeight / 784 * 300, // Altezza del grafico
+                        child: BgChartISODialog(
+                            dataPoints: dataPoints, controller: zoomController),
                       ),
                     ),
                     Center(
@@ -331,11 +346,11 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                                 ? LandingStringsIt.whenReady
                                 : LandingStringsDe.whenReady,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: GluclasAppThemeData.bigFontSize),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: screenHeight / 784 * 20),
                     Center(
                       child: OutlinedButton(
                         onPressed: () {
@@ -344,11 +359,11 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                               widget.time_curve, widget.ogtt_curve);
                         },
                         style: ElevatedButton.styleFrom(
-                          shape: const CircleBorder(),
-                          padding: const EdgeInsets.all(20),
+                          shape: CircleBorder(),
+                          padding: EdgeInsets.all(screenHeight / 784 * 20),
                         ),
-                        child: const Icon(Icons.play_arrow,
-                            size: 50,
+                        child: Icon(Icons.play_arrow,
+                            size: screenHeight / 784 * 50,
                             color: GluclasAppThemeData.secondaryColor),
                       ),
                     ),

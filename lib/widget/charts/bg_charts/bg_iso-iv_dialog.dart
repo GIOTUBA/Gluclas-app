@@ -83,7 +83,7 @@ class _BgChartISODialogState extends State<BgChartISODialog> {
                           spots: widget.dataPoints,
                           isCurved: true,
                           color: Colors.blue,
-                          dotData: FlDotData(show: true),
+                          dotData: FlDotData(show: false),
                           belowBarData: BarAreaData(show: false),
                         ),
                       ],

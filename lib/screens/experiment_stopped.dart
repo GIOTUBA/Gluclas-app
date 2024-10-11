@@ -79,10 +79,12 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
   @override
   Widget build(BuildContext context) {
-    MediaQueryData mediaQueryData = MediaQuery.of(context);
-    // Ottieni le dimensioni dello schermo
-    Size screenSize = mediaQueryData.size;
-    double screenWidth = screenSize.width;
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
     var prefs = Provider.of<Preferences>(context, listen: false);
 
     int idExp = prefs.getIdExperiment();
@@ -127,7 +129,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         body: Center(
           child: FractionallySizedBox(
             child: ListView(
-              padding: const EdgeInsets.all(8),
+              padding: EdgeInsets.all(screenHeight / 784 * 8),
               children: <Widget>[
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -148,7 +150,9 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                     ),
                   ],
                 ),
-                Divider(height: 10, color: GluclasAppThemeData.trasparentColor),
+                Divider(
+                    height: screenHeight / 784 * 10,
+                    color: GluclasAppThemeData.trasparentColor),
 
                 // Blood glucose chart
                 Consumer<DatabaseRepository>(builder: (context, dbr, child) {
@@ -209,7 +213,9 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                       });
                 }),
 
-                Divider(height: 20, color: GluclasAppThemeData.trasparentColor),
+                Divider(
+                    height: screenHeight / 784 * 20,
+                    color: GluclasAppThemeData.trasparentColor),
 
                 // GIR chart
                 Consumer<DatabaseRepository>(builder: (context, dbr, child) {
@@ -277,7 +283,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                       });
                 }),
 
-                const Divider(height: 20, color: Colors.transparent),
+                Divider(
+                    height: screenHeight / 784 * 20, color: Colors.transparent),
 
                 Consumer<DatabaseRepository>(builder: (context, dbr, child) {
                   return FutureBuilder<DateTime?>(
@@ -359,12 +366,13 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                       Expanded(
                                         child: Card(
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10.0),
+                                            borderRadius: BorderRadius.circular(
+                                                screenHeight / 784 * 10.0),
                                           ),
                                           elevation: 5,
                                           child: Padding(
-                                            padding: const EdgeInsets.all(8.0),
+                                            padding: EdgeInsets.all(
+                                                screenHeight / 784 * 8.0),
                                             child: Column(
                                               mainAxisAlignment:
                                                   MainAxisAlignment.spaceEvenly,
@@ -429,12 +437,13 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                       Expanded(
                                         child: Card(
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10.0),
+                                            borderRadius: BorderRadius.circular(
+                                                screenHeight / 784 * 10.0),
                                           ),
                                           elevation: 5,
                                           child: Padding(
-                                            padding: const EdgeInsets.all(8.0),
+                                            padding: EdgeInsets.all(
+                                                screenHeight / 784 * 8.0),
                                             child: doseAlreadyInserted
                                                 ? Column(
                                                     mainAxisAlignment:
@@ -535,12 +544,13 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                         child: Card(
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                                  BorderRadius.circular(
+                                                      screenHeight / 784 * 10),
                                             ),
                                             elevation: 5,
                                             child: Padding(
-                                                padding:
-                                                    const EdgeInsets.all(8.0),
+                                                padding: EdgeInsets.all(
+                                                    screenHeight / 784 * 8.0),
                                                 child: Column(
                                                     mainAxisAlignment:
                                                         MainAxisAlignment
@@ -565,12 +575,15 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                         child: Card(
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(10.0),
+                                                  BorderRadius.circular(
+                                                      screenHeight /
+                                                          784 *
+                                                          10.0),
                                             ),
                                             elevation: 5,
                                             child: Padding(
-                                              padding:
-                                                  const EdgeInsets.all(8.0),
+                                              padding: EdgeInsets.all(
+                                                  screenHeight / 784 * 8.0),
                                               child: Column(
                                                 mainAxisAlignment:
                                                     MainAxisAlignment
@@ -743,9 +756,15 @@ class _ExperimentStopped extends State<ExperimentStopped> {
   }
 
   Widget _buildErrorMessage(bool isEnglish, bool isItalian, bool isGerman) {
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
     return SizedBox(
-      width: 200.0,
-      height: 100.0,
+      width: screenHeight / 784 * 200.0,
+      height: screenHeight / 784 * 100.0,
       child: Center(
         child: Text(
           isEnglish
@@ -759,9 +778,15 @@ class _ExperimentStopped extends State<ExperimentStopped> {
   }
 
   Widget _buildNoDataMessage(bool isEnglish, bool isItalian, bool isGerman) {
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
     return SizedBox(
-      width: 200.0,
-      height: 100.0,
+      width: screenHeight / 784 * 200.0,
+      height: screenHeight / 784 * 100.0,
       child: Center(
         child: Text(
           isEnglish
@@ -924,6 +949,12 @@ class _ExperimentStopped extends State<ExperimentStopped> {
   }
 
   void _showExperimentDataDialog(BuildContext context, int idExperiment) {
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
     final isEnglish = languageProvider.currentLanguage == 'en';
@@ -1056,6 +1087,12 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
   Widget _buildDataTable(
       List<ExperimentData> data, ExperimentInfo experimentInfo) {
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
     final isEnglish = languageProvider.currentLanguage == 'en';

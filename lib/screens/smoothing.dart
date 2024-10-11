@@ -86,7 +86,7 @@ class _SmoothingPageState extends State<SmoothingPage> {
       String content = await file.readAsString();
 
       List<List<dynamic>> rowsAsListOfValues =
-          const CsvToListConverter().convert(content);
+          CsvToListConverter().convert(content);
 
       if (rowsAsListOfValues.length >= 2) {
         setState(() {
@@ -151,6 +151,12 @@ class _SmoothingPageState extends State<SmoothingPage> {
 
       dataPoints.add(FlSpot(time, value));
     }
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
 
     showDialog(
       barrierDismissible: false,
@@ -163,7 +169,7 @@ class _SmoothingPageState extends State<SmoothingPage> {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: EdgeInsets.all(screenHeight / 784 * 16.0),
                   child: Text(
                     Provider.of<LanguageProvider>(context, listen: false)
                                 .currentLanguage ==
@@ -611,6 +617,13 @@ class _SmoothingPageState extends State<SmoothingPage> {
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
 
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
+
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
@@ -628,7 +641,7 @@ class _SmoothingPageState extends State<SmoothingPage> {
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 20),
+                    SizedBox(height: screenHeight / 784 * 20),
                     if (widget.typeofclamp == OnboardingStringsEn.isoIV ||
                         widget.typeofclamp == OnboardingStringsIt.isoIV ||
                         widget.typeofclamp == OnboardingStringsDe.isoIV) ...[
@@ -640,11 +653,11 @@ class _SmoothingPageState extends State<SmoothingPage> {
                                   ? LandingStringsIt.uploadFile
                                   : LandingStringsDe.uploadFile,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: GluclasAppThemeData.bigFontSize),
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: screenHeight / 784 * 20),
                       ElevatedButton(
                         onPressed: _pickFile,
                         child: Text(isEnglish
@@ -653,7 +666,7 @@ class _SmoothingPageState extends State<SmoothingPage> {
                                 ? LandingStringsIt.selectFile
                                 : LandingStringsDe.selectFile),
                       ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: screenHeight / 784 * 20),
                       if (_filePath != null)
                         Text(
                           isEnglish
@@ -663,7 +676,7 @@ class _SmoothingPageState extends State<SmoothingPage> {
                                   : LandingStringsDe.selectedFile(_filePath),
                         )
                     ],
-                    const SizedBox(height: 20),
+                    SizedBox(height: screenHeight / 784 * 20),
                     Center(
                       child: OutlinedButton(
                         onPressed: () {
@@ -686,11 +699,11 @@ class _SmoothingPageState extends State<SmoothingPage> {
                           }
                         },
                         style: ElevatedButton.styleFrom(
-                          shape: const CircleBorder(),
-                          padding: const EdgeInsets.all(20),
+                          shape: CircleBorder(),
+                          padding: EdgeInsets.all(screenHeight / 784 * 20),
                         ),
-                        child: const Icon(Icons.play_arrow,
-                            size: 50,
+                        child: Icon(Icons.play_arrow,
+                            size: screenHeight / 784 * 50,
                             color: GluclasAppThemeData.secondaryColor),
                       ),
                     ),
@@ -700,7 +713,7 @@ class _SmoothingPageState extends State<SmoothingPage> {
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 20),
+                    SizedBox(height: screenHeight / 784 * 20),
                     if (widget.typeofclamp == OnboardingStringsEn.isoIV ||
                         widget.typeofclamp == OnboardingStringsIt.isoIV ||
                         widget.typeofclamp == OnboardingStringsDe.isoIV) ...[
@@ -712,11 +725,11 @@ class _SmoothingPageState extends State<SmoothingPage> {
                                   ? LandingStringsIt.uploadFile
                                   : LandingStringsDe.uploadFile,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: GluclasAppThemeData.bigFontSize),
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: screenHeight / 784 * 20),
                       ElevatedButton(
                         onPressed: _pickFile,
                         child: Text(isEnglish
@@ -725,7 +738,7 @@ class _SmoothingPageState extends State<SmoothingPage> {
                                 ? LandingStringsIt.selectFile
                                 : LandingStringsDe.selectFile),
                       ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: screenHeight / 784 * 20),
                       if (_filePath != null)
                         Text(
                           isEnglish
@@ -735,7 +748,7 @@ class _SmoothingPageState extends State<SmoothingPage> {
                                   : LandingStringsDe.selectedFile(_filePath),
                         )
                     ],
-                    const SizedBox(height: 20),
+                    SizedBox(height: screenHeight / 784 * 20),
                     Center(
                       child: OutlinedButton(
                         onPressed: () {
@@ -758,11 +771,11 @@ class _SmoothingPageState extends State<SmoothingPage> {
                           }
                         },
                         style: ElevatedButton.styleFrom(
-                          shape: const CircleBorder(),
-                          padding: const EdgeInsets.all(20),
+                          shape: CircleBorder(),
+                          padding: EdgeInsets.all(screenHeight / 784 * 20),
                         ),
-                        child: const Icon(Icons.play_arrow,
-                            size: 50,
+                        child: Icon(Icons.play_arrow,
+                            size: screenHeight / 784 * 50,
                             color: GluclasAppThemeData.secondaryColor),
                       ),
                     ),

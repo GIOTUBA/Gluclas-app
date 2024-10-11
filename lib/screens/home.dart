@@ -34,6 +34,15 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    print("screenWidth: $screenWidth");
+    print("screenHeight: $screenHeight");
+    //
+
     // Seleziona la lingua in base alla variabile isItalian
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
@@ -44,14 +53,14 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: GluclasAppThemeData.primaryColor,
-        actions: <Widget>[
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () {
-              Navigator.pushNamed(context, SettingsPage.routeName);
-            },
-          ),
-        ],
+        // actions: <Widget>[
+        //   IconButton(
+        //     icon: const Icon(Icons.settings),
+        //     onPressed: () {
+        //       Navigator.pushNamed(context, SettingsPage.routeName);
+        //     },
+        //   ),
+        // ],
       ),
       body: Center(
         child: Column(
@@ -60,8 +69,10 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               flex: 1, // Espansione al primo quarto dello schermo
               child: Container(
-                margin: const EdgeInsets.only(
-                    top: 20, bottom: 10), // Aggiunto margine superiore
+                margin: EdgeInsets.only(
+                    top: screenHeight / 784 * 20,
+                    bottom:
+                        screenHeight / 784 * 10), // Aggiunto margine superiore
                 child: Text(
                   isEnglish
                       ? HomeStringsEn.welcome
@@ -83,7 +94,7 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               flex: 1,
               child: Container(
-                margin: const EdgeInsets.only(bottom: 10),
+                margin: EdgeInsets.only(bottom: screenHeight / 784 * 10),
                 child: Center(
                   child: Text(
                     isEnglish
@@ -121,18 +132,19 @@ class _HomePageState extends State<HomePage> {
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: GluclasAppThemeData.tertiaryColor,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 20, vertical: 15),
+                            padding: EdgeInsets.symmetric(
+                                horizontal: screenWidth / 784 * 20,
+                                vertical: screenHeight / 784 * 15),
                             side: const BorderSide(
                                 color: GluclasAppThemeData.secondaryColor,
                                 width: 4),
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.add_circle_outline,
+                              Icon(Icons.add_circle_outline,
                                   color: GluclasAppThemeData.secondaryColor,
-                                  size: 30),
-                              const SizedBox(width: 10),
+                                  size: screenHeight / 784 * 30),
+                              SizedBox(width: screenHeight / 784 * 10),
                               Text(
                                 isEnglish
                                     ? HomeStringsEn.createNewExperiment
@@ -168,12 +180,13 @@ class _HomePageState extends State<HomePage> {
                                       border: Border.all(
                                           color: GluclasAppThemeData
                                               .secondaryColor,
-                                          width: 4),
+                                          width: screenHeight / 784 * 4),
                                     ),
                                     child: InkWell(
                                       child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 15, vertical: 15),
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: screenHeight / 784 * 15,
+                                            vertical: screenHeight / 784 * 15),
                                         child: PopupMenuButton<String>(
                                           itemBuilder: (BuildContext context) {
                                             return ids.map((int id) {
@@ -183,7 +196,8 @@ class _HomePageState extends State<HomePage> {
                                               );
                                             }).toList();
                                           },
-                                          offset: const Offset(0, 10),
+                                          offset: Offset(
+                                              0, screenHeight / 784 * 10),
                                           onSelected: (String choice) {
                                             var prefs =
                                                 Provider.of<Preferences>(
@@ -204,7 +218,9 @@ class _HomePageState extends State<HomePage> {
                                               const Icon(Icons.refresh_outlined,
                                                   color: GluclasAppThemeData
                                                       .secondaryColor),
-                                              const SizedBox(width: 10),
+                                              SizedBox(
+                                                  width:
+                                                      screenHeight / 784 * 10),
                                               Text(
                                                 isEnglish
                                                     ? HomeStringsEn
@@ -254,17 +270,20 @@ class _HomePageState extends State<HomePage> {
                                       decoration: BoxDecoration(
                                         color:
                                             GluclasAppThemeData.tertiaryColor,
-                                        borderRadius:
-                                            BorderRadius.circular(50.0),
+                                        borderRadius: BorderRadius.circular(
+                                            screenHeight / 784 * 50.0),
                                         border: Border.all(
                                             color:
                                                 GluclasAppThemeData.fourthColor,
-                                            width: 4),
+                                            width: screenHeight / 784 * 4),
                                       ),
                                       child: InkWell(
                                         child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 25, vertical: 15),
+                                          padding: EdgeInsets.symmetric(
+                                              horizontal:
+                                                  screenHeight / 784 * 25,
+                                              vertical:
+                                                  screenHeight / 784 * 15),
                                           child: PopupMenuButton<String>(
                                             itemBuilder:
                                                 (BuildContext context) {
@@ -295,7 +314,10 @@ class _HomePageState extends State<HomePage> {
                                                     Icons.stop_circle_outlined,
                                                     color: GluclasAppThemeData
                                                         .fourthColor),
-                                                const SizedBox(width: 10),
+                                                SizedBox(
+                                                    width: screenHeight /
+                                                        784 *
+                                                        10),
                                                 Text(
                                                   isEnglish
                                                       ? HomeStringsEn
@@ -355,13 +377,16 @@ class _HomePageState extends State<HomePage> {
                                         border: Border.all(
                                             color:
                                                 GluclasAppThemeData.fourthColor,
-                                            width: 4),
+                                            width: screenHeight / 784 * 4),
                                       ),
                                       child: InkWell(
                                         onTap: () async {},
                                         child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 13, vertical: 15),
+                                          padding: EdgeInsets.symmetric(
+                                              horizontal:
+                                                  screenHeight / 784 * 13,
+                                              vertical:
+                                                  screenHeight / 784 * 15),
                                           child: PopupMenuButton<String>(
                                             itemBuilder:
                                                 (BuildContext context) {
@@ -484,7 +509,10 @@ class _HomePageState extends State<HomePage> {
                                                         .delete_forever_outlined,
                                                     color: GluclasAppThemeData
                                                         .fourthColor),
-                                                const SizedBox(width: 10),
+                                                SizedBox(
+                                                    width: screenHeight /
+                                                        784 *
+                                                        10),
                                                 Text(
                                                   isEnglish
                                                       ? HomeStringsEn

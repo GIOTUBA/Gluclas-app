@@ -3,6 +3,7 @@ import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/screens/landing.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:gluclas_app/screens/smoothing.dart';
+import 'package:gluclas_app/screens/upload_file.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
@@ -34,26 +35,35 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
 
-    Size screenSize = mediaQueryData.size;
-    double screenWidth = screenSize.width;
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
     return Scaffold(
       backgroundColor: GluclasAppThemeData.primaryColor,
       appBar: AppBar(
         backgroundColor: GluclasAppThemeData.primaryColor,
       ),
       body: Padding(
-        padding: const EdgeInsets.only(left: 16.0, right: 16, top: 2),
+        padding: EdgeInsets.only(
+            left: screenHeight / 784 * 16.0,
+            right: screenHeight / 784 * 16,
+            top: screenHeight / 784 * 2),
         child: SingleChildScrollView(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                margin: const EdgeInsets.symmetric(vertical: 10.0),
-                padding: const EdgeInsets.all(8.0),
+                margin:
+                    EdgeInsets.symmetric(vertical: screenHeight / 784 * 10.0),
+                padding: EdgeInsets.all(screenHeight / 784 * 8.0),
                 decoration: BoxDecoration(
                   color: GluclasAppThemeData
                       .primaryColor, // Cambia il colore di sfondo se necessario
-                  borderRadius: BorderRadius.circular(10.0),
+                  borderRadius:
+                      BorderRadius.circular(screenHeight / 784 * 10.0),
                 ),
                 child: Text(
                   isEnglish
@@ -61,7 +71,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       : isItalian
                           ? OnboardingStringsIt.onboardingDescription
                           : OnboardingStringsDe.onboardingDescription,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: GluclasAppThemeData.smallFontSize + 1.5,
                     color: GluclasAppThemeData.textColor,
                     fontStyle: FontStyle.italic,
@@ -71,17 +81,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
               ),
               Container(
-                margin: const EdgeInsets.symmetric(vertical: 5.0),
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                margin:
+                    EdgeInsets.symmetric(vertical: screenHeight / 784 * 5.0),
+                padding:
+                    EdgeInsets.symmetric(horizontal: screenHeight / 784 * 16.0),
                 decoration: BoxDecoration(
                   color: GluclasAppThemeData.tertiaryColor,
-                  borderRadius: BorderRadius.circular(10.0),
+                  borderRadius:
+                      BorderRadius.circular(screenHeight / 784 * 10.0),
                   boxShadow: [
                     BoxShadow(
                       color: GluclasAppThemeData.shadowColor,
                       spreadRadius: 2,
                       blurRadius: 5,
-                      offset: const Offset(0, 3), // changes position of shadow
+                      offset: Offset(0,
+                          screenHeight / 784 * 3), // changes position of shadow
                     ),
                   ],
                 ),
@@ -96,26 +110,30 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         : isItalian
                             ? OnboardingStringsIt.patientID
                             : OnboardingStringsDe.patientID,
-                    labelStyle: const TextStyle(
+                    labelStyle: TextStyle(
                         color: GluclasAppThemeData.textColor,
                         fontSize: GluclasAppThemeData.smallFontSize),
                     border: InputBorder.none,
                   ),
-                  style: const TextStyle(color: GluclasAppThemeData.textColor),
+                  style: TextStyle(color: GluclasAppThemeData.textColor),
                 ),
               ),
               Container(
-                margin: const EdgeInsets.symmetric(vertical: 5.0),
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                margin:
+                    EdgeInsets.symmetric(vertical: screenHeight / 784 * 5.0),
+                padding:
+                    EdgeInsets.symmetric(horizontal: screenHeight / 784 * 16.0),
                 decoration: BoxDecoration(
                   color: GluclasAppThemeData.tertiaryColor,
-                  borderRadius: BorderRadius.circular(10.0),
+                  borderRadius:
+                      BorderRadius.circular(screenHeight / 784 * 10.0),
                   boxShadow: [
                     BoxShadow(
                       color: GluclasAppThemeData.shadowColor,
                       spreadRadius: 2,
                       blurRadius: 5,
-                      offset: const Offset(0, 3), // changes position of shadow
+                      offset: Offset(0,
+                          screenHeight / 784 * 3), // changes position of shadow
                     ),
                   ],
                 ),
@@ -137,8 +155,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
               ),
               Container(
-                margin: const EdgeInsets.symmetric(vertical: 5.0),
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                margin:
+                    EdgeInsets.symmetric(vertical: screenHeight / 784 * 5.0),
+                padding:
+                    EdgeInsets.symmetric(horizontal: screenHeight / 784 * 16.0),
                 decoration: BoxDecoration(
                   color: GluclasAppThemeData.tertiaryColor,
                   borderRadius: BorderRadius.circular(10.0),
@@ -147,7 +167,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       color: GluclasAppThemeData.shadowColor,
                       spreadRadius: 2,
                       blurRadius: 5,
-                      offset: const Offset(0, 3), // changes position of shadow
+                      offset: Offset(0, 3), // changes position of shadow
                     ),
                   ],
                 ),
@@ -169,17 +189,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
               ),
               Container(
-                margin: const EdgeInsets.symmetric(vertical: 5.0),
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                margin:
+                    EdgeInsets.symmetric(vertical: screenHeight / 784 * 5.0),
+                padding:
+                    EdgeInsets.symmetric(horizontal: screenHeight / 784 * 16.0),
                 decoration: BoxDecoration(
                   color: GluclasAppThemeData.tertiaryColor,
-                  borderRadius: BorderRadius.circular(10.0),
+                  borderRadius:
+                      BorderRadius.circular(screenHeight / 784 * 10.0),
                   boxShadow: [
                     BoxShadow(
                       color: GluclasAppThemeData.shadowColor,
                       spreadRadius: 2,
                       blurRadius: 5,
-                      offset: const Offset(0, 3), // changes position of shadow
+                      offset: Offset(0,
+                          screenHeight / 784 * 3), // changes position of shadow
                     ),
                   ],
                 ),
@@ -201,17 +225,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
               ),
               Container(
-                margin: const EdgeInsets.symmetric(vertical: 5.0),
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                margin:
+                    EdgeInsets.symmetric(vertical: screenHeight / 784 * 5.0),
+                padding:
+                    EdgeInsets.symmetric(horizontal: screenHeight / 784 * 16.0),
                 decoration: BoxDecoration(
                   color: GluclasAppThemeData.tertiaryColor,
-                  borderRadius: BorderRadius.circular(10.0),
+                  borderRadius:
+                      BorderRadius.circular(screenHeight / 784 * 10.0),
                   boxShadow: [
                     BoxShadow(
                       color: GluclasAppThemeData.shadowColor,
                       spreadRadius: 2,
                       blurRadius: 5,
-                      offset: const Offset(0, 3), // changes position of shadow
+                      offset: Offset(0,
+                          screenHeight / 784 * 3), // changes position of shadow
                     ),
                   ],
                 ),
@@ -233,17 +261,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
               ),
               Container(
-                margin: const EdgeInsets.symmetric(vertical: 5.0),
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                margin:
+                    EdgeInsets.symmetric(vertical: screenHeight / 784 * 5.0),
+                padding:
+                    EdgeInsets.symmetric(horizontal: screenHeight / 784 * 16.0),
                 decoration: BoxDecoration(
                   color: GluclasAppThemeData.tertiaryColor,
-                  borderRadius: BorderRadius.circular(10.0),
+                  borderRadius:
+                      BorderRadius.circular(screenHeight / 784 * 10.0),
                   boxShadow: [
                     BoxShadow(
                       color: GluclasAppThemeData.shadowColor,
                       spreadRadius: 2,
                       blurRadius: 5,
-                      offset: const Offset(0, 3), // changes position of shadow
+                      offset: Offset(0,
+                          screenHeight / 784 * 3), // changes position of shadow
                     ),
                   ],
                 ),
@@ -293,18 +325,24 @@ class _OnboardingPageState extends State<OnboardingPage> {
               // type of clamp dropdown
 
               Container(
-                  margin: const EdgeInsets.symmetric(vertical: 5.0),
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  margin:
+                      EdgeInsets.symmetric(vertical: screenHeight / 784 * 5.0),
+                  padding: EdgeInsets.symmetric(
+                      horizontal: screenHeight / 784 * 16.0),
                   decoration: BoxDecoration(
                     color: GluclasAppThemeData.tertiaryColor,
-                    borderRadius: BorderRadius.circular(10.0),
+                    borderRadius:
+                        BorderRadius.circular(screenHeight / 784 * 10.0),
                     boxShadow: [
                       BoxShadow(
                         color: GluclasAppThemeData.shadowColor,
                         spreadRadius: 2,
                         blurRadius: 5,
-                        offset:
-                            const Offset(0, 3), // changes position of shadow
+                        offset: Offset(
+                            0,
+                            screenHeight /
+                                784 *
+                                3), // changes position of shadow
                       ),
                     ],
                   ),
@@ -389,7 +427,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     },
                   )),
 
-              const SizedBox(height: 18.0),
+              SizedBox(height: screenHeight / 784 * 18.0),
 
               // Confirm button, if the patientID and type of clamp are not filled, a toast message will be shown
 
@@ -397,7 +435,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: GluclasAppThemeData.tertiaryColor,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(25.0),
+                    borderRadius:
+                        BorderRadius.circular(screenHeight / 784 * 25.0),
                   ),
                 ),
                 onPressed: () {
@@ -531,10 +570,24 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         if (typeOfClamp == OnboardingStringsEn.isoIV ||
                             typeOfClamp == OnboardingStringsIt.isoIV ||
                             typeOfClamp == OnboardingStringsDe.isoIV) {
+                          // Navigator.push(
+                          //   context,
+                          //   MaterialPageRoute(
+                          //     builder: (context) => SmoothingPage(
+                          //       pzId: pzId,
+                          //       pzgender: gender,
+                          //       pzage: age,
+                          //       pzweight: weight,
+                          //       pzheight: height,
+                          //       typeofclamp: typeOfClamp,
+                          //       pzgroup: group,
+                          //     ),
+                          //   ),
+                          // );
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => SmoothingPage(
+                              builder: (context) => UploadFilePage(
                                 pzId: pzId,
                                 pzgender: gender,
                                 pzage: age,
@@ -608,7 +661,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 },
                 child: Container(
                   width: screenWidth * 0.5,
-                  padding: const EdgeInsets.symmetric(vertical: 16.0),
+                  padding:
+                      EdgeInsets.symmetric(vertical: screenHeight / 784 * 16.0),
                   child: Text(
                     isEnglish
                         ? OnboardingStringsEn.confirm

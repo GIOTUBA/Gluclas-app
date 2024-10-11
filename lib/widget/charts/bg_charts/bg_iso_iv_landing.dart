@@ -37,7 +37,7 @@ class _MeasurementLineChartWidgetState extends State<BgChartISOLanding> {
               print('Data Points: ${widget.dataPoints}');
 
               return ZoomableChart(
-                maxX: 80,
+                maxX: 120,
                 builder: (minX, maxX) {
                   // Calcola i limiti dell'asse Y basati sui dati
                   double minY = widget.dataPoints.isNotEmpty

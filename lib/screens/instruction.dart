@@ -9,6 +9,12 @@ import 'package:provider/provider.dart';
 class InstructionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
     final isEnglish = languageProvider.currentLanguage == 'en';
@@ -32,7 +38,7 @@ class InstructionPage extends StatelessWidget {
         backgroundColor: GluclasAppThemeData.primaryColor,
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: EdgeInsets.all(screenHeight / 784 * 16.0),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,7 +54,7 @@ class InstructionPage extends StatelessWidget {
                   fontSize: 16,
                 ),
               ),
-              SizedBox(height: 20),
+              SizedBox(height: screenHeight / 784 * 20),
               ExpansionTile(
                 title: Text(
                   getString(
@@ -60,7 +66,8 @@ class InstructionPage extends StatelessWidget {
                 ),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth / 384 * 16.0),
                     child: Text(
                       getString(
                         () => InstructionStringsEn.introductionContent,
@@ -82,7 +89,8 @@ class InstructionPage extends StatelessWidget {
                 ),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth / 384 * 16.0),
                     child: Text(
                       getString(
                         () => InstructionStringsEn.installationContent,
@@ -104,7 +112,8 @@ class InstructionPage extends StatelessWidget {
                 ),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth / 384 * 16.0),
                     child: Text(
                       getString(
                         () => InstructionStringsEn.createExperimentContent,
@@ -126,7 +135,8 @@ class InstructionPage extends StatelessWidget {
                 ),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth / 384 * 16.0),
                     child: Text(
                       getString(
                         () => InstructionStringsEn.startExperimentContent,
@@ -148,7 +158,8 @@ class InstructionPage extends StatelessWidget {
                 ),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth / 384 * 16.0),
                     child: Text(
                       getString(
                         () => InstructionStringsEn.enterGlycemiaContent,
@@ -170,7 +181,8 @@ class InstructionPage extends StatelessWidget {
                 ),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth / 384 * 16.0),
                     child: Text(
                       getString(
                         () => InstructionStringsEn.enterGlucoseContent,
@@ -192,7 +204,8 @@ class InstructionPage extends StatelessWidget {
                 ),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth / 384 * 16.0),
                     child: Text(
                       getString(
                         () => InstructionStringsEn
@@ -217,7 +230,8 @@ class InstructionPage extends StatelessWidget {
                 ),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth / 384 * 16.0),
                     child: Text(
                       getString(
                         () => InstructionStringsEn.bestPracticesContent,
@@ -239,7 +253,8 @@ class InstructionPage extends StatelessWidget {
                 ),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth / 384 * 16.0),
                     child: Text(
                       getString(
                         () => InstructionStringsEn.appendixContent,
