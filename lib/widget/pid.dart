@@ -119,14 +119,14 @@ class PIDController {
       //   reference_old = ogttCurve[ticIndex.toInt() - 1];   // QUI CON CAMPIONAMENTO UNIFORME
       // }
 
-      reference = ogttCurve[minutesFromStart];
+      reference = ogttCurve[minutesFromStart + 10];
       print("minutes from start: $minutesFromStart");
       print("");
-      if (minutesFromStart == 0) {
-        reference_old = ogttCurve[minutesFromStart];
+      if (minutesFromStart == -10) {
+        reference_old = ogttCurve[minutesFromStart + 10];
       } else {
         reference_old =
-            ogttCurve[minutesFromStart - minutesBetweenMeasurements];
+            ogttCurve[minutesFromStart + 10 - minutesBetweenMeasurements];
       }
 
       // timeIndex++;
@@ -175,8 +175,8 @@ class PIDController {
     double mean_weigth_prediabetics = 88;
 // FF ACTION
     if (ogttCurve.isNotEmpty) {
-      double ref_ff = ogttCurve[minutesFromStart + 5];
-      double ref_ff_old = ogttCurve[minutesFromStart];
+      double ref_ff = ogttCurve[minutesFromStart + 15];
+      double ref_ff_old = ogttCurve[minutesFromStart + 10];
       double increment = (ref_ff - ref_ff_old) /
           Ts; // SARA DA VEDERE SE METTERE TUTTO CON IL JITTER (TIMEY-TIMEY_OLD) O LASCIARE UNFORME CON TS
 // DEVI ANCHE METTERE IL CHECK SUL VALORE FINALE

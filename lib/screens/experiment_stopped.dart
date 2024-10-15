@@ -836,8 +836,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         return [
           minutesFromStart,
           "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
-          minutesFromStart < ogttValues.length
-              ? ogttValues[minutesFromStart].toStringAsFixed(2)
+          minutesFromStart + 10 < ogttValues.length
+              ? ogttValues[minutesFromStart + 10].toStringAsFixed(2)
               : "N/A",
           row.measurements,
           "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
@@ -861,6 +861,10 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     } else {
       directory =
           await getApplicationDocumentsDirectory(); // Fallback per altre piattaforme
+    }
+
+    if (!(await directory.exists())) {
+      await directory.create(recursive: true);
     }
 
     // Definisci il percorso del file
@@ -1201,9 +1205,10 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         rows: data.map((experimentData) {
           // Calcola il tempo trascorso dall'inizio dell'esperimento
 
-          int minutesFromStart =
+          int minutesFromStartBG =
               experimentData.time_measurement.difference(tStart).inMinutes;
-
+          int minutesFromStartGIR =
+              experimentData.time_dose.difference(tStart).inMinutes;
           return DataRow(
             cells: [
               // DataCell(Text(
@@ -1211,15 +1216,15 @@ class _ExperimentStopped extends State<ExperimentStopped> {
               //   style: TextStyle(color: Colors.blueGrey),
               // )),
               DataCell(Text(
-                " $minutesFromStart (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
+                " $minutesFromStartBG (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
                 style: TextStyle(color: Colors.blueGrey),
               )),
               if (typeOfClamp == ExperimentStringsEn.isoIV ||
                   typeOfClamp == ExperimentStringsIt.isoIV ||
                   typeOfClamp == ExperimentStringsDe.isoIV)
                 DataCell(Text(
-                  minutesFromStart < ogttValues.length
-                      ? ogttValues[minutesFromStart].toStringAsFixed(2)
+                  minutesFromStartBG + 10 < ogttValues.length
+                      ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
                       : "N/A",
                   style: TextStyle(color: Colors.blueGrey),
                 )),
@@ -1228,7 +1233,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(
-                " $minutesFromStart (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
+                " $minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(

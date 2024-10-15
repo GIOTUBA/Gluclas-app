@@ -18,8 +18,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = Preferences();
   await preferences.init();
+
   final AppDatabase database =
       await $FloorAppDatabase.databaseBuilder('database.db').build();
+
   final databaseRepository = DatabaseRepository(database: database);
 
   // Initialize LanguageProvider and load the saved language

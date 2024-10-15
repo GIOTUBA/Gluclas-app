@@ -172,6 +172,7 @@ class ExperimentStringsDe {
   static const String invalidTimeFormat = 'Ungültiges Zeitformat';
   static const String invalidTimeRange = 'Ungültiger Zeitbereich';
   static const String timeFromStart = 'Zeit ab Start (minuten)';
+  static const String future = 'Sie haben eine Zeit in der Zukunft eingegeben';
 
   // DRAWER
 

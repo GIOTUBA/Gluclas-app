@@ -84,6 +84,14 @@ class _BgChartISOState extends State<BgChartISO> {
               List<ExperimentData> sortedData = snapshot.data!;
               sortedData.sort(
                   (a, b) => a.time_measurement.compareTo(b.time_measurement));
+// Filtra i dati non modificati per BG (version == 1 e isModifiedBG == false)
+              List<ExperimentData> unmodifiedData = sortedData
+                  .where((data) => data.version == 1 && !data.isModifiedBG)
+                  .toList();
+
+// Filtra i dati modificati per BG (isModifiedBG == true)
+              List<ExperimentData> modifiedData =
+                  sortedData.where((data) => data.isModifiedBG).toList();
 
               return ZoomableChartISOIV(
                   controller: widget.controller,
@@ -125,19 +133,37 @@ class _BgChartISOState extends State<BgChartISO> {
                               color: GluclasAppThemeData.borderColor, width: 1),
                         ),
                         lineBarsData: [
+                          // Dati non modificati (version = 1)
                           LineChartBarData(
-                            spots: sortedData
+                            spots: unmodifiedData
                                 .map((data) => FlSpot(
                                     data.time_measurement
                                         .difference(tStart)
                                         .inMinutes
-                                        .toDouble(), // Calcola la differenza in minuti normalizzata
+                                        .toDouble(),
                                     data.measurements.toDouble()))
                                 .toList(),
                             isCurved: true,
                             curveSmoothness: 0.1,
-                            color: GluclasAppThemeData.actualInfusionColor,
+                            color: GluclasAppThemeData
+                                .actualInfusionColor, // Colore per i dati non modificati
                           ),
+                          // Dati modificati (version > 1)
+                          LineChartBarData(
+                              spots: modifiedData
+                                  .map((data) => FlSpot(
+                                      data.time_measurement
+                                          .difference(tStart)
+                                          .inMinutes
+                                          .toDouble(),
+                                      data.measurements.toDouble()))
+                                  .toList(),
+                              isCurved: true,
+                              curveSmoothness: 0.1,
+                              color:
+                                  Colors.green, // Colore per i dati modificati
+                              barWidth: 0),
+
                           LineChartBarData(
                               show: true,
                               spots: List.generate(referenceCurve_values.length,

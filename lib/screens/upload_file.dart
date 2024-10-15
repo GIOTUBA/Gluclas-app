@@ -138,7 +138,7 @@ class _SmoothingPageState extends State<UploadFilePage> {
 
     List<dynamic> timeValues = _csvData![0];
     List<dynamic> ogttValues = _csvData![1];
-    ogttValues = ogttValues.map((v) => v / 18).toList();
+    ogttValues = ogttValues.map((v) => v).toList();
 
     // Genera i punti FlSpot dai valori della riga
     List<FlSpot> dataPoints = [];
@@ -262,7 +262,7 @@ class _SmoothingPageState extends State<UploadFilePage> {
       // Convert ogttValues to List<double> ensuring the values are convertible
       List<double> truncatedValues = ogttValues.map((value) {
         if (value is num) {
-          return truncateToTwoDecimalPlaces(value.toDouble() / 18);
+          return truncateToTwoDecimalPlaces(value.toDouble());
         } else {
           print("Valore non numerico trovato in ogttValues: $value");
           return 0.0; // O qualsiasi altro valore di fallback

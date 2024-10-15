@@ -115,8 +115,6 @@ class _Experiment extends State<Experiment> {
       pidController = PIDController(0, 0, 0, 0, 5, 0);
       _fetchTimeFromStart();
       _startTimer();
-
-      // <- default icon name is @mipmap/ic_launcher
     });
   }
 
@@ -124,6 +122,7 @@ class _Experiment extends State<Experiment> {
     var prefs = Provider.of<Preferences>(context, listen: false);
     int idExp = prefs.getIdExperiment();
     DateTime now = DateTime.now();
+    int time_from_start;
 
     // Await the result of fetchTstart
     DateTime? tStart = await fetchTstart(idExp);
@@ -135,7 +134,13 @@ class _Experiment extends State<Experiment> {
       return 0;
     }
 
-    return now.difference(tStart).inMinutes;
+    if (now.difference(tStart).inMinutes >= 0) {
+      time_from_start = now.difference(tStart).inMinutes;
+    } else {
+      time_from_start = now.difference(tStart).inMinutes - 1;
+    }
+
+    return time_from_start;
   }
 
   Future<void> _fetchTimeFromStart() async {
@@ -151,11 +156,24 @@ class _Experiment extends State<Experiment> {
   }
 
   // Timer che aggiorna ogni minuto
-  void _startTimer() {
-    Future.delayed(Duration(seconds: 2), () {
-      _timer = Timer.periodic(Duration(minutes: 1), (timer) {
-        _fetchTimeFromStart(); // Aggiorna il tempo ogni minuto
-      });
+  void _startTimer() async {
+    var prefs = Provider.of<Preferences>(context, listen: false);
+    int idExp = prefs.getIdExperiment();
+    DateTime? tStart = await fetchTstart(idExp);
+
+    // Sincronizza subito il tempo
+    _fetchTimeFromStart();
+
+    // Calcola il tempo rimanente fino al prossimo minuto
+    int secondsRemaining = returnRemainingTime(tStart!, DateTime.now(), 60)[0];
+    print("secondsRemaining: $secondsRemaining");
+
+    // Aspetta fino al prossimo minuto per sincronizzare il timer
+    await Future.delayed(Duration(seconds: secondsRemaining + 2));
+
+    // Avvia il timer periodico ogni minuto
+    _timer = Timer.periodic(Duration(minutes: 1), (timer) {
+      _fetchTimeFromStart(); // Aggiorna il tempo ogni minuto
     });
   }
 
@@ -204,8 +222,8 @@ class _Experiment extends State<Experiment> {
     final screenWidth = screenSize.width;
     final screenHeight = screenSize.height;
 
-    print("screenWidth: $screenWidth");
-    print("screenHeight: $screenHeight");
+    // print("screenWidth: $screenWidth");
+    // print("screenHeight: $screenHeight");
     //
 
     final languageProvider =
@@ -476,9 +494,9 @@ class _Experiment extends State<Experiment> {
                                                               (time % 60)
                                                                   .floor();
 
-                                                          if (time == 60) {
-                                                            _playSound(); // Riproduce il suono quando mancano 60 secondi
-                                                          }
+                                                          // if (time == 60) {
+                                                          //   _playSound(); // Riproduce il suono quando mancano 60 secondi
+                                                          // }
 
                                                           // Cambia il colore del timer in base al tempo rimanente
                                                           Color timerColor = time >
@@ -507,6 +525,10 @@ class _Experiment extends State<Experiment> {
                                                                 milliseconds:
                                                                     1000),
                                                         onFinished: () async {
+                                                          await Future.delayed(
+                                                              Duration(
+                                                                  milliseconds:
+                                                                      500));
                                                           _controller.restart();
                                                           _measurementdialogTimerController
                                                               .restart();
@@ -629,67 +651,54 @@ class _Experiment extends State<Experiment> {
                             ),
                           ],
                         ),
-                        // Column(
-                        //   mainAxisAlignment: MainAxisAlignment.center,
-                        //   children: [
-                        //     const Row(
-                        //         mainAxisAlignment: MainAxisAlignment.start,
-                        //         children: [
-                        //           Text("time:",
-                        //               style: TextStyle(
-                        //                   fontSize: GluclasAppThemeData
-                        //                           .mediumFontSize +
-                        //                       1)),
-                        //         ]),
-                        //     Row(
-                        //       mainAxisAlignment: MainAxisAlignment.center,
-                        //       children: [
-                        //         Consumer<DatabaseRepository>(
-                        //             builder: (context, dbr, child) {
-                        //           return FutureBuilder<int>(
-                        //             future: getTimeFromStart(context),
-                        //             builder: (context, snapshotTimeFromStart) {
-                        //               if (snapshotTimeFromStart
-                        //                       .connectionState ==
-                        //                   ConnectionState.done) {
-                        //                 if (snapshotTimeFromStart.hasData) {
-                        //                   return RichText(
-                        //                     text: TextSpan(
-                        //                       children: [
-                        //                         TextSpan(
-                        //                           text:
-                        //                               '${snapshotTimeFromStart.data}', // Il numero dei minuti
-                        //                           style: TextStyle(
-                        //                             fontSize:
-                        //                                 24, // Grandezza del numero
-                        //                             fontWeight: FontWeight.bold,
-                        //                             color: Colors.black,
-                        //                           ),
-                        //                         ),
-                        //                         TextSpan(
-                        //                           text:
-                        //                               ' min', // La scritta "min"
-                        //                           style: TextStyle(
-                        //                             fontSize:
-                        //                                 18, // Grandezza diversa per "min"
-                        //                             fontWeight:
-                        //                                 FontWeight.normal,
-                        //                             color: Colors.black,
-                        //                           ),
-                        //                         ),
-                        //                       ],
-                        //                     ),
-                        //                   );
-                        //                 }
-                        //               }
-                        //               return CircularProgressIndicator(); // Show a loader if the time isn't ready
-                        //             },
-                        //           );
-                        //         }),
-                        //       ],
-                        //     ),
-                        //   ],
-                        // ),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Row(
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                children: [
+                                  Text("time:",
+                                      style: TextStyle(
+                                          fontSize: GluclasAppThemeData
+                                                  .mediumFontSize +
+                                              1)),
+                                ]),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Consumer<DatabaseRepository>(
+                                  builder: (context, dbr, child) {
+                                    return RichText(
+                                      text: TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text:
+                                                '$timeFromStart', // Variabile aggiornata dal timer
+                                            style: TextStyle(
+                                              fontSize:
+                                                  24, // Grandezza del numero
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: ' min', // La scritta "min"
+                                            style: TextStyle(
+                                              fontSize:
+                                                  18, // Grandezza diversa per "min"
+                                              fontWeight: FontWeight.normal,
+                                              color: Colors.black,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                )
+                              ],
+                            ),
+                          ],
+                        ),
                       ],
                     )),
 
@@ -1540,7 +1549,7 @@ class _Experiment extends State<Experiment> {
 
                                       if (int.parse(timeFromStartController
                                                   .text) <
-                                              0 ||
+                                              -10 ||
                                           int.parse(timeFromStartController
                                                   .text) >
                                               300) {
@@ -1577,6 +1586,27 @@ class _Experiment extends State<Experiment> {
 
                                       print(
                                           "questo è Orario modificato: $hours:$minutes");
+
+                                      if (newMeasurementTime
+                                          .isAfter(DateTime.now())) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn.future
+                                              : isItalian
+                                                  ? ExperimentStringsIt.future
+                                                  : ExperimentStringsDe.future,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
 
                                       if (hours < 0 ||
                                           hours > 23 ||
@@ -1654,18 +1684,21 @@ class _Experiment extends State<Experiment> {
                                                 listen: false)
                                             .insertExperimentData(
                                           ExperimentData(
-                                            idData,
-                                            measurements,
-                                            time_measurement,
-                                            idexp,
-                                            ticGlobal,
-                                            -0.1,
-                                            0,
-                                            true,
-                                            time_measurement,
-                                            0,
-                                            false,
-                                          ),
+                                              idData,
+                                              measurements,
+                                              time_measurement,
+                                              idexp,
+                                              ticGlobal,
+                                              -0.1,
+                                              0,
+                                              true,
+                                              time_measurement,
+                                              0,
+                                              false,
+                                              false,
+                                              false,
+                                              DateTime(2023, 12, 2, 15, 30, 0),
+                                              1),
                                         );
 
                                         prefs.saveLastMeasurement(measurements);
@@ -1777,7 +1810,7 @@ class _Experiment extends State<Experiment> {
 
                                           if (int.parse(timeFromStartController
                                                       .text) <
-                                                  0 ||
+                                                  -10 ||
                                               int.parse(timeFromStartController
                                                       .text) >
                                                   300) {
@@ -1810,6 +1843,30 @@ class _Experiment extends State<Experiment> {
                                                   minutes: int.parse(
                                                       timeFromStartController
                                                           .text)));
+
+                                          if (newMeasurementTime
+                                              .isAfter(DateTime.now())) {
+                                            Fluttertoast.showToast(
+                                              msg: isEnglish
+                                                  ? ExperimentStringsEn.future
+                                                  : isItalian
+                                                      ? ExperimentStringsIt
+                                                          .future
+                                                      : ExperimentStringsDe
+                                                          .future,
+                                              toastLength: Toast.LENGTH_SHORT,
+                                              gravity: ToastGravity.BOTTOM,
+                                              timeInSecForIosWeb: 1,
+                                              backgroundColor:
+                                                  GluclasAppThemeData
+                                                      .errorColor,
+                                              textColor: GluclasAppThemeData
+                                                  .tertiaryColor,
+                                              fontSize: GluclasAppThemeData
+                                                  .smallFontSize,
+                                            );
+                                            return;
+                                          }
 
 // Prendi ore e minuti direttamente dall'oggetto DateTime
                                           int hours = newMeasurementTime.hour;
@@ -1861,18 +1918,22 @@ class _Experiment extends State<Experiment> {
                                                     listen: false)
                                                 .insertExperimentData(
                                               ExperimentData(
-                                                _idData,
-                                                measurements,
-                                                time_measurement,
-                                                idexp,
-                                                ticGlobal,
-                                                -0.1,
-                                                0,
-                                                true,
-                                                time_measurement,
-                                                0,
-                                                false,
-                                              ),
+                                                  _idData,
+                                                  measurements,
+                                                  time_measurement,
+                                                  idexp,
+                                                  ticGlobal,
+                                                  -0.1,
+                                                  0,
+                                                  true,
+                                                  time_measurement,
+                                                  0,
+                                                  false,
+                                                  false,
+                                                  false,
+                                                  DateTime(
+                                                      2023, 12, 2, 15, 30, 0),
+                                                  1),
                                             );
 
                                             prefs.saveLastMeasurement(
@@ -1938,6 +1999,10 @@ class _Experiment extends State<Experiment> {
     String formattedTime =
         '${nextHour.hour}:${nextHour.minute.toString().padLeft(2, '0')}';
     return formattedTime;
+  }
+
+  double truncateToTwoDecimalPlaces(double value) {
+    return (value * 100).round() / 100;
   }
 
   /// THIS FUNCTION SHOWS THE DIALOG FOR THE SUGGESTED DOSE AND INSERTS THE VALUE IN THE DATABASE
@@ -2037,6 +2102,7 @@ class _Experiment extends State<Experiment> {
     if (suggestionON == false) {
       controlAction.sumError = 0.0;
     }
+    doseSuggested = truncateToTwoDecimalPlaces(doseSuggested);
 
     String doseSuggestedString = doseSuggested.toStringAsFixed(2);
     // Sostituisci con il valore da una lista
@@ -2242,7 +2308,7 @@ class _Experiment extends State<Experiment> {
                               return TextButton(
                                 onPressed: () {
                                   if (int.parse(timeFromStartController.text) <
-                                          0 ||
+                                          -10 ||
                                       int.parse(timeFromStartController.text) >
                                           300) {
                                     Fluttertoast.showToast(
@@ -2269,6 +2335,26 @@ class _Experiment extends State<Experiment> {
                                   DateTime newDoseTime = t_start.add(Duration(
                                       minutes: int.parse(
                                           timeFromStartController.text)));
+
+                                  if (newDoseTime.isAfter(DateTime.now())) {
+                                    Fluttertoast.showToast(
+                                      msg: isEnglish
+                                          ? ExperimentStringsEn.future
+                                          : isItalian
+                                              ? ExperimentStringsIt.future
+                                              : ExperimentStringsDe.future,
+                                      toastLength: Toast.LENGTH_SHORT,
+                                      gravity: ToastGravity.BOTTOM,
+                                      timeInSecForIosWeb: 1,
+                                      backgroundColor:
+                                          GluclasAppThemeData.errorColor,
+                                      textColor:
+                                          GluclasAppThemeData.tertiaryColor,
+                                      fontSize:
+                                          GluclasAppThemeData.smallFontSize,
+                                    );
+                                    return;
+                                  }
 
 // Prendi ore e minuti direttamente dall'oggetto DateTime
                                   int hoursDose = newDoseTime.hour;
@@ -2324,6 +2410,7 @@ class _Experiment extends State<Experiment> {
                                     //vuol dire che non ho toccato il campo manuale e quindi la dose usata è la SUGGERITA
                                     //
                                     actualDose = doseSuggested;
+
                                     Provider.of<DatabaseRepository>(context,
                                             listen: false)
                                         .updateExperimentData(ExperimentData(
@@ -2337,7 +2424,11 @@ class _Experiment extends State<Experiment> {
                                             true, //la dose attuale è la suggerita
                                             time_dose,
                                             controlAction.sumError,
-                                            true));
+                                            true,
+                                            false,
+                                            false,
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1));
                                     doseInserted = true;
                                     var prefs = Provider.of<Preferences>(
                                         context,
@@ -2373,7 +2464,11 @@ class _Experiment extends State<Experiment> {
                                             false, //SSCRIVI UN IF
                                             time_dose,
                                             controlAction.sumError,
-                                            true));
+                                            true,
+                                            false,
+                                            false,
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1));
                                     doseInserted = true;
                                     var prefs = Provider.of<Preferences>(
                                         context,
@@ -2615,16 +2710,10 @@ class _Experiment extends State<Experiment> {
         Provider.of<LanguageProvider>(context, listen: false);
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
-    final isGerman = languageProvider.currentLanguage == 'de';
 
-    // screen dimensions
     final screenSize = MediaQuery.of(context).size;
-    final screenWidth = screenSize.width;
     final screenHeight = screenSize.height;
-
-    //
-
-    // Converti la curva OGTT in una lista di valori
+    DateTime tStart = experimentInfo.tStart;
     List<double> ogttValues = experimentInfo.ogtt_curve
         .split(',')
         .where((value) =>
@@ -2632,30 +2721,28 @@ class _Experiment extends State<Experiment> {
         .map((value) => double.parse(value))
         .toList();
 
-    String typeOfClamp = experimentInfo.typeofclamp;
-    DateTime tStart = experimentInfo.tStart;
-    // tStart = DateTime(
-    //     experimentInfo.tStart.year,
-    //     experimentInfo.tStart.month,
-    //     experimentInfo.tStart.day,
-    //     experimentInfo.tStart.hour,
-    //     experimentInfo.tStart.minute);
+    // Filtriamo per mantenere solo l'ultimo dato per ogni ID
+    Map<int, ExperimentData> latestDataMap = {};
+    for (var expData in data) {
+      if (latestDataMap.containsKey(expData.ID)) {
+        if (expData.version > latestDataMap[expData.ID]!.version) {
+          latestDataMap[expData.ID] =
+              expData; // Sostituisci con la versione più recente
+        }
+      } else {
+        latestDataMap[expData.ID] =
+            expData; // Aggiungi il dato se è il primo per quell'ID
+      }
+    }
+
+    // Convertiamo la mappa in una lista per visualizzare solo i dati filtrati
+    List<ExperimentData> filteredData = latestDataMap.values.toList();
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
         columnSpacing: screenHeight / 784 * 20.0,
         columns: [
-          // DataColumn(
-          //   label: Text(
-          //     isEnglish
-          //         ? ExperimentStringsEn.timeFromStart
-          //         : isItalian
-          //             ? ExperimentStringsIt.timeFromStart
-          //             : ExperimentStringsDe.timeFromStart,
-          //     style: TextStyle(fontWeight: FontWeight.bold),
-          //   ),
-          // ),
           DataColumn(
             label: Text(
               isEnglish
@@ -2666,9 +2753,7 @@ class _Experiment extends State<Experiment> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
-          if (typeOfClamp == ExperimentStringsEn.isoIV ||
-              typeOfClamp == ExperimentStringsIt.isoIV ||
-              typeOfClamp == ExperimentStringsDe.isoIV)
+          if (experimentInfo.typeofclamp == ExperimentStringsEn.isoIV)
             DataColumn(
               label: Text(
                 isEnglish
@@ -2679,7 +2764,6 @@ class _Experiment extends State<Experiment> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
-
           DataColumn(
             label: Text(
               isEnglish
@@ -2720,45 +2804,55 @@ class _Experiment extends State<Experiment> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
-          // Nuova colonna per il valore di riferimento
+          DataColumn(
+            label: Text(
+              "Modify",
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
         ],
-        rows: data.map((experimentData) {
-          // Calcola il tempo trascorso dall'inizio dell'esperimento
-
-          int minutesFromStart =
+        rows: filteredData.map((experimentData) {
+          bool isLastRow = experimentData == data.last;
+          int minutesFromStartBG =
               experimentData.time_measurement.difference(tStart).inMinutes;
+          int minutesFromStartGIR =
+              experimentData.time_dose.difference(tStart).inMinutes;
 
           return DataRow(
             cells: [
-              // DataCell(Text(
-              //   minutesFromStart.toString(),
-              //   style: TextStyle(color: Colors.blueGrey),
-              // )),
-              DataCell(Text(
-                " $minutesFromStart (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
-                style: TextStyle(color: Colors.blueGrey),
-              )),
-              if (typeOfClamp == ExperimentStringsEn.isoIV ||
-                  typeOfClamp == ExperimentStringsIt.isoIV ||
-                  typeOfClamp == ExperimentStringsDe.isoIV)
+              // Aggiungi un'icona di modifica all'inizio di ogni riga
+
+              DataCell(
+                Text(
+                  " $minutesFromStartBG (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
+                  style: TextStyle(color: Colors.blueGrey),
+                ),
+              ),
+              if (experimentInfo.typeofclamp == ExperimentStringsEn.isoIV)
                 DataCell(Text(
-                  minutesFromStart < ogttValues.length
-                      ? ogttValues[minutesFromStart].toStringAsFixed(2)
+                  minutesFromStartBG + 10 < ogttValues.length
+                      ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
                       : "N/A",
                   style: TextStyle(color: Colors.blueGrey),
                 )),
-              DataCell(Text(
-                experimentData.measurements.toString(),
-                style: TextStyle(color: Colors.blueGrey),
-              )),
-              DataCell(Text(
-                "$minutesFromStart (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
-                style: TextStyle(color: Colors.blueGrey),
-              )),
-              DataCell(Text(
-                experimentData.manual_dose.toStringAsFixed(2),
-                style: TextStyle(color: Colors.blueGrey),
-              )),
+              DataCell(
+                Text(
+                  experimentData.measurements.toString(),
+                  style: TextStyle(color: Colors.blueGrey),
+                ),
+              ),
+              DataCell(
+                Text(
+                  "$minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
+                  style: TextStyle(color: Colors.blueGrey),
+                ),
+              ),
+              DataCell(
+                Text(
+                  experimentData.manual_dose.toStringAsFixed(2),
+                  style: TextStyle(color: Colors.blueGrey),
+                ),
+              ),
               DataCell(
                 Text(
                   experimentData.suggested_dose == -0.1
@@ -2771,11 +2865,149 @@ class _Experiment extends State<Experiment> {
                   style: TextStyle(color: Colors.blueGrey),
                 ),
               ),
-              // Cell per il valore di riferimento
+              DataCell(
+                IconButton(
+                  icon: Icon(Icons.edit, color: Colors.blue),
+                  onPressed: () {
+                    // if (!isLastRow) {
+                    //   _showModifyDialog(
+                    //       context, experimentData, experimentInfo);
+                    // }
+                    _showModifyDialog(context, experimentData, experimentInfo);
+                  },
+                ),
+              ),
             ],
           );
         }).toList(),
       ),
+    );
+  }
+
+  void _showModifyDialog(BuildContext context, ExperimentData experimentData,
+      ExperimentInfo experimentInfo) {
+    DateTime tStart = experimentInfo.tStart;
+    int minutesFromStartBG =
+        experimentData.time_measurement.difference(tStart).inMinutes;
+    int minutesFromStartGIR =
+        experimentData.time_dose.difference(tStart).inMinutes;
+    final TextEditingController bgTimeController =
+        TextEditingController(text: minutesFromStartBG.toString());
+    final TextEditingController bgController =
+        TextEditingController(text: experimentData.measurements.toString());
+    final TextEditingController girTimeController =
+        TextEditingController(text: minutesFromStartGIR.toString());
+    final TextEditingController administeredGIRController =
+        TextEditingController(text: experimentData.manual_dose.toString());
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        int IDdata = experimentData.ID;
+        return AlertDialog(
+          title: Text("Modify Data $IDdata"),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: bgTimeController,
+                  decoration: InputDecoration(labelText: "BG Time (min)"),
+                  keyboardType: TextInputType.number,
+                  scrollPadding: EdgeInsets.all(20.0),
+                ),
+                TextField(
+                  controller: bgController,
+                  decoration: InputDecoration(labelText: "BG (mmol/l)"),
+                  keyboardType: TextInputType.number,
+                  scrollPadding: EdgeInsets.all(20.0),
+                ),
+                TextField(
+                  controller: girTimeController,
+                  decoration: InputDecoration(labelText: "GIR Time (min)"),
+                  keyboardType: TextInputType.number,
+                  scrollPadding: EdgeInsets.all(20.0),
+                ),
+                TextField(
+                  controller: administeredGIRController,
+                  decoration:
+                      InputDecoration(labelText: "Administered GIR (ml/h)"),
+                  keyboardType: TextInputType.number,
+                  scrollPadding: EdgeInsets.all(20.0),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () async {
+                int idData = experimentData.ID;
+                int IdExp = experimentData.IDExperiment;
+                int version = experimentData.version;
+                double suggested_dose = experimentData.suggested_dose;
+                double sum_error = experimentData.sum_error;
+                bool isDoseAlreadyInserted =
+                    experimentData.isDoseAlreadyInserted;
+
+                // Aggiorna i dati con i valori modificati
+                double newMeasurements = double.parse(bgController.text);
+                DateTime newTimeMeasurement = tStart
+                    .add(Duration(minutes: int.parse(bgTimeController.text)));
+                DateTime newTimeDose = tStart
+                    .add(Duration(minutes: int.parse(girTimeController.text)));
+                double newManualDose =
+                    double.parse(administeredGIRController.text);
+
+                // Confronto per sapere se sono stati modificati BG o GIR
+                bool isModifiedBG =
+                    newMeasurements != experimentData.measurements ||
+                        newTimeMeasurement != experimentData.time_measurement;
+
+                bool isModifiedGIR =
+                    newManualDose != experimentData.manual_dose ||
+                        newTimeDose != experimentData.time_dose;
+
+                DateTime modificationTime = DateTime.now();
+
+                List lista = returnRemainingTime(
+                    tStart, newTimeMeasurement, samplingTime);
+                int ticGlobal = lista[1];
+
+                // Aggiorna il database
+                await Provider.of<DatabaseRepository>(context, listen: false)
+                    .insertExperimentData(
+                  ExperimentData(
+                      idData,
+                      newMeasurements,
+                      newTimeMeasurement,
+                      IdExp,
+                      ticGlobal,
+                      suggested_dose,
+                      newManualDose,
+                      true, // Presumo che stai selezionando manualmente questa dose
+                      newTimeDose,
+                      sum_error,
+                      isDoseAlreadyInserted,
+                      isModifiedBG, // Passa il valore corretto
+                      isModifiedGIR, // Passa il valore corretto
+                      modificationTime,
+                      version + 1),
+                );
+
+                // Chiudi il dialogo e aggiorna la tabella
+                Navigator.of(context).pop();
+              },
+              child: Text("Confirm"),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -39,8 +39,8 @@ class _HomePageState extends State<HomePage> {
     final screenWidth = screenSize.width;
     final screenHeight = screenSize.height;
 
-    print("screenWidth: $screenWidth");
-    print("screenHeight: $screenHeight");
+    // print("screenWidth: $screenWidth");
+    // print("screenHeight: $screenHeight");
     //
 
     // Seleziona la lingua in base alla variabile isItalian

@@ -164,6 +164,7 @@ class ExperimentStringsIt {
   static const String invalidTimeFormat = 'Formato orario non valido';
   static const String invalidTimeRange = 'Intervallo orario non valido';
   static const String timeFromStart = 'Tempo dall\'inizio (minuti)';
+  static const String future = 'Hai inserito un tempo nel futuro';
 
   // DRAWER
 

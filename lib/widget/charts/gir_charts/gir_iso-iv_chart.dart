@@ -83,6 +83,16 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
             if (snapshot.hasData) {
               List<ExperimentData> sortedData = snapshot.data!;
               sortedData.sort((a, b) => a.time_dose.compareTo(b.time_dose));
+
+              // Filtra i dati non modificati per BG (version == 1 e isModifiedBG == false)
+              List<ExperimentData> unmodifiedData = sortedData
+                  .where((data) => data.version == 1 && !data.isModifiedGIR)
+                  .toList();
+
+// Filtra i dati modificati per BG (isModifiedBG == true)
+              List<ExperimentData> modifiedData =
+                  sortedData.where((data) => data.isModifiedGIR).toList();
+
               return Column(
                 children: [
                   Container(
@@ -200,7 +210,7 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                   ),
                                 ),
                                 LineChartBarData(
-                                  spots: snapshot.data!
+                                  spots: unmodifiedData
                                       .map((data) => FlSpot(
                                           data.time_dose
                                               .difference(tStart)
@@ -223,6 +233,35 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                             5, // Dimensione più piccola per i dati actual
                                         color: GluclasAppThemeData
                                             .actualInfusionColor,
+                                        strokeWidth: 1,
+                                        strokeColor: Colors.white,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                LineChartBarData(
+                                  spots: modifiedData
+                                      .map((data) => FlSpot(
+                                          data.time_dose
+                                              .difference(tStart)
+                                              .inMinutes
+                                              .toDouble(),
+                                          double.parse(data.manual_dose
+                                              .toStringAsFixed(
+                                                  2)))) // Approssimazione a due cifre decimali
+                                      .toList(),
+                                  isStepLineChart: true,
+                                  color: GluclasAppThemeData.modifiedDataColor,
+                                  barWidth: 0,
+                                  dotData: FlDotData(
+                                    show: true,
+                                    getDotPainter:
+                                        (spot, percent, barData, index) {
+                                      return FlDotCirclePainter(
+                                        radius:
+                                            5, // Dimensione più piccola per i dati actual
+                                        color: GluclasAppThemeData
+                                            .modifiedDataColor,
                                         strokeWidth: 1,
                                         strokeColor: Colors.white,
                                       );

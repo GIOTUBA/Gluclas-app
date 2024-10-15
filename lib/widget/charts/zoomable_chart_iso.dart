@@ -278,7 +278,7 @@ class ZoomableController {
   final double initialMaxY;
 
   ZoomableController({
-    this.initialMinX = -1,
+    this.initialMinX = -11,
     this.initialMaxX = 60,
     this.maxZoomOutX = 250, // Nuovo parametro per il limite massimo di zoom out
     this.initialMinY = 4 * 600,

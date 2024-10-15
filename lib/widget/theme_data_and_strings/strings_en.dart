@@ -166,6 +166,7 @@ class ExperimentStringsEn {
   static const String invalidTimeFormat = 'Invalid time format';
   static const String invalidTimeRange = 'Invalid time range';
   static const String timeFromStart = 'Time from start (minutes)';
+  static const String future = 'You inserted a time in the future';
 
   // DRAWER
 
