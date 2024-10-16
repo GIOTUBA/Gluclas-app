@@ -473,6 +473,16 @@ class _$ExperimentDataDao extends ExperimentDataDao {
   }
 
   @override
+  Future<void> deleteExperimentDataById(
+    int idExperiment,
+    int id,
+  ) async {
+    await _queryAdapter.queryNoReturn(
+        'DELETE FROM ExperimentData WHERE IDExperiment = ?1 AND ID = ?2',
+        arguments: [idExperiment, id]);
+  }
+
+  @override
   Future<void> insertExperimentData(ExperimentData experimentData) async {
     await _experimentDataInsertionAdapter.insert(
         experimentData, OnConflictStrategy.abort);

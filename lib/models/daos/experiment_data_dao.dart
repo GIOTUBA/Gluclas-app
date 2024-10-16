@@ -57,4 +57,8 @@ abstract class ExperimentDataDao {
       'SELECT * FROM ExperimentData WHERE IDExperiment = :idExperiment AND isDoseAlreadyInserted = true')
   Future<List<ExperimentData>> findExperimentDataWithoutWrongDose(
       int idExperiment);
+
+  @Query(
+      'DELETE FROM ExperimentData WHERE IDExperiment = :idExperiment AND ID = :id')
+  Future<void> deleteExperimentDataById(int idExperiment, int id);
 }

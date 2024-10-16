@@ -177,8 +177,11 @@ class PIDController {
     if (ogttCurve.isNotEmpty) {
       double ref_ff = ogttCurve[minutesFromStart + 15];
       double ref_ff_old = ogttCurve[minutesFromStart + 10];
-      double increment = (ref_ff - ref_ff_old) /
-          Ts; // SARA DA VEDERE SE METTERE TUTTO CON IL JITTER (TIMEY-TIMEY_OLD) O LASCIARE UNFORME CON TS
+      // double increment = (ref_ff - ref_ff_old) /
+      //     Ts;
+
+      double increment = (ref_ff - ref_ff_old) / 5;
+
 // DEVI ANCHE METTERE IL CHECK SUL VALORE FINALE
       print('questa è ref_ff $ref_ff');
       print('questa è ref_ff_old $ref_ff_old');

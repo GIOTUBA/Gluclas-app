@@ -134,4 +134,8 @@ class DatabaseRepository extends ChangeNotifier {
     return await database.experimentDataDao
         .findExperimentDataWithoutWrongDose(idExperiment);
   }
+
+  Future<void> deleteSingleExperimentData(int idExperiment, int id) async {
+    await database.experimentDataDao.deleteExperimentDataById(idExperiment, id);
+  }
 }

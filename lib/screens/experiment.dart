@@ -2711,13 +2711,11 @@ class _Experiment extends State<Experiment> {
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
 
-    final screenSize = MediaQuery.of(context).size;
-    final screenHeight = screenSize.height;
+    final screenHeight = MediaQuery.of(context).size.height;
     DateTime tStart = experimentInfo.tStart;
     List<double> ogttValues = experimentInfo.ogtt_curve
         .split(',')
-        .where((value) =>
-            double.tryParse(value) != null) // Filtra solo i valori numerici
+        .where((value) => double.tryParse(value) != null)
         .map((value) => double.parse(value))
         .toList();
 
@@ -2812,7 +2810,9 @@ class _Experiment extends State<Experiment> {
           ),
         ],
         rows: filteredData.map((experimentData) {
-          bool isLastRow = experimentData == data.last;
+          // Ricalcola se è l'ultima riga
+          bool isLastRow = experimentData == filteredData.last;
+
           int minutesFromStartBG =
               experimentData.time_measurement.difference(tStart).inMinutes;
           int minutesFromStartGIR =
@@ -2820,8 +2820,6 @@ class _Experiment extends State<Experiment> {
 
           return DataRow(
             cells: [
-              // Aggiungi un'icona di modifica all'inizio di ogni riga
-
               DataCell(
                 Text(
                   " $minutesFromStartBG (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
@@ -2867,13 +2865,16 @@ class _Experiment extends State<Experiment> {
               ),
               DataCell(
                 IconButton(
-                  icon: Icon(Icons.edit, color: Colors.blue),
+                  icon: Icon(isLastRow ? Icons.delete : Icons.edit,
+                      color: Colors.blue),
                   onPressed: () {
-                    // if (!isLastRow) {
-                    //   _showModifyDialog(
-                    //       context, experimentData, experimentInfo);
-                    // }
-                    _showModifyDialog(context, experimentData, experimentInfo);
+                    if (!isLastRow) {
+                      _showModifyDialog(
+                          context, experimentData, experimentInfo);
+                    } else {
+                      _showDeleteDataDialog(context, experimentData);
+                      setState(() {});
+                    }
                   },
                 ),
               ),
@@ -2881,6 +2882,47 @@ class _Experiment extends State<Experiment> {
           );
         }).toList(),
       ),
+    );
+  }
+
+  void _showDeleteDataDialog(
+      BuildContext context, ExperimentData experimentData) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        int IDdata = experimentData.ID;
+        int IDexp = experimentData.IDExperiment;
+        return AlertDialog(
+          title: Text("Delete Data $IDdata"),
+          content: Text(
+            "Are you sure you want to delete this data? This action cannot be undone.",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context)
+                    .pop(); // Chiudi il dialogo senza cancellare
+              },
+              child: Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () async {
+                // Logica per eliminare il dato dal database
+                await Provider.of<DatabaseRepository>(context, listen: false)
+                    .deleteSingleExperimentData(IDexp,
+                        IDdata); // Presumo esista questa funzione nel repository
+                setState(() {});
+                // Chiudi il dialogo dopo l'eliminazione
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                "Delete",
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

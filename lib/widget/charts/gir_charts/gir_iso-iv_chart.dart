@@ -178,8 +178,9 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                               lineBarsData: [
                                 LineChartBarData(
                                   spots: snapshot.data!
-                                      .where(
-                                          (data) => data.suggested_dose != -0.1)
+                                      .where((data) =>
+                                          data.suggested_dose != -0.1 &&
+                                          !data.isModifiedGIR)
                                       .map((data) => FlSpot(
                                           data.time_dose
                                               .difference(tStart)
