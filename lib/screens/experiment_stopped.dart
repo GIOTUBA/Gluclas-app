@@ -821,7 +821,9 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         'BG [mmol/l]',
         'GIR time',
         'GIR actual [ml/h]',
-        'GIR suggested [ml/h]'
+        'GIR suggested [ml/h]',
+        'BG Modified',
+        'GIR Modified'
       ],
       ...data.map((row) {
         int minutesFromStart =
@@ -845,6 +847,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
           row.suggested_dose == -0.1
               ? "suggestion off"
               : row.suggested_dose.toStringAsFixed(2),
+          row.isModifiedBG,
+          row.isModifiedGIR
         ];
       })
     ];

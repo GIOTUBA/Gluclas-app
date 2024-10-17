@@ -1,5 +1,6 @@
 // ignore_for_file: non_constant_identifier_names
 import 'dart:async';
+import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:floor/floor.dart';
@@ -20,7 +21,12 @@ import 'package:gluclas_app/widget/confirmation_dialogs.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
-
+import 'package:csv/csv.dart';
+import 'package:googleapis/drive/v3.dart' as drive;
+import 'package:googleapis_auth/auth_io.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:timer_count_down/timer_controller.dart';
 import 'package:timer_count_down/timer_count_down.dart';
@@ -101,6 +107,11 @@ class _Experiment extends State<Experiment> {
   bool scelgoio = false;
 
   late int timeFromStart = 0; // Tempo dall'inizio dell'esperimento
+
+  // Inizializza GoogleSignIn con l'ambito per Drive
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: [drive.DriveApi.driveFileScope],
+  );
 
   @override
   void initState() {
@@ -477,79 +488,122 @@ class _Experiment extends State<Experiment> {
                                                         remainingSeconds =
                                                             lista[0];
                                                       }
+                                                      ExperimentInfo info =
+                                                          snapshot.data![
+                                                              idExp - 1]!;
 
-                                                      return Countdown(
-                                                        controller: _controller,
-                                                        seconds:
-                                                            remainingSeconds,
-                                                        build: (BuildContext
-                                                                context,
-                                                            double time) {
-                                                          //SAVE TIMER IN SP
-                                                          int minutes =
-                                                              ((time % 3600) /
-                                                                      60)
-                                                                  .floor();
-                                                          int seconds =
-                                                              (time % 60)
-                                                                  .floor();
+                                                      // Aggiungiamo il FutureBuilder per prendere i dati dal DB
+                                                      return FutureBuilder<
+                                                          List<ExperimentData>>(
+                                                        future: _fetchExperimentData(
+                                                            dbr,
+                                                            idExp), // Prendi i dati dell'esperimento
+                                                        builder: (context,
+                                                            snapshotExpData) {
+                                                          if (snapshotExpData
+                                                                  .connectionState ==
+                                                              ConnectionState
+                                                                  .done) {
+                                                            if (snapshotExpData
+                                                                .hasData) {
+                                                              List<ExperimentData>
+                                                                  data =
+                                                                  snapshotExpData
+                                                                      .data!; // I dati dell'esperimento
 
-                                                          // if (time == 60) {
-                                                          //   _playSound(); // Riproduce il suono quando mancano 60 secondi
-                                                          // }
+                                                              return Countdown(
+                                                                controller:
+                                                                    _controller,
+                                                                seconds:
+                                                                    remainingSeconds,
+                                                                build: (BuildContext
+                                                                        context,
+                                                                    double
+                                                                        time) {
+                                                                  // SAVE TIMER IN SP
+                                                                  int minutes =
+                                                                      ((time % 3600) /
+                                                                              60)
+                                                                          .floor();
+                                                                  int seconds =
+                                                                      (time % 60)
+                                                                          .floor();
 
-                                                          // Cambia il colore del timer in base al tempo rimanente
-                                                          Color timerColor = time >
-                                                                  60
-                                                              ? Colors
-                                                                  .black // verde se rimangono più di 60 secondi
-                                                              : GluclasAppThemeData
-                                                                  .errorColor; // rosso se rimangono meno di 60 secondi
+                                                                  // Cambia il colore del timer in base al tempo rimanente
+                                                                  Color timerColor = time >
+                                                                          60
+                                                                      ? Colors
+                                                                          .black // verde se rimangono più di 60 secondi
+                                                                      : GluclasAppThemeData
+                                                                          .errorColor; // rosso se rimangono meno di 60 secondi
 
-                                                          return Text(
-                                                            '${minutes.toString().padLeft(2, '0')}m ${seconds.toString().padLeft(2, '0')}s',
-                                                            style: TextStyle(
-                                                              fontSize:
-                                                                  GluclasAppThemeData
-                                                                          .bigFontSize +
-                                                                      4,
-                                                              color: timerColor,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                            ),
-                                                          );
-                                                        },
-                                                        interval:
-                                                            const Duration(
-                                                                milliseconds:
-                                                                    1000),
-                                                        onFinished: () async {
-                                                          await Future.delayed(
-                                                              Duration(
-                                                                  milliseconds:
-                                                                      500));
-                                                          _controller.restart();
-                                                          _measurementdialogTimerController
-                                                              .restart();
-                                                          counter++;
-                                                          if (!_measurementDialogClosedManually ||
-                                                              !_doseDialogClosedManually) {
-                                                            Navigator.of(
-                                                                    context)
-                                                                .pop();
-                                                            showMeasurementDialog(
-                                                                context);
+                                                                  return Text(
+                                                                    '${minutes.toString().padLeft(2, '0')}m ${seconds.toString().padLeft(2, '0')}s',
+                                                                    style:
+                                                                        TextStyle(
+                                                                      fontSize:
+                                                                          GluclasAppThemeData.bigFontSize +
+                                                                              4,
+                                                                      color:
+                                                                          timerColor,
+                                                                      fontWeight:
+                                                                          FontWeight
+                                                                              .bold,
+                                                                    ),
+                                                                  );
+                                                                },
+                                                                interval: const Duration(
+                                                                    milliseconds:
+                                                                        1000),
+                                                                onFinished:
+                                                                    () async {
+                                                                  await Future.delayed(
+                                                                      Duration(
+                                                                          milliseconds:
+                                                                              500));
+                                                                  _controller
+                                                                      .restart();
+                                                                  _measurementdialogTimerController
+                                                                      .restart();
+                                                                  counter++;
+
+                                                                  if (!_measurementDialogClosedManually ||
+                                                                      !_doseDialogClosedManually) {
+                                                                    Navigator.of(
+                                                                            context)
+                                                                        .pop();
+                                                                    showMeasurementDialog(
+                                                                        context);
+                                                                  } else {
+                                                                    showMeasurementDialog(
+                                                                        context);
+                                                                    _measurementDialogClosedManually =
+                                                                        false;
+                                                                    _doseDialogClosedManually =
+                                                                        false;
+                                                                  }
+
+                                                                  setState(
+                                                                      () {});
+
+                                                                  // Esporta i dati live ogni 5 minuti
+                                                                  await _exportDataToCSV(
+                                                                      info,
+                                                                      data,
+                                                                      context);
+                                                                  File csvFile =
+                                                                      File(
+                                                                          '/storage/emulated/0/Download/ExperimentDataGluclas/experiment_data$idExp.csv');
+                                                                  await uploadFileToDrive(
+                                                                      csvFile);
+                                                                },
+                                                              );
+                                                            } else {
+                                                              return const CircularProgressIndicator(); // In caso non ci siano dati
+                                                            }
                                                           } else {
-                                                            showMeasurementDialog(
-                                                                context);
-                                                            _measurementDialogClosedManually =
-                                                                false;
-                                                            _doseDialogClosedManually =
-                                                                false;
+                                                            return const CircularProgressIndicator(); // In caso la fetch non sia ancora completata
                                                           }
-
-                                                          setState(() {});
                                                         },
                                                       );
                                                     } else {
@@ -2810,7 +2864,7 @@ class _Experiment extends State<Experiment> {
           ),
         ],
         rows: filteredData.map((experimentData) {
-          // Ricalcola se è l'ultima riga
+          // Calcola se il dato è l'ultimo inserito
           bool isLastRow = experimentData == filteredData.last;
 
           int minutesFromStartBG =
@@ -2869,11 +2923,16 @@ class _Experiment extends State<Experiment> {
                       color: Colors.blue),
                   onPressed: () {
                     if (!isLastRow) {
+                      // Solo modifica per righe che non sono l'ultima
                       _showModifyDialog(
                           context, experimentData, experimentInfo);
                     } else {
+                      // Permetti eliminazione solo per l'ultima riga
                       _showDeleteDataDialog(context, experimentData);
-                      setState(() {});
+                      setState(() {
+                        filteredData
+                            .remove(experimentData); // Rimuovi l'ultimo dato
+                      });
                     }
                   },
                 ),
@@ -3051,5 +3110,170 @@ class _Experiment extends State<Experiment> {
         );
       },
     );
+  }
+
+// All'interno della tua funzione
+  Future<void> _exportDataToCSV(ExperimentInfo info, List<ExperimentData> data,
+      BuildContext context) async {
+    if (!mounted) return; // Verifica se il widget è montato
+
+    var prefs = Provider.of<Preferences>(context, listen: false);
+    int IdExp = prefs.getIdExperiment();
+    DateTime tStart = info.tStart;
+    // tStart = DateTime(info.tStart.year, info.tStart.month, info.tStart.day,
+    //     info.tStart.hour, info.tStart.minute);
+
+    // Crea i dati per il CSV
+    List<List<dynamic>> csvData = [
+      [
+        'Time from start [min]',
+        'BG time',
+        'OGTT BG value [mmol/l]',
+        'BG [mmol/l]',
+        'GIR time',
+        'GIR actual [ml/h]',
+        'GIR suggested [ml/h]',
+        'BG Modified',
+        'GIR Modified'
+      ],
+      ...data.map((row) {
+        int minutesFromStart =
+            row.time_measurement.difference(tStart).inMinutes;
+        List<double> ogttValues = info.ogtt_curve
+            .split(',')
+            .where((value) =>
+                double.tryParse(value) != null) // Filtra solo i valori numerici
+            .map((value) => double.parse(value))
+            .toList();
+
+        return [
+          minutesFromStart,
+          "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
+          minutesFromStart + 10 < ogttValues.length
+              ? ogttValues[minutesFromStart + 10].toStringAsFixed(2)
+              : "N/A",
+          row.measurements,
+          "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
+          row.manual_dose.toStringAsFixed(2),
+          row.suggested_dose == -0.1
+              ? "suggestion off"
+              : row.suggested_dose.toStringAsFixed(2),
+          row.isModifiedBG,
+          row.isModifiedGIR
+        ];
+      })
+    ];
+
+    // Converti i dati in formato CSV
+    String csvString =
+        const ListToCsvConverter(fieldDelimiter: ';').convert(csvData);
+
+    // Ottieni il percorso della cartella Download
+    Directory? directory;
+    if (Platform.isAndroid) {
+      directory = Directory(
+          '/storage/emulated/0/Download/ExperimentDataGluclas'); // Percorso Download su Android
+    } else {
+      directory =
+          await getApplicationDocumentsDirectory(); // Fallback per altre piattaforme
+    }
+
+    if (!(await directory.exists())) {
+      await directory.create(recursive: true);
+    }
+
+    // Definisci il percorso del file
+    final filePath = '${directory!.path}/experiment_data$IdExp.csv';
+    File file = File(filePath);
+
+    // Verifica se il file esiste già
+    if (await file.exists()) {
+      bool? shouldOverwrite = true;
+      if (shouldOverwrite == null) {
+        // Se l'utente ha scelto "Cancel", termina l'operazione
+        return;
+      } else if (!shouldOverwrite) {
+        // Aggiungi un timestamp o un numero per evitare sovrascrittura
+        String newFileName =
+            'experiment_data$IdExp${DateTime.now().millisecondsSinceEpoch}.csv';
+        file = File('${directory.path}/$newFileName');
+      }
+    }
+
+    // Scrivi il CSV su file
+    await file.writeAsString(csvString);
+
+    // Verifica se il file esiste e mostra un messaggio di conferma
+    if (await file.exists()) {
+      if (mounted) {
+        // Verifica di nuovo che il widget sia ancora montato
+        ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+          SnackBar(
+            content: Text('Data exported to ${directory.path}'),
+          ),
+        );
+      }
+    } else {
+      if (mounted) {
+        // Verifica che il widget sia montato prima di usare context
+        ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save the file.'),
+          ),
+        );
+      }
+    }
+  }
+
+// Funzione per caricare il file CSV su Drive
+  Future<void> uploadFileToDrive(File file) async {
+    try {
+      // Fai il sign-in dell'utente per ottenere le credenziali
+      GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+
+      if (googleUser == null) {
+        print('User canceled the sign-in');
+        return;
+      }
+
+      // Ottieni le credenziali di autenticazione
+      GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final authHeaders = await googleUser.authHeaders;
+      final authenticateClient = GoogleAuthClient(authHeaders);
+
+      // Crea un'istanza dell'API di Google Drive
+      var driveApi = drive.DriveApi(authenticateClient);
+
+      // Crea i metadati del file
+      var driveFile = drive.File();
+      driveFile.name = file.path.split('/').last;
+      driveFile.mimeType = 'text/csv';
+
+      // Imposta la cartella di destinazione (l'ID della cartella condivisa)
+      driveFile.parents = ['1J_b0COu6l5SEfIaNqz3P4PqG2cZ2hObj'];
+
+      // Carica il file su Google Drive
+      var response = await driveApi.files.create(
+        driveFile,
+        uploadMedia: drive.Media(file.openRead(), file.lengthSync()),
+      );
+
+      print('File uploaded successfully with ID: ${response.id}');
+    } catch (error) {
+      print('Error uploading file to Google Drive: $error');
+    }
+  }
+}
+
+// Helper class per gestire le richieste autenticate
+class GoogleAuthClient extends http.BaseClient {
+  final Map<String, String> _headers;
+  final http.Client _client = http.Client();
+
+  GoogleAuthClient(this._headers);
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    return _client.send(request..headers.addAll(_headers));
   }
 }
