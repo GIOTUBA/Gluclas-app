@@ -10,7 +10,9 @@ import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_chart.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_dialog.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso_iv_landing.dart';
 import 'package:gluclas_app/widget/charts/zoomable_chart_iso.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
+import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
@@ -58,6 +60,52 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
   int counterID = 0;
   List<FlSpot> dataPoints = [];
   ZoomableController zoomController = ZoomableController();
+  GoogleSignInAccount? _googleUser;
+  GoogleSignInAuthentication? _googleAuth;
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: [
+      drive.DriveApi.driveFileScope
+    ], // Specifica i permessi per Google Drive
+  );
+  double glucoseConcentration = -100; // Valore iniziale di concentrazione
+
+  // Funzione per il sign-in a Google Drive
+  Future<void> signInToGoogleDrive() async {
+    try {
+      _googleUser = await _googleSignIn.signIn();
+      if (_googleUser != null) {
+        _googleAuth = await _googleUser!.authentication;
+
+        // Mostra un toast di conferma se il login ha avuto successo
+        Fluttertoast.showToast(
+          msg: "Successfully signed in to Google Drive!",
+          toastLength: Toast.LENGTH_SHORT,
+          gravity: ToastGravity.BOTTOM,
+          backgroundColor: Colors.green,
+          textColor: Colors.white,
+        );
+      } else {
+        // L'utente ha annullato il login, mostra un toast di errore
+        Fluttertoast.showToast(
+          msg: "Sign-in cancelled.",
+          toastLength: Toast.LENGTH_SHORT,
+          gravity: ToastGravity.BOTTOM,
+          backgroundColor: Colors.red,
+          textColor: Colors.white,
+        );
+      }
+    } catch (error) {
+      // In caso di errore, mostra un toast di errore
+      Fluttertoast.showToast(
+        msg: "Sign-in failed: $error",
+        toastLength: Toast.LENGTH_SHORT,
+        gravity: ToastGravity.BOTTOM,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+      print('Sign-in failed: $error');
+    }
+  }
 
   void _insertExperimentInfo(DatabaseRepository dbr, int experimentId,
       List<FlSpot> smoothedDataPoints) {
@@ -81,6 +129,30 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
 
         // Crea un oggetto ExperimentInfo con i dati smoothed
         ExperimentInfo experimentInfo = ExperimentInfo(
+            experimentId,
+            widget.pzId,
+            widget.pzgender,
+            0,
+            DateTime.now().add(Duration(minutes: 10, seconds: 2)),
+            false,
+            widget.pzage,
+            widget.pzweight,
+            widget.pzheight,
+            widget.typeofclamp,
+            widget.pzgroup,
+            ogttCurveStr, // Memorizza la curva OGTT smoothed come stringa
+            timeCurveStr,
+            glucoseConcentration // Memorizza i tempi smoothed come stringa
+            );
+
+        // Inserisci i dati nel database
+        dbr.insertExperimentInfo(experimentInfo);
+      } catch (e) {
+        print('Error processing the smoothed data: $e');
+      }
+    } else {
+      // Inserisci i dati di default se i dati smoothed non sono disponibili
+      ExperimentInfo experimentInfo = ExperimentInfo(
           experimentId,
           widget.pzId,
           widget.pzgender,
@@ -92,32 +164,10 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
           widget.pzheight,
           widget.typeofclamp,
           widget.pzgroup,
-          ogttCurveStr, // Memorizza la curva OGTT smoothed come stringa
-          timeCurveStr, // Memorizza i tempi smoothed come stringa
-        );
-
-        // Inserisci i dati nel database
-        dbr.insertExperimentInfo(experimentInfo);
-      } catch (e) {
-        print('Error processing the smoothed data: $e');
-      }
-    } else {
-      // Inserisci i dati di default se i dati smoothed non sono disponibili
-      ExperimentInfo experimentInfo = ExperimentInfo(
-        experimentId,
-        widget.pzId,
-        widget.pzgender,
-        0,
-        DateTime.now().add(Duration(minutes: 10)),
-        false,
-        widget.pzage,
-        widget.pzweight,
-        widget.pzheight,
-        widget.typeofclamp,
-        widget.pzgroup,
-        '', // Nessun dato OGTT smoothed
-        '', // Nessun dato sui tempi
-      );
+          '', // Nessun dato OGTT smoothed
+          '',
+          glucoseConcentration // Nessun dato sui tempi
+          );
 
       dbr.insertExperimentInfo(experimentInfo);
     }
@@ -164,6 +214,19 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
     print("ogtt_curve: $ogtt_curve");
     List<double> time_list = convertStringToList(time_curve);
     List<double> ogtt_list = convertStringToList(ogtt_curve);
+
+    // Verifica se la concentrazione di glucosio è -100
+    if (glucoseConcentration == -100) {
+      // Mostra un toast di errore
+      Fluttertoast.showToast(
+        msg: "Select a valid concentration of glucose for the infusion.",
+        toastLength: Toast.LENGTH_SHORT,
+        gravity: ToastGravity.BOTTOM,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+      return; // Interrompi la funzione, non proseguire
+    }
 
     if (ogtt_list.length < 300) {
       double lastValue = ogtt_list.last;
@@ -293,6 +356,17 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                               fontSize: GluclasAppThemeData.bigFontSize),
                         ),
                       ),
+                      // SizedBox(height: screenHeight / 784 * 20),
+                      // ElevatedButton(
+                      //   onPressed: signInToGoogleDrive,
+                      //   child: Text('Sign in to Google Drive'),
+                      // ),
+                      SizedBox(height: screenHeight / 784 * 20),
+                      // Bottone per selezionare la concentrazione di glucosio
+                      ElevatedButton(
+                        onPressed: _showGlucoseConcentrationDialog,
+                        child: Text('Select glucose concentration'),
+                      ),
                       SizedBox(height: screenHeight / 784 * 20),
                       Center(
                         child: OutlinedButton(
@@ -351,6 +425,12 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                       ),
                     ),
                     SizedBox(height: screenHeight / 784 * 20),
+                    // Bottone per selezionare la concentrazione di glucosio
+                    ElevatedButton(
+                      onPressed: _showGlucoseConcentrationDialog,
+                      child: Text('Select glucose concentration'),
+                    ),
+                    SizedBox(height: screenHeight / 784 * 20),
                     Center(
                       child: OutlinedButton(
                         onPressed: () {
@@ -374,6 +454,64 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
           );
         }),
       ),
+    );
+  }
+
+  // Funzione per aprire il dialogo per la selezione della concentrazione
+  void _showGlucoseConcentrationDialog() {
+    double tempGlucoseConcentration = glucoseConcentration == -100
+        ? 20
+        : glucoseConcentration; // Se non è stato scelto, parte da 20
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: Text("Select the glucose concentration"),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    "Concentration (%): ${tempGlucoseConcentration.toStringAsFixed(1)}%",
+                  ),
+                  Slider(
+                    value: tempGlucoseConcentration,
+                    min: 0,
+                    max: 50, // Range da 0 a 50
+                    divisions: 10, // Step di 5 (50 / 5 = 10)
+                    label: "${tempGlucoseConcentration.toStringAsFixed(1)}%",
+                    onChanged: (double newValue) {
+                      setState(() {
+                        tempGlucoseConcentration = newValue;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  child: Text("Cancel"),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                ),
+                TextButton(
+                  child: Text("Confirm"),
+                  onPressed: () {
+                    setState(() {
+                      glucoseConcentration =
+                          tempGlucoseConcentration; // Aggiorna il valore effettivo
+                    });
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }

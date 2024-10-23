@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/models/database.dart';

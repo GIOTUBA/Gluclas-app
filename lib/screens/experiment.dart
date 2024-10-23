@@ -40,6 +40,8 @@ import 'package:gluclas_app/widget/confirmation_dialogs.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:lite_rolling_switch/lite_rolling_switch.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 class Experiment extends StatefulWidget {
   const Experiment({super.key});
@@ -112,6 +114,7 @@ class _Experiment extends State<Experiment> {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: [drive.DriveApi.driveFileScope],
   );
+  GoogleSignInAccount? _googleUser;
 
   @override
   void initState() {
@@ -125,7 +128,8 @@ class _Experiment extends State<Experiment> {
       repository = Provider.of<DatabaseRepository>(context, listen: false);
       pidController = PIDController(0, 0, 0, 0, 5, 0);
       _fetchTimeFromStart();
-      _startTimer();
+      // _startTimer();
+      _googleUser = _googleSignIn.currentUser;
     });
   }
 
@@ -133,23 +137,28 @@ class _Experiment extends State<Experiment> {
     var prefs = Provider.of<Preferences>(context, listen: false);
     int idExp = prefs.getIdExperiment();
     DateTime now = DateTime.now();
-    int time_from_start;
 
-    // Await the result of fetchTstart
+    // Fetch tStart from the database
     DateTime? tStart = await fetchTstart(idExp);
-    // tStart = DateTime(
-    //     tStart!.year, tStart.month, tStart.day, tStart.hour, tStart.minute);
 
-    // If tStart is null, return a default value, e.g., 0
     if (tStart == null) {
-      return 0;
+      return 0; // Default to 0 if no start time is found
     }
 
-    if (now.difference(tStart).inMinutes >= 0) {
-      time_from_start = now.difference(tStart).inMinutes;
-    } else {
-      time_from_start = now.difference(tStart).inMinutes - 1;
-    }
+    // Calculate the difference in seconds
+    int differenceInSeconds = now.difference(tStart).inSeconds;
+
+    // Convert to minutes and round down
+    int time_from_start = (differenceInSeconds / 60).floor();
+
+    // To ensure precision, return minutes since the start, adjusting by 1 minute if we're into a new minute
+    // if (differenceInSeconds % 60 != 0) {
+    //   time_from_start += 1;
+    // }
+
+    print("questo è now $now");
+    print("questo è tStart $tStart");
+    print("questo è difference in minutes ${time_from_start}");
 
     return time_from_start;
   }
@@ -166,27 +175,27 @@ class _Experiment extends State<Experiment> {
         volume: 0.1); // Imposta isLocal: true per caricare l'asset locale
   }
 
-  // Timer che aggiorna ogni minuto
-  void _startTimer() async {
-    var prefs = Provider.of<Preferences>(context, listen: false);
-    int idExp = prefs.getIdExperiment();
-    DateTime? tStart = await fetchTstart(idExp);
+  // // Timer che aggiorna ogni minuto
+  // void _startTimer() async {
+  //   var prefs = Provider.of<Preferences>(context, listen: false);
+  //   int idExp = prefs.getIdExperiment();
+  //   DateTime? tStart = await fetchTstart(idExp);
 
-    // Sincronizza subito il tempo
-    _fetchTimeFromStart();
+  //   // Sincronizza subito il tempo
+  //   _fetchTimeFromStart();
 
-    // Calcola il tempo rimanente fino al prossimo minuto
-    int secondsRemaining = returnRemainingTime(tStart!, DateTime.now(), 60)[0];
-    print("secondsRemaining: $secondsRemaining");
+  //   // Calcola il tempo rimanente fino al prossimo minuto
+  //   int secondsRemaining = returnRemainingTime(tStart!, DateTime.now(), 60)[0];
+  //   print("secondsRemaining: $secondsRemaining");
 
-    // Aspetta fino al prossimo minuto per sincronizzare il timer
-    await Future.delayed(Duration(seconds: secondsRemaining + 2));
+  //   // Aspetta fino al prossimo minuto per sincronizzare il timer
+  //   await Future.delayed(Duration(seconds: secondsRemaining + 2));
 
-    // Avvia il timer periodico ogni minuto
-    _timer = Timer.periodic(Duration(minutes: 1), (timer) {
-      _fetchTimeFromStart(); // Aggiorna il tempo ogni minuto
-    });
-  }
+  //   // Avvia il timer periodico ogni minuto
+  //   _timer = Timer.periodic(Duration(minutes: 1), (timer) {
+  //     _fetchTimeFromStart(); // Aggiorna il tempo ogni minuto
+  //   });
+  // }
 
   Future<List<ExperimentInfo?>> fetchAllExp() {
     return Provider.of<DatabaseRepository>(context, listen: false)
@@ -208,7 +217,7 @@ class _Experiment extends State<Experiment> {
   @override
   void dispose() {
     // Assicurati di fermare il timer quando il widget viene distrutto
-    _timer!.cancel();
+    // _timer!.cancel();
     super.dispose();
   }
 
@@ -343,11 +352,8 @@ class _Experiment extends State<Experiment> {
                             : isItalian
                                 ? ExperimentStringsIt.addMeasurement
                                 : ExperimentStringsDe.addMeasurement,
-                        isEnglish
-                            ? ExperimentStringsEn.addInfusion
-                            : isItalian
-                                ? ExperimentStringsIt.addInfusion
-                                : ExperimentStringsDe.addInfusion
+                        "See suggestion and add infusion",
+                        "Ask suggestion without BG",
                       ].map((String choice) {
                         return PopupMenuItem<String>(
                           value: choice,
@@ -365,16 +371,28 @@ class _Experiment extends State<Experiment> {
 
                         showMeasurementDialog(context);
                         _measurementDialogClosedManually = false;
-                      } else if (choice == ExperimentStringsEn.addInfusion ||
-                          choice == ExperimentStringsIt.addInfusion ||
-                          choice == ExperimentStringsDe.addInfusion) {
+                      } else if (choice == "See suggestion and add infusion") {
                         if (!doseInserted && measurementInserted) {
                           //se non ho ancora inserito dose e ho già inserito measure
                           showDoseDialog(context);
                         } else {
                           Fluttertoast.showToast(
                             msg:
-                                'Error: Dose already inserted or Measurement missing.',
+                                'Error: Infusion already inserted or Measurement missing.',
+                            toastLength: Toast.LENGTH_LONG,
+                            gravity: ToastGravity.BOTTOM,
+                            backgroundColor: GluclasAppThemeData.errorColor,
+                            textColor: Colors.white,
+                            fontSize: 16.0,
+                          );
+                        }
+                      } else if (choice == "Ask suggestion without BG") {
+                        measurementInserted = true;
+                        if (!doseInserted && measurementInserted) {
+                          showDoseDialogWithoutBG(context);
+                        } else {
+                          Fluttertoast.showToast(
+                            msg: 'Error: Infusion already inserted',
                             toastLength: Toast.LENGTH_LONG,
                             gravity: ToastGravity.BOTTOM,
                             backgroundColor: GluclasAppThemeData.errorColor,
@@ -443,8 +461,8 @@ class _Experiment extends State<Experiment> {
                                               .smallFontSize)),
                                 ]),
                             Padding(
-                              padding: EdgeInsets.only(
-                                  left: screenHeight / 784 * 75.0),
+                              padding:
+                                  EdgeInsets.only(left: screenHeight / 784 * 0),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -537,6 +555,11 @@ class _Experiment extends State<Experiment> {
                                                                       : GluclasAppThemeData
                                                                           .errorColor; // rosso se rimangono meno di 60 secondi
 
+                                                                  if (time ==
+                                                                      60) {
+                                                                    _playSound();
+                                                                  }
+
                                                                   return Text(
                                                                     '${minutes.toString().padLeft(2, '0')}m ${seconds.toString().padLeft(2, '0')}s',
                                                                     style:
@@ -587,15 +610,35 @@ class _Experiment extends State<Experiment> {
                                                                       () {});
 
                                                                   // Esporta i dati live ogni 5 minuti
-                                                                  await _exportDataToCSV(
-                                                                      info,
-                                                                      data,
-                                                                      context);
-                                                                  File csvFile =
-                                                                      File(
-                                                                          '/storage/emulated/0/Download/ExperimentDataGluclas/experiment_data$idExp.csv');
-                                                                  await uploadFileToDrive(
-                                                                      csvFile);
+                                                                  // Ottieni la directory esterna su Android
+
+                                                                  // Carica il file su Google Drive
+                                                                  // await uploadDataToDriveIfLoggedIn(
+                                                                  //     csvFile);
+
+                                                                  // Esporta i dati su CSV locale
+                                                                  // await _exportDataToCSV(
+                                                                  //     info,
+                                                                  //     data,
+                                                                  //     context);
+
+                                                                  // // Ottieni la directory esterna
+                                                                  // Directory?
+                                                                  //     directory =
+                                                                  //     await getExternalStorageDirectory();
+                                                                  // if (directory !=
+                                                                  //     null) {
+                                                                  //   // Salva il file CSV
+                                                                  //   final filePath =
+                                                                  //       '${directory.path}/experiment_data$idExp.csv';
+                                                                  //   File
+                                                                  //       csvFile =
+                                                                  //       File(
+                                                                  //           filePath);
+                                                                  // } else {
+                                                                  //   print(
+                                                                  //       'Error: Could not access external storage directory');
+                                                                  // }
                                                                 },
                                                               );
                                                             } else {
@@ -626,133 +669,133 @@ class _Experiment extends State<Experiment> {
                                   ),
 
                                   ////////// SECOND COUTNDOWN //////////
-                                  Opacity(
-                                    opacity: showSecondCountdown ? 1.0 : 0.0,
-                                    child: Countdown(
-                                      controller:
-                                          _measurementdialogTimerController,
-                                      seconds: duration_measurmentDialog,
-                                      build:
-                                          (BuildContext context, double time) {
-                                        return Text(
-                                          '${time.toStringAsFixed(1)}s',
-                                          style: TextStyle(
-                                            fontSize: GluclasAppThemeData
-                                                .smallFontSize,
-                                          ),
-                                        );
-                                      },
-                                      interval:
-                                          const Duration(milliseconds: 100),
-                                      onFinished: () {
-                                        //  _dialogTimerController.restart();
-                                        //se non tocco niente
-                                        if (!_measurementDialogClosedManually) {
-                                          Navigator.of(context).pop();
-                                          _measurementDialogClosedManually =
-                                              true;
-                                          _doseDialogClosedManually = true;
-                                          //  _measurementdialogTimerController.restart();
-                                        } else {
-                                          _measurementDialogClosedManually =
-                                              true;
-                                          _doseDialogClosedManually = false;
-                                          // _measurementdialogTimerController.restart();
-                                        }
-                                      },
-                                    ),
-                                  ),
+                                  // Opacity(
+                                  //   opacity: showSecondCountdown ? 1.0 : 0.0,
+                                  //   child: Countdown(
+                                  //     controller:
+                                  //         _measurementdialogTimerController,
+                                  //     seconds: duration_measurmentDialog,
+                                  //     build:
+                                  //         (BuildContext context, double time) {
+                                  //       return Text(
+                                  //         '${time.toStringAsFixed(1)}s',
+                                  //         style: TextStyle(
+                                  //           fontSize: GluclasAppThemeData
+                                  //               .smallFontSize,
+                                  //         ),
+                                  //       );
+                                  //     },
+                                  //     interval:
+                                  //         const Duration(milliseconds: 100),
+                                  //     onFinished: () {
+                                  //       //  _dialogTimerController.restart();
+                                  //       //se non tocco niente
+                                  //       if (!_measurementDialogClosedManually) {
+                                  //         Navigator.of(context).pop();
+                                  //         _measurementDialogClosedManually =
+                                  //             true;
+                                  //         _doseDialogClosedManually = true;
+                                  //         //  _measurementdialogTimerController.restart();
+                                  //       } else {
+                                  //         _measurementDialogClosedManually =
+                                  //             true;
+                                  //         _doseDialogClosedManually = false;
+                                  //         // _measurementdialogTimerController.restart();
+                                  //       }
+                                  //     },
+                                  //   ),
+                                  // ),
 
-                                  ////////////////////THIRD COUNTDOWN ////////////7
-                                  Opacity(
-                                    opacity: showThirdCountdown ? 1.0 : 0.0,
-                                    child: Countdown(
-                                      controller: _dosedialogTimerController,
-                                      seconds: duration_doseDialog,
-                                      build:
-                                          (BuildContext context, double time) {
-                                        return Text(
-                                          '${time.toStringAsFixed(1)}s',
-                                          style: TextStyle(
-                                            fontSize: GluclasAppThemeData
-                                                .smallFontSize,
-                                            color: GluclasAppThemeData
-                                                .secondaryColor,
-                                          ),
-                                        );
-                                      },
-                                      interval:
-                                          const Duration(milliseconds: 100),
-                                      onFinished: () {
-                                        //  _dialogTimerController.restart();
-                                        //se non tocco niente
+                                  // ////////////////////THIRD COUNTDOWN ////////////7
+                                  // Opacity(
+                                  //   opacity: showThirdCountdown ? 1.0 : 0.0,
+                                  //   child: Countdown(
+                                  //     controller: _dosedialogTimerController,
+                                  //     seconds: duration_doseDialog,
+                                  //     build:
+                                  //         (BuildContext context, double time) {
+                                  //       return Text(
+                                  //         '${time.toStringAsFixed(1)}s',
+                                  //         style: TextStyle(
+                                  //           fontSize: GluclasAppThemeData
+                                  //               .smallFontSize,
+                                  //           color: GluclasAppThemeData
+                                  //               .secondaryColor,
+                                  //         ),
+                                  //       );
+                                  //     },
+                                  //     interval:
+                                  //         const Duration(milliseconds: 100),
+                                  //     onFinished: () {
+                                  //       //  _dialogTimerController.restart();
+                                  //       //se non tocco niente
 
-                                        if (!_doseDialogClosedManually) {
-                                          Navigator.of(context).pop();
-                                          _measurementDialogClosedManually =
-                                              true;
-                                          _doseDialogClosedManually = true;
-                                        } else {
-                                          _measurementDialogClosedManually =
-                                              true;
-                                          _doseDialogClosedManually = true;
-                                        }
-                                      },
-                                    ),
-                                  ),
+                                  //       if (!_doseDialogClosedManually) {
+                                  //         Navigator.of(context).pop();
+                                  //         _measurementDialogClosedManually =
+                                  //             true;
+                                  //         _doseDialogClosedManually = true;
+                                  //       } else {
+                                  //         _measurementDialogClosedManually =
+                                  //             true;
+                                  //         _doseDialogClosedManually = true;
+                                  //       }
+                                  //     },
+                                  //   ),
+                                  // ),
                                 ],
                               ),
                             ),
                           ],
                         ),
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Row(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  Text("time:",
-                                      style: TextStyle(
-                                          fontSize: GluclasAppThemeData
-                                                  .mediumFontSize +
-                                              1)),
-                                ]),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Consumer<DatabaseRepository>(
-                                  builder: (context, dbr, child) {
-                                    return RichText(
-                                      text: TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text:
-                                                '$timeFromStart', // Variabile aggiornata dal timer
-                                            style: TextStyle(
-                                              fontSize:
-                                                  24, // Grandezza del numero
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.black,
-                                            ),
-                                          ),
-                                          TextSpan(
-                                            text: ' min', // La scritta "min"
-                                            style: TextStyle(
-                                              fontSize:
-                                                  18, // Grandezza diversa per "min"
-                                              fontWeight: FontWeight.normal,
-                                              color: Colors.black,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                )
-                              ],
-                            ),
-                          ],
-                        ),
+                        // Column(
+                        //   mainAxisAlignment: MainAxisAlignment.center,
+                        //   children: [
+                        //     const Row(
+                        //         mainAxisAlignment: MainAxisAlignment.start,
+                        //         children: [
+                        //           Text("time:",
+                        //               style: TextStyle(
+                        //                   fontSize: GluclasAppThemeData
+                        //                           .mediumFontSize +
+                        //                       1)),
+                        //         ]),
+                        //     Row(
+                        //       mainAxisAlignment: MainAxisAlignment.center,
+                        //       children: [
+                        //         Consumer<DatabaseRepository>(
+                        //           builder: (context, dbr, child) {
+                        //             return RichText(
+                        //               text: TextSpan(
+                        //                 children: [
+                        //                   TextSpan(
+                        //                     text:
+                        //                         '$timeFromStart', // Variabile aggiornata dal timer
+                        //                     style: TextStyle(
+                        //                       fontSize:
+                        //                           24, // Grandezza del numero
+                        //                       fontWeight: FontWeight.bold,
+                        //                       color: Colors.black,
+                        //                     ),
+                        //                   ),
+                        //                   TextSpan(
+                        //                     text: ' min', // La scritta "min"
+                        //                     style: TextStyle(
+                        //                       fontSize:
+                        //                           18, // Grandezza diversa per "min"
+                        //                       fontWeight: FontWeight.normal,
+                        //                       color: Colors.black,
+                        //                     ),
+                        //                   ),
+                        //                 ],
+                        //               ),
+                        //             );
+                        //           },
+                        //         )
+                        //       ],
+                        //     ),
+                        //   ],
+                        // ),
                       ],
                     )),
 
@@ -935,7 +978,7 @@ class _Experiment extends State<Experiment> {
                                     LastSuggestedDosedb.toStringAsFixed(2);
                                 double LastManualDosedb = data.manual_dose;
                                 String LastManualDosedb_string =
-                                    LastManualDosedb.toStringAsFixed(1);
+                                    LastManualDosedb.toStringAsFixed(0);
                                 DateTime LastDataTimedb = data.time_dose;
                                 int minutesFromStart_dose =
                                     LastDataTimedb.difference(tStart).inMinutes;
@@ -1236,6 +1279,8 @@ class _Experiment extends State<Experiment> {
                         double pzweight = data.pzweight;
                         double pzheight = data.pzheight;
                         String pzgroup = data.pzgroup;
+                        double glucose_concentration =
+                            data.glucose_concentration;
                         return Column(
                           children: [
                             ListTile(
@@ -1315,25 +1360,30 @@ class _Experiment extends State<Experiment> {
                                               .pzHeightwithHeight(pzheight)),
                             ),
                             ListTile(
-                                title: Text(isEnglish
-                                    ? ExperimentStringsEn.weight
-                                    : isItalian
-                                        ? ExperimentStringsIt.weight
-                                        : ExperimentStringsDe.weight),
-                                subtitle: Text(pzweight == -1
-                                    ? isEnglish
-                                        ? ExperimentStringsEn.notInserted
-                                        : isItalian
-                                            ? ExperimentStringsIt.notInserted
-                                            : ExperimentStringsDe.notInserted
-                                    : isEnglish
-                                        ? ExperimentStringsEn
-                                            .pzWeightwithWeight(pzweight)
-                                        : isItalian
-                                            ? ExperimentStringsIt
-                                                .pzWeightwithWeight(pzweight)
-                                            : ExperimentStringsDe
-                                                .pzWeightwithWeight(pzweight))),
+                              title: Text(isEnglish
+                                  ? ExperimentStringsEn.weight
+                                  : isItalian
+                                      ? ExperimentStringsIt.weight
+                                      : ExperimentStringsDe.weight),
+                              subtitle: Text(pzweight == -1
+                                  ? isEnglish
+                                      ? ExperimentStringsEn.notInserted
+                                      : isItalian
+                                          ? ExperimentStringsIt.notInserted
+                                          : ExperimentStringsDe.notInserted
+                                  : isEnglish
+                                      ? ExperimentStringsEn.pzWeightwithWeight(
+                                          pzweight)
+                                      : isItalian
+                                          ? ExperimentStringsIt
+                                              .pzWeightwithWeight(pzweight)
+                                          : ExperimentStringsDe
+                                              .pzWeightwithWeight(pzweight)),
+                            ),
+                            ListTile(
+                                title: Text("Glucose concentration (%)"),
+                                subtitle:
+                                    Text(glucose_concentration.toString())),
                             ElevatedButton(
                               onPressed: () {
                                 _showExperimentDataDialog(context, idExp);
@@ -2158,7 +2208,510 @@ class _Experiment extends State<Experiment> {
     }
     doseSuggested = truncateToTwoDecimalPlaces(doseSuggested);
 
-    String doseSuggestedString = doseSuggested.toStringAsFixed(2);
+    String doseSuggestedString = doseSuggested.toStringAsFixed(0);
+    // Sostituisci con il valore da una lista
+    double actualDose = -0.1; // Variabile per l'input utente
+    _doseDialogClosedManually = false;
+    doseInserted = false;
+    TextEditingController actualDoseController =
+        TextEditingController(text: doseSuggestedString);
+
+    showDialog(
+      barrierColor: GluclasAppThemeData.barrierColor,
+      context: navigatorKey.currentContext!,
+      barrierDismissible: false,
+      builder: (context) {
+///////////////////// ALERT DIALOG PER LA DOSE /////////////
+
+        return AlertDialog(
+          title: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                  isEnglish
+                      ? ExperimentStringsEn.insertNewGIR
+                      : isItalian
+                          ? ExperimentStringsIt.insertNewGIR
+                          : ExperimentStringsDe.insertNewGIR,
+                  style:
+                      TextStyle(fontSize: GluclasAppThemeData.smallFontSize)),
+              InkWell(
+                child: const Icon(Icons.close),
+                onTap: () {
+                  _dosedialogTimerController.pause();
+                  Navigator.of(context).pop();
+                  _doseDialogClosedManually = true;
+                },
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                suggestionON
+                    ? Row(
+                        children: [
+                          Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isEnglish
+                                      ? ExperimentStringsEn.suggestedGIR
+                                      : isItalian
+                                          ? ExperimentStringsIt.suggestedGIR
+                                          : ExperimentStringsDe.suggestedGIR,
+                                  style: TextStyle(
+                                      fontSize:
+                                          GluclasAppThemeData.smallerFontSize -
+                                              1),
+                                ),
+                                // Text(
+                                //   isEnglish
+                                //       ? ExperimentStringsEn.glucoseInfusion
+                                //       : ExperimentStringsIt.glucoseInfusion,
+                                // ),
+                              ]),
+                          SizedBox(width: screenHeight / 784 * 15),
+                          Text(
+                            suggestionON
+                                ? '$doseSuggestedString ml/h'
+                                : isEnglish
+                                    ? ExperimentStringsEn.suggestionOFF
+                                    : isItalian
+                                        ? ExperimentStringsIt.suggestionOFF
+                                        : ExperimentStringsDe.suggestionOFF,
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize:
+                                    GluclasAppThemeData.smallFontSize + 2),
+                          ),
+                        ],
+                      )
+                    : Text(isEnglish
+                        ? ExperimentStringsEn.suggestionOFF
+                        : isItalian
+                            ? ExperimentStringsIt.suggestionOFF
+                            : ExperimentStringsDe.suggestionOFF),
+                SizedBox(height: screenHeight / 784 * 10),
+                Row(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                            isEnglish
+                                ? ExperimentStringsEn.administredGIR
+                                : isItalian
+                                    ? ExperimentStringsIt.administredGIR
+                                    : ExperimentStringsDe.administredGIR,
+                            style: TextStyle(
+                                fontSize: GluclasAppThemeData.smallerFontSize)),
+                      ],
+                    ),
+                    SizedBox(width: screenHeight / 784 * 10),
+                    Expanded(
+                      child: TextField(
+                        controller: actualDoseController,
+                        onChanged: (value) {
+                          //  doseSuggested = double.parse('$doseSuggested');
+                          actualDose = double.tryParse(value) ?? -0.1;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: screenHeight / 784 * 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(isEnglish
+                              ? ExperimentStringsEn.insertTime
+                              : isItalian
+                                  ? ExperimentStringsIt.insertTime
+                                  : ExperimentStringsDe.insertTime),
+                          // TextField(
+                          //   controller: timeController,
+                          //   decoration: InputDecoration(
+                          //     border: OutlineInputBorder(),
+                          //   ),
+                          // ),
+
+                          TextField(
+                            controller: timeFromStartController,
+                            decoration: InputDecoration(
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: screenHeight / 784 * 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        suggestionON
+                            ? isEnglish
+                                ? ExperimentStringsEn.confirmWithoutSpecifying
+                                : isItalian
+                                    ? ExperimentStringsIt
+                                        .confirmWithoutSpecifying
+                                    : ExperimentStringsDe
+                                        .confirmWithoutSpecifying
+                            : '',
+                        style: TextStyle(
+                          color: GluclasAppThemeData.lineColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            Consumer<DatabaseRepository>(builder: (context, dbr, child) {
+              var prefs = Provider.of<Preferences>(context, listen: false);
+              int idExp = prefs.getIdExperiment();
+              return FutureBuilder(
+                  future: fetchTstart(idExp),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasData) {
+                      DateTime t_start = snapshot.data!;
+                      // t_start = DateTime(t_start.year, t_start.month,
+                      //     t_start.day, t_start.hour, t_start.minute);
+                      List lista = returnRemainingTime(
+                          t_start, DateTime.now(), samplingTime);
+                      //samplingTime = lista[0];
+
+                      int tic_funzione = lista[1];
+
+                      int ticGlobal = tic_funzione;
+
+                      return FutureBuilder(
+                          future: dbr.findLastExperimentDataByIdExp(
+                            idExp,
+                          ), // anche qui e nella measurement forse da togliere proprio provider e iddato tanto basta prendere l'ultimo dato con idExp
+                          builder: (context, snapshot) {
+                            if (snapshot.hasData) {
+                              final data = snapshot.data;
+                              int ID = data!.ID;
+                              int IDExperiment = data.IDExperiment;
+                              double INR_measurement = data.measurements;
+                              DateTime INR_time = data.time_measurement;
+
+                              bool doseAlreadyInserted =
+                                  prefs.getDoseAlreadyInserted();
+
+                              return TextButton(
+                                onPressed: () {
+                                  if (int.parse(timeFromStartController.text) <
+                                          -10 ||
+                                      int.parse(timeFromStartController.text) >
+                                          300) {
+                                    Fluttertoast.showToast(
+                                      msg: isEnglish
+                                          ? ExperimentStringsEn.invalidTimeRange
+                                          : isItalian
+                                              ? ExperimentStringsIt
+                                                  .invalidTimeRange
+                                              : ExperimentStringsDe
+                                                  .invalidTimeRange,
+                                      toastLength: Toast.LENGTH_SHORT,
+                                      gravity: ToastGravity.BOTTOM,
+                                      timeInSecForIosWeb: 1,
+                                      backgroundColor:
+                                          GluclasAppThemeData.errorColor,
+                                      textColor:
+                                          GluclasAppThemeData.tertiaryColor,
+                                      fontSize:
+                                          GluclasAppThemeData.smallFontSize,
+                                    );
+                                    return;
+                                  }
+
+                                  DateTime newDoseTime = t_start.add(Duration(
+                                      minutes: int.parse(
+                                          timeFromStartController.text)));
+
+                                  if (newDoseTime.isAfter(DateTime.now())) {
+                                    Fluttertoast.showToast(
+                                      msg: isEnglish
+                                          ? ExperimentStringsEn.future
+                                          : isItalian
+                                              ? ExperimentStringsIt.future
+                                              : ExperimentStringsDe.future,
+                                      toastLength: Toast.LENGTH_SHORT,
+                                      gravity: ToastGravity.BOTTOM,
+                                      timeInSecForIosWeb: 1,
+                                      backgroundColor:
+                                          GluclasAppThemeData.errorColor,
+                                      textColor:
+                                          GluclasAppThemeData.tertiaryColor,
+                                      fontSize:
+                                          GluclasAppThemeData.smallFontSize,
+                                    );
+                                    return;
+                                  }
+
+// Prendi ore e minuti direttamente dall'oggetto DateTime
+                                  int hoursDose = newDoseTime.hour;
+                                  int minutesDose = newDoseTime.minute;
+
+                                  // Costruire un oggetto DateTime con la data corrente e l'ora e i minuti inseriti
+                                  DateTime currentDate = DateTime.now();
+                                  setState(() {
+                                    time_dose = DateTime(
+                                      currentDate.year,
+                                      currentDate.month,
+                                      currentDate.day,
+                                      hoursDose,
+                                      minutesDose,
+                                    );
+
+                                    time_dose = newDoseTime;
+                                  });
+
+                                  // Controllo su actualDose
+                                  if (actualDose < 0 && actualDose != -0.1) {
+                                    Fluttertoast.showToast(
+                                      msg: isEnglish
+                                          ? ExperimentStringsEn.insertValidGIR
+                                          : isItalian
+                                              ? ExperimentStringsIt
+                                                  .insertValidGIR
+                                              : ExperimentStringsDe
+                                                  .insertValidGIR,
+                                      toastLength: Toast.LENGTH_LONG,
+                                      gravity: ToastGravity.BOTTOM,
+                                      backgroundColor:
+                                          GluclasAppThemeData.errorColor,
+                                      textColor: Colors.white,
+                                      fontSize: 16.0,
+                                    );
+                                    doseInserted = false;
+                                    var prefs = Provider.of<Preferences>(
+                                        context,
+                                        listen: false);
+                                    doseAlreadyInserted = false;
+                                    prefs.setDoseAlreadyInserted(
+                                        doseAlreadyInserted);
+                                    _doseInserted = false;
+                                    _doseDialogClosedManually = false;
+
+                                    print("actualDose: $actualDose");
+                                    return; // Ferma l'esecuzione se actualDose è minore di zero
+                                  }
+
+                                  //se non c'è il sugerrimento del PID setto la suggerita a negativa
+                                  if (actualDose < 0 && doseSuggested >= 0) {
+                                    //vuol dire che non ho toccato il campo manuale e quindi la dose usata è la SUGGERITA
+                                    //
+                                    actualDose = doseSuggested;
+
+                                    Provider.of<DatabaseRepository>(context,
+                                            listen: false)
+                                        .updateExperimentData(ExperimentData(
+                                            ID,
+                                            INR_measurement,
+                                            INR_time,
+                                            IDExperiment,
+                                            ticGlobal,
+                                            doseSuggested,
+                                            actualDose,
+                                            true, //la dose attuale è la suggerita
+                                            time_dose,
+                                            controlAction.sumError,
+                                            true,
+                                            false,
+                                            false,
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1));
+                                    doseInserted = true;
+                                    var prefs = Provider.of<Preferences>(
+                                        context,
+                                        listen: false);
+                                    prefs.saveLastDose(actualDose);
+                                    prefs
+                                        .saveLastDoseTime(time_dose.toString());
+                                    _dosedialogTimerController.pause();
+                                    // Qui puoi fare qualcosa con actualDose
+                                    doseAlreadyInserted = true;
+                                    prefs.setDoseAlreadyInserted(
+                                        doseAlreadyInserted);
+                                    Navigator.of(context).pop();
+                                    _doseDialogClosedManually = true;
+                                    _doseInserted = true;
+                                  }
+                                  if ((actualDose >= 0 &&
+                                          doseSuggested >= 0 &&
+                                          actualDose != doseSuggested) ||
+                                      (actualDose >= 0 &&
+                                          doseSuggested < 0 &&
+                                          actualDose != doseSuggested)) {
+                                    Provider.of<DatabaseRepository>(context,
+                                            listen: false)
+                                        .updateExperimentData(ExperimentData(
+                                            ID,
+                                            INR_measurement,
+                                            INR_time,
+                                            IDExperiment,
+                                            ticGlobal,
+                                            doseSuggested,
+                                            actualDose,
+                                            false, //SSCRIVI UN IF
+                                            time_dose,
+                                            controlAction.sumError,
+                                            true,
+                                            false,
+                                            false,
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1));
+                                    doseInserted = true;
+                                    var prefs = Provider.of<Preferences>(
+                                        context,
+                                        listen: false);
+                                    prefs.saveLastDose(actualDose);
+                                    prefs
+                                        .saveLastDoseTime(time_dose.toString());
+                                    _dosedialogTimerController.pause();
+                                    // Qui puoi fare qualcosa con actualDose
+                                    doseAlreadyInserted = true;
+                                    prefs.setDoseAlreadyInserted(
+                                        doseAlreadyInserted);
+                                    Navigator.of(context).pop();
+                                    _doseDialogClosedManually = true;
+                                    _doseInserted = true;
+                                  }
+                                  if (actualDose < 0 && doseSuggested < 0) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          isEnglish
+                                              ? ExperimentStringsEn
+                                                  .insertValidGIR
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .insertValidGIR
+                                                  : ExperimentStringsDe
+                                                      .insertValidGIR,
+                                          style: TextStyle(
+                                              fontWeight: FontWeight.bold),
+                                        ),
+                                        duration: const Duration(seconds: 5),
+                                        backgroundColor:
+                                            GluclasAppThemeData.errorColor,
+                                      ),
+                                    );
+                                    doseInserted = false;
+                                    var prefs = Provider.of<Preferences>(
+                                        context,
+                                        listen: false);
+
+                                    doseAlreadyInserted = false;
+                                    prefs.setDoseAlreadyInserted(
+                                        doseAlreadyInserted);
+                                    _doseInserted = false;
+                                    _doseDialogClosedManually = false;
+                                  }
+                                },
+                                child: Text(isEnglish
+                                    ? ExperimentStringsEn.confirm
+                                    : isItalian
+                                        ? ExperimentStringsIt.confirm
+                                        : ExperimentStringsDe.confirm),
+                              );
+                            } else {
+                              return const CircularProgressIndicator();
+                            }
+                          });
+                    } else {
+                      return const CircularProgressIndicator();
+                    }
+                  });
+            })
+          ],
+        );
+      },
+    );
+  }
+
+  /// THIS FUNCTION SHOWS THE DIALOG FOR THE SUGGESTED DOSE AND INSERTS THE VALUE IN THE DATABASE
+  void showDoseDialogWithoutBG(BuildContext context) async {
+    TextEditingController timedoseController =
+        TextEditingController(text: getCurrentTime());
+    int timeDoseFromStart = await getTimeFromStart(context);
+    TextEditingController timeFromStartController =
+        TextEditingController(text: timeDoseFromStart.toString());
+
+    var prefs = Provider.of<Preferences>(context, listen: false);
+    int idExp = prefs.getIdExperiment();
+    bool suggestionON = prefs.getSuggestionOn();
+
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
+
+    final languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
+    final isEnglish = languageProvider.currentLanguage == 'en';
+    final isItalian = languageProvider.currentLanguage == 'it';
+    final isGerman = languageProvider.currentLanguage == 'de';
+
+    var databaseRepository =
+        Provider.of<DatabaseRepository>(context, listen: false);
+
+    var exp = await databaseRepository.findOneExperiment(idExp);
+    var typeOfClamp = exp!.typeofclamp;
+
+    ;
+
+    double lastMeasurement = 0;
+    double sumError = 0;
+
+    double penultimateMeasurement = 0;
+
+    double Ts =
+        5; // metto di default 5 quando non so quando sarà la prossima misura
+
+    await pidController.setParametersFromExperiment(databaseRepository, idExp);
+
+    if (typeOfClamp == ExperimentStringsEn.isoIV ||
+        typeOfClamp == ExperimentStringsIt.isoIV ||
+        typeOfClamp == ExperimentStringsDe.isoIV) {
+      List<double> referenceCurve =
+          ExperimentInfo.convertStringToList(exp.ogtt_curve);
+      print("reference curve: $referenceCurve");
+      pidController.updateOgttCurve(referenceCurve);
+    }
+
+    ControlAction controlAction = pidController.calculate(
+        lastMeasurement, penultimateMeasurement, sumError, Ts);
+
+    _dosedialogTimerController.start(); //parte terzo timer
+    double doseSuggested = -0.1;
+    if (suggestionON == true) {
+      doseSuggested = controlAction.FF;
+      if (doseSuggested < 0) {
+        doseSuggested = 0;
+      }
+    }
+
+    if (suggestionON == false) {
+      controlAction.sumError = 0.0;
+    }
+    doseSuggested = truncateToTwoDecimalPlaces(doseSuggested);
+
+    String doseSuggestedString = doseSuggested.toStringAsFixed(0);
     // Sostituisci con il valore da una lista
     double actualDose = -0.1; // Variabile per l'input utente
     _doseDialogClosedManually = false;
@@ -2790,6 +3343,8 @@ class _Experiment extends State<Experiment> {
     // Convertiamo la mappa in una lista per visualizzare solo i dati filtrati
     List<ExperimentData> filteredData = latestDataMap.values.toList();
 
+    List lista = returnRemainingTime(tStart, DateTime.now(), samplingTime);
+    int currentTic = lista[1];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
@@ -2864,6 +3419,7 @@ class _Experiment extends State<Experiment> {
           ),
         ],
         rows: filteredData.map((experimentData) {
+          int dataTic = experimentData.time_tic;
           // Calcola se il dato è l'ultimo inserito
           bool isLastRow = experimentData == filteredData.last;
 
@@ -2901,7 +3457,7 @@ class _Experiment extends State<Experiment> {
               ),
               DataCell(
                 Text(
-                  experimentData.manual_dose.toStringAsFixed(2),
+                  experimentData.manual_dose.toStringAsFixed(0),
                   style: TextStyle(color: Colors.blueGrey),
                 ),
               ),
@@ -2913,26 +3469,25 @@ class _Experiment extends State<Experiment> {
                           : isItalian
                               ? ExperimentStringsIt.suggestionOFF
                               : ExperimentStringsDe.suggestionOFF
-                      : experimentData.suggested_dose.toStringAsFixed(2),
+                      : experimentData.suggested_dose.toStringAsFixed(0),
                   style: TextStyle(color: Colors.blueGrey),
                 ),
               ),
               DataCell(
                 IconButton(
-                  icon: Icon(isLastRow ? Icons.delete : Icons.edit,
+                  icon: Icon(dataTic == currentTic ? Icons.delete : Icons.edit,
                       color: Colors.blue),
                   onPressed: () {
-                    if (!isLastRow) {
-                      // Solo modifica per righe che non sono l'ultima
-                      _showModifyDialog(
-                          context, experimentData, experimentInfo);
-                    } else {
-                      // Permetti eliminazione solo per l'ultima riga
+                    if (dataTic == currentTic) {
+                      // Permetti eliminazione solo per il tic corrente
                       _showDeleteDataDialog(context, experimentData);
                       setState(() {
-                        filteredData
-                            .remove(experimentData); // Rimuovi l'ultimo dato
+                        filteredData.remove(experimentData);
                       });
+                    } else {
+                      // Solo modifica per i dati che non sono del tic corrente
+                      _showModifyDialog(
+                          context, experimentData, experimentInfo);
                     }
                   },
                 ),
@@ -2992,6 +3547,7 @@ class _Experiment extends State<Experiment> {
         experimentData.time_measurement.difference(tStart).inMinutes;
     int minutesFromStartGIR =
         experimentData.time_dose.difference(tStart).inMinutes;
+
     final TextEditingController bgTimeController =
         TextEditingController(text: minutesFromStartBG.toString());
     final TextEditingController bgController =
@@ -3112,6 +3668,54 @@ class _Experiment extends State<Experiment> {
     );
   }
 
+// Funzione per caricare il file CSV su Drive
+  Future<void> uploadFileToDrive(File file) async {
+    try {
+      // Fai il sign-in dell'utente per ottenere le credenziali
+      GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+
+      if (googleUser == null) {
+        print('User canceled the sign-in');
+        return;
+      }
+
+      // Ottieni le credenziali di autenticazione
+      GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final authHeaders = await googleUser.authHeaders;
+      final authenticateClient = GoogleAuthClient(authHeaders);
+
+      // Crea un'istanza dell'API di Google Drive
+      var driveApi = drive.DriveApi(authenticateClient);
+
+      // Crea i metadati del file
+      var driveFile = drive.File();
+      driveFile.name = file.path.split('/').last;
+      driveFile.mimeType = 'text/csv';
+
+      // Imposta la cartella di destinazione (l'ID della cartella condivisa)
+      driveFile.parents = ['1J_b0COu6l5SEfIaNqz3P4PqG2cZ2hObj'];
+
+      // Carica il file su Google Drive
+      var response = await driveApi.files.create(
+        driveFile,
+        uploadMedia: drive.Media(file.openRead(), file.lengthSync()),
+      );
+
+      print('File uploaded successfully with ID: ${response.id}');
+    } catch (error) {
+      print('Error uploading file to Google Drive: $error');
+    }
+  }
+
+  Future<void> uploadDataToDriveIfLoggedIn(File csvFile) async {
+    if (_googleUser != null) {
+      // Utente autenticato, carica su Google Drive
+      await uploadFileToDrive(csvFile);
+    } else {
+      print('User not signed in, skipping Google Drive upload');
+    }
+  }
+
 // All'interno della tua funzione
   Future<void> _exportDataToCSV(ExperimentInfo info, List<ExperimentData> data,
       BuildContext context) async {
@@ -3154,10 +3758,10 @@ class _Experiment extends State<Experiment> {
               : "N/A",
           row.measurements,
           "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
-          row.manual_dose.toStringAsFixed(2),
+          row.manual_dose.toStringAsFixed(0),
           row.suggested_dose == -0.1
               ? "suggestion off"
-              : row.suggested_dose.toStringAsFixed(2),
+              : row.suggested_dose.toStringAsFixed(0),
           row.isModifiedBG,
           row.isModifiedGIR
         ];
@@ -3168,17 +3772,18 @@ class _Experiment extends State<Experiment> {
     String csvString =
         const ListToCsvConverter(fieldDelimiter: ';').convert(csvData);
 
-    // Ottieni il percorso della cartella Download
+    // Ottieni il percorso della cartella dedicata alla tua app
+    // Ottieni il percorso della cartella dedicata alla tua app
     Directory? directory;
     if (Platform.isAndroid) {
-      directory = Directory(
-          '/storage/emulated/0/Download/ExperimentDataGluclas'); // Percorso Download su Android
+      directory = await getExternalStorageDirectory();
     } else {
       directory =
           await getApplicationDocumentsDirectory(); // Fallback per altre piattaforme
     }
 
-    if (!(await directory.exists())) {
+    // Verifica se la directory esiste, altrimenti creala
+    if (!(await directory!.exists())) {
       await directory.create(recursive: true);
     }
 
@@ -3188,7 +3793,8 @@ class _Experiment extends State<Experiment> {
 
     // Verifica se il file esiste già
     if (await file.exists()) {
-      bool? shouldOverwrite = true;
+      // bool? shouldOverwrite = await _showOverwriteDialog(context);
+      bool shouldOverwrite = true;
       if (shouldOverwrite == null) {
         // Se l'utente ha scelto "Cancel", termina l'operazione
         return;
@@ -3224,45 +3830,6 @@ class _Experiment extends State<Experiment> {
       }
     }
   }
-
-// Funzione per caricare il file CSV su Drive
-  Future<void> uploadFileToDrive(File file) async {
-    try {
-      // Fai il sign-in dell'utente per ottenere le credenziali
-      GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-
-      if (googleUser == null) {
-        print('User canceled the sign-in');
-        return;
-      }
-
-      // Ottieni le credenziali di autenticazione
-      GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-      final authHeaders = await googleUser.authHeaders;
-      final authenticateClient = GoogleAuthClient(authHeaders);
-
-      // Crea un'istanza dell'API di Google Drive
-      var driveApi = drive.DriveApi(authenticateClient);
-
-      // Crea i metadati del file
-      var driveFile = drive.File();
-      driveFile.name = file.path.split('/').last;
-      driveFile.mimeType = 'text/csv';
-
-      // Imposta la cartella di destinazione (l'ID della cartella condivisa)
-      driveFile.parents = ['1J_b0COu6l5SEfIaNqz3P4PqG2cZ2hObj'];
-
-      // Carica il file su Google Drive
-      var response = await driveApi.files.create(
-        driveFile,
-        uploadMedia: drive.Media(file.openRead(), file.lengthSync()),
-      );
-
-      print('File uploaded successfully with ID: ${response.id}');
-    } catch (error) {
-      print('Error uploading file to Google Drive: $error');
-    }
-  }
 }
 
 // Helper class per gestire le richieste autenticate
@@ -3275,5 +3842,62 @@ class GoogleAuthClient extends http.BaseClient {
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) {
     return _client.send(request..headers.addAll(_headers));
+  }
+}
+
+class DropboxService {
+  final String accessToken =
+      'sl.B_AXL1U724bCqmZD6j4_cUoFUvXsExJESb6G2rC9-HmmzCuk59zkZdK3vNGgn4XG4SN2N5zp1yVOV-j6oFQTgpkECHfg_5z-40BT7mXoMzE9XxvF0CBCikFH5gn8Aj_cCgtXYJX1Le5d'; // Inserisci qui il tuo access token generato da Dropbox
+
+  Future<void> uploadFileToDropbox(File file, String dropboxPath) async {
+    try {
+      final url = Uri.parse('https://content.dropboxapi.com/2/files/upload');
+      final headers = {
+        'Authorization': 'Bearer $accessToken',
+        'Dropbox-API-Arg':
+            '{"path": "$dropboxPath", "mode": "overwrite", "autorename": true, "mute": false}',
+        'Content-Type': 'application/octet-stream',
+      };
+
+      final bytes = await file.readAsBytes();
+      final response = await http.post(url, headers: headers, body: bytes);
+
+      if (response.statusCode == 200) {
+        print('File uploaded successfully to Dropbox');
+      } else {
+        print(
+            'Failed to upload file. Status: ${response.statusCode}, Body: ${response.body}');
+      }
+    } catch (error) {
+      print('Error uploading file to Dropbox: $error');
+    }
+  }
+}
+
+class FirebaseStorageService {
+  final FirebaseStorage _storage = FirebaseStorage.instance;
+
+  // Funzione per ottenere il nome del file senza pacchetto 'path'
+  String getFileName(File file) {
+    return file.path.split('/').last;
+  }
+
+  Future<void> uploadFileToFirebase(File file) async {
+    try {
+      String fileName =
+          getFileName(file); // Usa la funzione per ottenere il nome del file
+      Reference storageRef = _storage.ref().child(
+          'experiment_data/$fileName'); // Salva i file nella cartella 'experiment_data'
+
+      UploadTask uploadTask = storageRef.putFile(file);
+
+      TaskSnapshot taskSnapshot = await uploadTask;
+      String downloadUrl = await taskSnapshot.ref.getDownloadURL();
+
+      print(
+          'File uploaded to Firebase successfully. Download URL: $downloadUrl');
+    } catch (error) {
+      print('Error uploading file to Firebase: $error');
+    }
   }
 }

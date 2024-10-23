@@ -55,20 +55,21 @@ class _LandingPageState extends State<LandingPage> {
   void _insertExperimentInfo(DatabaseRepository dbr, int experimentId,
       List<FlSpot> smoothedDataPoints) {
     ExperimentInfo experimentInfo = ExperimentInfo(
-      experimentId,
-      widget.pzId,
-      widget.pzgender,
-      0,
-      DateTime.now(),
-      false,
-      widget.pzage,
-      widget.pzweight,
-      widget.pzheight,
-      widget.typeofclamp,
-      widget.pzgroup,
-      '', // Nessun dato OGTT smoothed
-      '', // Nessun dato sui tempi
-    );
+        experimentId,
+        widget.pzId,
+        widget.pzgender,
+        0,
+        DateTime.now(),
+        false,
+        widget.pzage,
+        widget.pzweight,
+        widget.pzheight,
+        widget.typeofclamp,
+        widget.pzgroup,
+        '', // Nessun dato OGTT smoothed
+        '',
+        10 // Nessun dato sui tempi
+        );
 
     dbr.insertExperimentInfo(experimentInfo);
   }

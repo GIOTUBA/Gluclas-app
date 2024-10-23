@@ -20,6 +20,7 @@ class PIDController {
   double reference_old = 0;
   List<double> ogttCurve = [];
   double? weight = 1.0; // Valore di default per weight
+  double? glucose_conc = 1;
   // int timeIndex = 0;
 
   PIDController(this.Kp, this.Ki, this.Kd, this.alpha, this.Ts, this.reference);
@@ -38,10 +39,6 @@ class PIDController {
 
   void updateOgttCurve(List<double> curve) {
     ogttCurve = curve;
-  }
-
-  void setWeight(double newWeight) {
-    weight = newWeight;
   }
 
   Future<void> setParametersFromExperiment(
@@ -106,10 +103,12 @@ class PIDController {
       }
     }
     weight = experimentInfo?.pzweight;
+    glucose_conc = experimentInfo?.glucose_concentration;
   }
 
   ControlAction calculate(double measurement, double measurement_before,
       double sumError, double Ts) {
+    double FF = 0;
     if (ogttCurve.isNotEmpty) {
       // loadTimeIndex();
       // reference = ogttCurve[ticIndex.toInt()];
@@ -170,7 +169,6 @@ class PIDController {
     }
     double I = Ki * sumError;
 
-    double FF;
     double u;
     double mean_weigth_prediabetics = 88;
 // FF ACTION
@@ -215,16 +213,20 @@ class PIDController {
     if (u < 0) {
       u = 0;
     }
+    print("questa è glucose_conc: $glucose_conc");
+    u = u * 60 / (glucose_conc! / 100); // from g/min to ml/h
 
-    u = u * 600; // convert in ml/h  (glucose 10%)
+    // u = u * 600; // convert in ml/h  (glucose 10%)
+    // u = u * 300; // convert in ml/h  (glucose 20%)
 
-    return ControlAction(u, sumError);
+    return ControlAction(u, sumError, FF);
   }
 }
 
 class ControlAction {
   double action;
   double sumError;
+  double FF;
 
-  ControlAction(this.action, this.sumError);
+  ControlAction(this.action, this.sumError, this.FF);
 }

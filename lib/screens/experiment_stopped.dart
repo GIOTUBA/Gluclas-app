@@ -29,6 +29,7 @@ import 'package:gluclas_app/shared_preferences.dart';
 import 'package:gluclas_app/widget/charts/gir_charts/gir_iso-iv_chart.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 // This page shows the choesen experiment stopped, it doesn't have the timer and it doesn't permit to insert new blood glucose values of glucose infusion rates
 
@@ -331,10 +332,10 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                 double LastSuggestedDosedb =
                                     data.suggested_dose;
                                 String LastSuggestedDosedb_string =
-                                    LastSuggestedDosedb.toStringAsFixed(2);
+                                    LastSuggestedDosedb.toStringAsFixed(0);
                                 double LastManualDosedb = data.manual_dose;
                                 String LastManualDosedb_string =
-                                    LastManualDosedb.toStringAsFixed(2);
+                                    LastManualDosedb.toStringAsFixed(0);
 
                                 print(
                                     "LastSuggestedDosedb_string: $LastSuggestedDosedb_string");
@@ -826,7 +827,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         'GIR Modified'
       ],
       ...data.map((row) {
-        int minutesFromStart =
+        int minutesFromStartBG =
             row.time_measurement.difference(tStart).inMinutes;
         List<double> ogttValues = info.ogtt_curve
             .split(',')
@@ -836,17 +837,17 @@ class _ExperimentStopped extends State<ExperimentStopped> {
             .toList();
 
         return [
-          minutesFromStart,
+          minutesFromStartBG,
           "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
-          minutesFromStart + 10 < ogttValues.length
-              ? ogttValues[minutesFromStart + 10].toStringAsFixed(2)
+          minutesFromStartBG + 10 < ogttValues.length
+              ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
               : "N/A",
           row.measurements,
           "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
-          row.manual_dose.toStringAsFixed(2),
+          row.manual_dose.toStringAsFixed(0),
           row.suggested_dose == -0.1
               ? "suggestion off"
-              : row.suggested_dose.toStringAsFixed(2),
+              : row.suggested_dose.toStringAsFixed(0),
           row.isModifiedBG,
           row.isModifiedGIR
         ];
@@ -857,17 +858,20 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     String csvString =
         const ListToCsvConverter(fieldDelimiter: ';').convert(csvData);
 
-    // Ottieni il percorso della cartella Download
+    await requestStoragePermission();
+
+    // Ottieni il percorso della cartella dedicata alla tua app
+    // Ottieni il percorso della cartella dedicata alla tua app
     Directory? directory;
     if (Platform.isAndroid) {
-      directory = Directory(
-          '/storage/emulated/0/Download/ExperimentDataGluclas'); // Percorso Download su Android
+      directory = Directory('/storage/emulated/0/Download');
     } else {
       directory =
           await getApplicationDocumentsDirectory(); // Fallback per altre piattaforme
     }
 
-    if (!(await directory.exists())) {
+    // Verifica se la directory esiste, altrimenti creala
+    if (!(await directory!.exists())) {
       await directory.create(recursive: true);
     }
 
@@ -912,6 +916,25 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         );
       }
     }
+  }
+
+  Future<bool> requestStoragePermission() async {
+    PermissionStatus status = await Permission.storage.request();
+    if (status.isGranted) {
+      return true; // Permesso concesso
+    } else if (status.isDenied) {
+      // Permesso negato ma non permanentemente
+      ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+        SnackBar(
+            content: Text('Storage permission is required to save the file.')),
+      );
+      return false;
+    } else if (status.isPermanentlyDenied) {
+      // Permesso permanentemente negato, mostra un dialog per indirizzare l'utente alle impostazioni
+      openAppSettings(); // Questo apre le impostazioni dell'app per modificare i permessi
+      return false;
+    }
+    return false;
   }
 
 // Mostra un dialog per chiedere se sovrascrivere il file esistente
@@ -1241,7 +1264,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(
-                experimentData.manual_dose.toStringAsFixed(2),
+                experimentData.manual_dose.toStringAsFixed(0),
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(
@@ -1252,7 +1275,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                           : isItalian
                               ? ExperimentStringsIt.suggestionOFF
                               : ExperimentStringsDe.suggestionOFF
-                      : experimentData.suggested_dose.toStringAsFixed(2),
+                      : experimentData.suggested_dose.toStringAsFixed(0),
                   style: TextStyle(color: Colors.blueGrey),
                 ),
               ),

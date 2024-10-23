@@ -16,6 +16,7 @@ class ExperimentInfo {
   final String pzgroup;
   final String ogtt_curve; // Usare String invece di List<double>
   final String time_curve;
+  final double glucose_concentration;
 
   ExperimentInfo(
       this.ID,
@@ -30,7 +31,8 @@ class ExperimentInfo {
       this.typeofclamp,
       this.pzgroup,
       this.ogtt_curve,
-      this.time_curve);
+      this.time_curve,
+      this.glucose_concentration);
 
   // Metodi di utilità per la conversione
   static String convertListToString(List<double> list) {

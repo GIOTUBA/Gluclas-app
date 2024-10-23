@@ -56,6 +56,11 @@ dependencies:
   googleapis: ^10.0.0
   google_sign_in: ^5.3.3
   googleapis_auth: ^1.0.0
+  firebase_core: ^2.4.0
+  firebase_storage: ^11.0.7
+  firebase_auth: ^4.6.0 # Se desideri autenticare l'utente
+  http: ^0.13.3
+  path: ^1.8.0
 
 
 dev_dependencies:
