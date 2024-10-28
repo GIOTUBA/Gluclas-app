@@ -133,7 +133,7 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
             widget.pzId,
             widget.pzgender,
             0,
-            DateTime.now().add(Duration(minutes: 10, seconds: 2)),
+            DateTime.now().add(Duration(minutes: 10)),
             false,
             widget.pzage,
             widget.pzweight,
@@ -228,19 +228,19 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
       return; // Interrompi la funzione, non proseguire
     }
 
-    if (ogtt_list.length < 300) {
+    if (ogtt_list.length < 310) {
       double lastValue = ogtt_list.last;
-      for (int i = ogtt_list.length; i < 300; i++) {
+      for (int i = ogtt_list.length; i < 310; i++) {
         ogtt_list.add(
             lastValue); // Aggiungi l'ultimo valore ripetuto fino a 300 campioni
       }
     }
 
     // Allunga la curva dei tempi fino a 300 campioni
-    if (time_list.length < 301) {
+    if (time_list.length < 311) {
       double lastTime = time_list.last;
       int initialLength = time_list.length;
-      for (int i = initialLength; i < 301; i++) {
+      for (int i = initialLength; i < 311; i++) {
         time_list.add(lastTime +
             (i -
                 initialLength +
@@ -344,6 +344,13 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                               controller: zoomController),
                         ),
                       ),
+                      SizedBox(height: screenHeight / 784 * 1),
+                      // Bottone per selezionare la concentrazione di glucosio
+                      ElevatedButton(
+                        onPressed: _showGlucoseConcentrationDialog,
+                        child: Text('Select glucose concentration'),
+                      ),
+                      SizedBox(height: screenHeight / 784 * 20),
                       Center(
                         child: Text(
                           isEnglish
@@ -361,12 +368,7 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                       //   onPressed: signInToGoogleDrive,
                       //   child: Text('Sign in to Google Drive'),
                       // ),
-                      SizedBox(height: screenHeight / 784 * 20),
-                      // Bottone per selezionare la concentrazione di glucosio
-                      ElevatedButton(
-                        onPressed: _showGlucoseConcentrationDialog,
-                        child: Text('Select glucose concentration'),
-                      ),
+
                       SizedBox(height: screenHeight / 784 * 20),
                       Center(
                         child: OutlinedButton(
@@ -412,6 +414,13 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                             dataPoints: dataPoints, controller: zoomController),
                       ),
                     ),
+                    SizedBox(height: screenHeight / 784 * 1),
+                    // Bottone per selezionare la concentrazione di glucosio
+                    ElevatedButton(
+                      onPressed: _showGlucoseConcentrationDialog,
+                      child: Text('Select glucose concentration'),
+                    ),
+                    SizedBox(height: screenHeight / 784 * 20),
                     Center(
                       child: Text(
                         isEnglish
@@ -424,12 +433,7 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                             fontSize: GluclasAppThemeData.bigFontSize),
                       ),
                     ),
-                    SizedBox(height: screenHeight / 784 * 20),
-                    // Bottone per selezionare la concentrazione di glucosio
-                    ElevatedButton(
-                      onPressed: _showGlucoseConcentrationDialog,
-                      child: Text('Select glucose concentration'),
-                    ),
+
                     SizedBox(height: screenHeight / 784 * 20),
                     Center(
                       child: OutlinedButton(

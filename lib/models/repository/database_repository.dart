@@ -49,6 +49,12 @@ class DatabaseRepository extends ChangeNotifier {
     return await database.experimentDataDao.findExperimentData(idExperiment);
   }
 
+  Future<List<ExperimentData>> findExperimentDataNotDeleted(
+      int idExperiment) async {
+    return await database.experimentDataDao
+        .findExperimentDataNotDeleted(idExperiment);
+  }
+
   // find the last experiment data ID -> EXPERIMENT PAGE
   Future<int> findLastExperimentDataId(int idExperiment) async {
     int? id =
@@ -77,11 +83,24 @@ class DatabaseRepository extends ChangeNotifier {
         .findMeasurementByTic(idExperiment, time_tic);
   }
 
+  Future<List<ExperimentData?>> findMeasurementByTicNotDeleted(
+      int idExperiment, int time_tic) async {
+    return await database.experimentDataDao
+        .findMeasurementByTicNotDeleted(idExperiment, time_tic);
+  }
+
   // find the last experiment data by ID experiment -> EXPERIMENT PAGE
   Future<ExperimentData?> findLastExperimentDataByIdExp(
       int idExperiment) async {
     final results = await database.experimentDataDao
         .findLastExperimentDataByIdExp(idExperiment);
+    return results;
+  }
+
+  Future<ExperimentData?> findLastExperimentDataByIdExpNotDeleted(
+      int idExperiment) async {
+    final results = await database.experimentDataDao
+        .findLastExperimentDataByIdExpNotDeleted(idExperiment);
     return results;
   }
 

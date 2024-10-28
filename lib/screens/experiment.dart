@@ -1,6 +1,7 @@
 // ignore_for_file: non_constant_identifier_names
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:floor/floor.dart';
@@ -47,7 +48,6 @@ class Experiment extends StatefulWidget {
   const Experiment({super.key});
   static const routename = 'Experiment';
 
-  @override
   State<Experiment> createState() => _Experiment();
 }
 
@@ -361,7 +361,7 @@ class _Experiment extends State<Experiment> {
                         );
                       }).toList();
                     },
-                    onSelected: (String choice) {
+                    onSelected: (String choice) async {
                       // Azioni da eseguire quando un elemento viene selezionato
                       if (choice == ExperimentStringsEn.addMeasurement ||
                           choice == ExperimentStringsIt.addMeasurement ||
@@ -387,12 +387,25 @@ class _Experiment extends State<Experiment> {
                           );
                         }
                       } else if (choice == "Ask suggestion without BG") {
-                        measurementInserted = true;
-                        if (!doseInserted && measurementInserted) {
-                          showDoseDialogWithoutBG(context);
+                        if (prefs.getSuggestionOn()) {
+                          measurementInserted = true;
+                          print("measurementInserted: $measurementInserted");
+                          print("doseInserted: $doseInserted");
+                          if (!doseInserted && measurementInserted) {
+                            showConfirmationDialogWithoutBG(context);
+                          } else {
+                            Fluttertoast.showToast(
+                              msg: 'Error: Infusion already inserted',
+                              toastLength: Toast.LENGTH_LONG,
+                              gravity: ToastGravity.BOTTOM,
+                              backgroundColor: GluclasAppThemeData.errorColor,
+                              textColor: Colors.white,
+                              fontSize: 16.0,
+                            );
+                          }
                         } else {
                           Fluttertoast.showToast(
-                            msg: 'Error: Infusion already inserted',
+                            msg: 'Activate the suggestion to use this function',
                             toastLength: Toast.LENGTH_LONG,
                             gravity: ToastGravity.BOTTOM,
                             backgroundColor: GluclasAppThemeData.errorColor,
@@ -589,6 +602,10 @@ class _Experiment extends State<Experiment> {
                                                                   _measurementdialogTimerController
                                                                       .restart();
                                                                   counter++;
+                                                                  measurementInserted =
+                                                                      false;
+                                                                  doseInserted =
+                                                                      false;
 
                                                                   if (!_measurementDialogClosedManually ||
                                                                       !_doseDialogClosedManually) {
@@ -617,10 +634,10 @@ class _Experiment extends State<Experiment> {
                                                                   //     csvFile);
 
                                                                   // Esporta i dati su CSV locale
-                                                                  // await _exportDataToCSV(
-                                                                  //     info,
-                                                                  //     data,
-                                                                  //     context);
+                                                                  await _exportDataToCSVFinalAndFull(
+                                                                      info,
+                                                                      data,
+                                                                      context);
 
                                                                   // // Ottieni la directory esterna
                                                                   // Directory?
@@ -951,7 +968,7 @@ class _Experiment extends State<Experiment> {
                         //     tStart.day, tStart.hour, tStart.minute);
 
                         return FutureBuilder(
-                            future: dbr.findLastExperimentDataByIdExp(
+                            future: dbr.findLastExperimentDataByIdExpNotDeleted(
                                 idExp), // da cambiare provider in db per trovare ultimo dato sennò al restart non trova dati. HO TOLO LA RICHIESTA DI IDDATA TATNO SI PRENDE COMUNQUE L'ULTIMO DATO DELL'ESPERIMENTO SOLO CON L'IDEXP
                             builder: (context, snapshot) {
                               if (snapshot.hasData) {
@@ -959,7 +976,10 @@ class _Experiment extends State<Experiment> {
 
                                 double LastMeasurementdb = data!.measurements;
                                 String LastMeasurementdb_string =
-                                    LastMeasurementdb.toStringAsFixed(2);
+                                    LastMeasurementdb == -1
+                                        ? "N/A"
+                                        : LastMeasurementdb.toStringAsFixed(2);
+
                                 DateTime LastMeasurementTimedb =
                                     data.time_measurement;
 
@@ -1417,9 +1437,6 @@ class _Experiment extends State<Experiment> {
         TextEditingController(text: timeFromStart.toString());
     // BuildContext dialogContext = context;
     // screen dimensions
-    final screenSize = MediaQuery.of(context).size;
-    final screenWidth = screenSize.width;
-    final screenHeight = screenSize.height;
 
     //
 
@@ -1515,7 +1532,7 @@ class _Experiment extends State<Experiment> {
                     ),
                   ],
                 ),
-                SizedBox(height: screenHeight / 784 * 10),
+                SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -1747,7 +1764,6 @@ class _Experiment extends State<Experiment> {
                                       DateTime currentDate = DateTime.now();
 
                                       idData++;
-                                      measurementInserted = true;
                                       _dosedialogTimerController
                                           .restart(); // Il timer per la dose riparte
                                       setState(() {
@@ -1769,9 +1785,9 @@ class _Experiment extends State<Experiment> {
 
                                       // Controllo esistente misurazioni
                                       List<ExperimentData?>
-                                          existingMeasurements =
-                                          await dbr.findMeasurementByTic(
-                                              idexp, ticGlobal);
+                                          existingMeasurements = await dbr
+                                              .findMeasurementByTicNotDeleted(
+                                                  idexp, ticGlobal);
                                       List<double> existingMeasurement =
                                           existingMeasurements
                                               .map((e) => e!.measurements)
@@ -1802,7 +1818,11 @@ class _Experiment extends State<Experiment> {
                                               false,
                                               false,
                                               DateTime(2023, 12, 2, 15, 30, 0),
-                                              1),
+                                              DateTime(2023, 12, 2, 15, 30, 0),
+                                              1,
+                                              true,
+                                              false,
+                                              ""),
                                         );
 
                                         prefs.saveLastMeasurement(measurements);
@@ -1818,6 +1838,7 @@ class _Experiment extends State<Experiment> {
                                         Navigator.of(context).pop();
                                         _measurementDialogClosedManually = true;
                                         _doseDialogClosedManually = true;
+                                        measurementInserted = true;
                                         _measurementdialogTimerController
                                             .pause();
 
@@ -1983,7 +2004,7 @@ class _Experiment extends State<Experiment> {
                                           String timeText = timeController.text;
                                           DateTime currentDate = DateTime.now();
                                           _idData++;
-                                          measurementInserted = true;
+
                                           _dosedialogTimerController
                                               .restart(); // Il timer per la dose riparte
                                           setState(() {
@@ -2002,9 +2023,9 @@ class _Experiment extends State<Experiment> {
 
                                           // Controllo esistente misurazioni
                                           List<ExperimentData?>
-                                              existingMeasurements =
-                                              await dbr.findMeasurementByTic(
-                                                  idexp, ticGlobal);
+                                              existingMeasurements = await dbr
+                                                  .findMeasurementByTicNotDeleted(
+                                                      idexp, ticGlobal);
                                           List<double> existingMeasurement =
                                               existingMeasurements
                                                   .map((e) => e!.measurements)
@@ -2037,7 +2058,12 @@ class _Experiment extends State<Experiment> {
                                                   false,
                                                   DateTime(
                                                       2023, 12, 2, 15, 30, 0),
-                                                  1),
+                                                  DateTime(
+                                                      2023, 12, 2, 15, 30, 0),
+                                                  1,
+                                                  true,
+                                                  false,
+                                                  ""),
                                             );
 
                                             prefs.saveLastMeasurement(
@@ -2054,6 +2080,7 @@ class _Experiment extends State<Experiment> {
                                             Navigator.of(context).pop();
                                             _measurementDialogClosedManually =
                                                 true;
+                                            measurementInserted = true;
                                             _doseDialogClosedManually = true;
                                             _measurementdialogTimerController
                                                 .pause();
@@ -2144,7 +2171,7 @@ class _Experiment extends State<Experiment> {
 
     // var lastExperimentData =
     //     await Provider.of<DatabaseRepository>(context, listen: false)
-    //         .findLastExperimentDataByIdExp(idExp);
+    //         .findLastExperimentDataByIdExpNotDeleted(idExp);
 
     /// NON SO PERCHE' QUESTE DUE RIGHE NON GLI PIACCIONO E OGNI TANTO NON PARTIVA IL DOSE DIALOG, CON LE DUE SOTTO QUINDI USANTO DATABASASEREPOSITORY.FIND ECC FUNZIONA BOH
 
@@ -2153,7 +2180,8 @@ class _Experiment extends State<Experiment> {
     //         .getLastTwoLines(idExp);
 
     var lastExperimentData =
-        await databaseRepository.findLastExperimentDataByIdExp(idExp);
+        await databaseRepository.findLastExperimentDataByIdExpNotDeleted(idExp);
+
     var penultimateExperimentData =
         await databaseRepository.getLastTwoLines(idExp);
 
@@ -2216,6 +2244,30 @@ class _Experiment extends State<Experiment> {
     TextEditingController actualDoseController =
         TextEditingController(text: doseSuggestedString);
 
+    int ID = lastExperimentData!.ID;
+    int ticGlobal = lastExperimentData.time_tic;
+
+    databaseRepository.updateExperimentData(ExperimentData(
+        ID,
+        lastMeasurement,
+        lastTime,
+        idExp,
+        ticGlobal,
+        doseSuggested,
+        actualDose,
+        true, //la dose attuale è la suggerita
+        time_dose,
+        controlAction.sumError,
+        true,
+        false,
+        false,
+        DateTime(2023, 12, 2, 15, 30, 0),
+        DateTime(2023, 12, 2, 15, 30, 0),
+        1,
+        true,
+        false,
+        ""));
+
     showDialog(
       barrierColor: GluclasAppThemeData.barrierColor,
       context: navigatorKey.currentContext!,
@@ -2272,7 +2324,7 @@ class _Experiment extends State<Experiment> {
                                 //       : ExperimentStringsIt.glucoseInfusion,
                                 // ),
                               ]),
-                          SizedBox(width: screenHeight / 784 * 15),
+                          SizedBox(width: 15),
                           Text(
                             suggestionON
                                 ? '$doseSuggestedString ml/h'
@@ -2293,7 +2345,7 @@ class _Experiment extends State<Experiment> {
                         : isItalian
                             ? ExperimentStringsIt.suggestionOFF
                             : ExperimentStringsDe.suggestionOFF),
-                SizedBox(height: screenHeight / 784 * 10),
+                SizedBox(height: 10),
                 Row(
                   children: [
                     Column(
@@ -2309,7 +2361,7 @@ class _Experiment extends State<Experiment> {
                                 fontSize: GluclasAppThemeData.smallerFontSize)),
                       ],
                     ),
-                    SizedBox(width: screenHeight / 784 * 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: TextField(
                         controller: actualDoseController,
@@ -2321,7 +2373,7 @@ class _Experiment extends State<Experiment> {
                     ),
                   ],
                 ),
-                SizedBox(height: screenHeight / 784 * 10),
+                SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -2351,7 +2403,7 @@ class _Experiment extends State<Experiment> {
                     ),
                   ],
                 ),
-                SizedBox(height: screenHeight / 784 * 10),
+                SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -2395,7 +2447,7 @@ class _Experiment extends State<Experiment> {
                       int ticGlobal = tic_funzione;
 
                       return FutureBuilder(
-                          future: dbr.findLastExperimentDataByIdExp(
+                          future: dbr.findLastExperimentDataByIdExpNotDeleted(
                             idExp,
                           ), // anche qui e nella measurement forse da togliere proprio provider e iddato tanto basta prendere l'ultimo dato con idExp
                           builder: (context, snapshot) {
@@ -2532,7 +2584,11 @@ class _Experiment extends State<Experiment> {
                                             false,
                                             false,
                                             DateTime(2023, 12, 2, 15, 30, 0),
-                                            1));
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1,
+                                            true,
+                                            false,
+                                            ""));
                                     doseInserted = true;
                                     var prefs = Provider.of<Preferences>(
                                         context,
@@ -2572,7 +2628,11 @@ class _Experiment extends State<Experiment> {
                                             false,
                                             false,
                                             DateTime(2023, 12, 2, 15, 30, 0),
-                                            1));
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1,
+                                            true,
+                                            false,
+                                            ""));
                                     doseInserted = true;
                                     var prefs = Provider.of<Preferences>(
                                         context,
@@ -2655,9 +2715,6 @@ class _Experiment extends State<Experiment> {
     bool suggestionON = prefs.getSuggestionOn();
 
     // screen dimensions
-    final screenSize = MediaQuery.of(context).size;
-    final screenWidth = screenSize.width;
-    final screenHeight = screenSize.height;
 
     //
 
@@ -2672,16 +2729,54 @@ class _Experiment extends State<Experiment> {
 
     var exp = await databaseRepository.findOneExperiment(idExp);
     var typeOfClamp = exp!.typeofclamp;
+    DateTime t_start = exp.tStart;
 
-    ;
+    var lastExperimentData =
+        await databaseRepository.findLastExperimentDataByIdExpNotDeleted(idExp);
+    int ID;
 
-    double lastMeasurement = 0;
-    double sumError = 0;
+    if (lastExperimentData == null) {
+      ID = 0;
+    } else {
+      ID = lastExperimentData!.ID;
+    }
 
-    double penultimateMeasurement = 0;
+    double sumError;
+    if (lastExperimentData == null) {
+      sumError = 0.0;
+    } else {
+      sumError = lastExperimentData.sum_error;
+    }
 
     double Ts =
         5; // metto di default 5 quando non so quando sarà la prossima misura
+
+    List lista = returnRemainingTime(t_start, DateTime.now(), samplingTime);
+    int ticGlobal = lista[1];
+
+    databaseRepository.insertExperimentData(
+      ExperimentData(
+          ID + 1,
+          -1,
+          DateTime.now(),
+          idExp,
+          ticGlobal,
+          -0.1,
+          0,
+          true,
+          DateTime.now(),
+          sumError,
+          false,
+          false,
+          false,
+          DateTime(2023, 12, 2, 15, 30, 0),
+          DateTime(2023, 12, 2, 15, 30, 0),
+          1,
+          false,
+          false //non so se serve
+          ,
+          ""),
+    );
 
     await pidController.setParametersFromExperiment(databaseRepository, idExp);
 
@@ -2694,13 +2789,13 @@ class _Experiment extends State<Experiment> {
       pidController.updateOgttCurve(referenceCurve);
     }
 
-    ControlAction controlAction = pidController.calculate(
-        lastMeasurement, penultimateMeasurement, sumError, Ts);
+    ControlAction controlAction =
+        pidController.calculateWithoutBG(Ts, sumError);
 
     _dosedialogTimerController.start(); //parte terzo timer
     double doseSuggested = -0.1;
     if (suggestionON == true) {
-      doseSuggested = controlAction.FF;
+      doseSuggested = controlAction.action;
       if (doseSuggested < 0) {
         doseSuggested = 0;
       }
@@ -2718,6 +2813,29 @@ class _Experiment extends State<Experiment> {
     doseInserted = false;
     TextEditingController actualDoseController =
         TextEditingController(text: doseSuggestedString);
+
+    databaseRepository.updateExperimentData(
+      ExperimentData(
+          ID + 1,
+          -1,
+          DateTime.now(),
+          idExp,
+          ticGlobal,
+          doseSuggested,
+          0,
+          true,
+          DateTime.now(),
+          sumError,
+          false,
+          false,
+          false,
+          DateTime(2023, 12, 2, 15, 30, 0),
+          DateTime(2023, 12, 2, 15, 30, 0),
+          1,
+          false,
+          false,
+          ""),
+    );
 
     showDialog(
       barrierColor: GluclasAppThemeData.barrierColor,
@@ -2775,7 +2893,7 @@ class _Experiment extends State<Experiment> {
                                 //       : ExperimentStringsIt.glucoseInfusion,
                                 // ),
                               ]),
-                          SizedBox(width: screenHeight / 784 * 15),
+                          SizedBox(width: 15),
                           Text(
                             suggestionON
                                 ? '$doseSuggestedString ml/h'
@@ -2796,7 +2914,7 @@ class _Experiment extends State<Experiment> {
                         : isItalian
                             ? ExperimentStringsIt.suggestionOFF
                             : ExperimentStringsDe.suggestionOFF),
-                SizedBox(height: screenHeight / 784 * 10),
+                SizedBox(height: 10),
                 Row(
                   children: [
                     Column(
@@ -2812,7 +2930,7 @@ class _Experiment extends State<Experiment> {
                                 fontSize: GluclasAppThemeData.smallerFontSize)),
                       ],
                     ),
-                    SizedBox(width: screenHeight / 784 * 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: TextField(
                         controller: actualDoseController,
@@ -2824,7 +2942,7 @@ class _Experiment extends State<Experiment> {
                     ),
                   ],
                 ),
-                SizedBox(height: screenHeight / 784 * 10),
+                SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -2854,7 +2972,7 @@ class _Experiment extends State<Experiment> {
                     ),
                   ],
                 ),
-                SizedBox(height: screenHeight / 784 * 10),
+                SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -2898,7 +3016,7 @@ class _Experiment extends State<Experiment> {
                       int ticGlobal = tic_funzione;
 
                       return FutureBuilder(
-                          future: dbr.findLastExperimentDataByIdExp(
+                          future: dbr.findLastExperimentDataByIdExpNotDeleted(
                             idExp,
                           ), // anche qui e nella measurement forse da togliere proprio provider e iddato tanto basta prendere l'ultimo dato con idExp
                           builder: (context, snapshot) {
@@ -3023,7 +3141,7 @@ class _Experiment extends State<Experiment> {
                                         .updateExperimentData(ExperimentData(
                                             ID,
                                             INR_measurement,
-                                            INR_time,
+                                            time_dose,
                                             IDExperiment,
                                             ticGlobal,
                                             doseSuggested,
@@ -3035,7 +3153,11 @@ class _Experiment extends State<Experiment> {
                                             false,
                                             false,
                                             DateTime(2023, 12, 2, 15, 30, 0),
-                                            1));
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1,
+                                            false,
+                                            false,
+                                            ""));
                                     doseInserted = true;
                                     var prefs = Provider.of<Preferences>(
                                         context,
@@ -3075,7 +3197,11 @@ class _Experiment extends State<Experiment> {
                                             false,
                                             false,
                                             DateTime(2023, 12, 2, 15, 30, 0),
-                                            1));
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1,
+                                            false,
+                                            false,
+                                            ""));
                                     doseInserted = true;
                                     var prefs = Provider.of<Preferences>(
                                         context,
@@ -3145,6 +3271,67 @@ class _Experiment extends State<Experiment> {
     );
   }
 
+  void showConfirmationDialogWithoutBG(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Confirm Action'),
+          content: Text('Are you sure you want to proceed without BG?'),
+          actions: <Widget>[
+            TextButton(
+              child: Text('Cancel'),
+              onPressed: () {
+                Navigator.of(context)
+                    .pop(); // Chiudi il dialogo senza fare nulla
+              },
+            ),
+            TextButton(
+              child: Text('Proceed'),
+              onPressed: () async {
+                var prefs = Provider.of<Preferences>(context, listen: false);
+                int idexp = prefs.getIdExperiment();
+
+                var databaseRepository =
+                    Provider.of<DatabaseRepository>(context, listen: false);
+                var exp = await databaseRepository.findOneExperiment(idexp);
+                DateTime t_start = exp!.tStart;
+
+                List lista =
+                    returnRemainingTime(t_start, DateTime.now(), samplingTime);
+
+                int ticGlobal = lista[1];
+
+                List<ExperimentData?> existingMeasurements =
+                    await databaseRepository.findMeasurementByTicNotDeleted(
+                        idexp, ticGlobal);
+                List<double> existingMeasurement =
+                    existingMeasurements.map((e) => e!.measurements).toList();
+
+                if (existingMeasurement.isNotEmpty) {
+                  Fluttertoast.showToast(
+                    msg: 'Error: Infusion already inserted',
+                    toastLength: Toast.LENGTH_LONG,
+                    gravity: ToastGravity.BOTTOM,
+                    backgroundColor: GluclasAppThemeData.errorColor,
+                    textColor: Colors.white,
+                    fontSize: 16.0,
+                  );
+                  return;
+                }
+
+                Navigator.of(context).pop(); // Chiudi il dialogo
+
+                // Ora esegui l'inserimento senza BG
+                showDoseDialogWithoutBG(context);
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   /// THIS FUNCTION RETURNS THE REMAINING TIME TO THE NEXT "TIC" (THE END OF THE TIMER) AND THE GLOBAL TIC FROM THE BEGINNING OF THE EXPERIMENT. IT UTILIZES THE TIME OF THE BEGINNING OF THE EXPERIMENT AND THE CURRENT TIME.
   List<int> returnRemainingTime(
       DateTime tStart, DateTime t_riapertura, int samplingTime) {
@@ -3167,12 +3354,9 @@ class _Experiment extends State<Experiment> {
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
 
-    // screen dimensions
     final screenSize = MediaQuery.of(context).size;
     final screenWidth = screenSize.width;
     final screenHeight = screenSize.height;
-
-    //
 
     showDialog(
       context: context,
@@ -3188,7 +3372,7 @@ class _Experiment extends State<Experiment> {
           content: Consumer<DatabaseRepository>(
             builder: (context, dbr, child) {
               return FutureBuilder<List<ExperimentData>>(
-                future: _fetchExperimentData(dbr, idExperiment),
+                future: _fetchExperimentDataNotDeleted(dbr, idExperiment),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return Center(child: CircularProgressIndicator());
@@ -3198,7 +3382,6 @@ class _Experiment extends State<Experiment> {
                     return _buildNoDataMessage(isEnglish, isItalian, isGerman);
                   }
 
-                  // Fetch ExperimentInfo
                   return FutureBuilder<ExperimentInfo?>(
                     future: _fetchExperimentInfo(dbr, idExperiment),
                     builder: (context, infoSnapshot) {
@@ -3237,6 +3420,48 @@ class _Experiment extends State<Experiment> {
             },
           ),
           actions: <Widget>[
+            FloatingActionButton(
+              backgroundColor: Color.fromARGB(255, 0, 0, 0),
+              onPressed: () {
+                setState(() {});
+              },
+              elevation: 6,
+              child: DropdownButtonHideUnderline(
+                child: PopupMenuButton<String>(
+                  icon: Container(
+                    decoration: BoxDecoration(
+                      color: GluclasAppThemeData.textColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.add,
+                      size: screenHeight / 784 * 30.0,
+                      color: GluclasAppThemeData.tertiaryColor,
+                    ),
+                  ),
+                  itemBuilder: (BuildContext context) {
+                    return [
+                      // "Add old BG",
+                      // "Add old GIR",
+                      "Add note",
+                    ].map((String choice) {
+                      return PopupMenuItem<String>(
+                        value: choice,
+                        child: Text(choice),
+                      );
+                    }).toList();
+                  },
+                  onSelected: (String choice) {
+                    if (choice == "Add old BG") {}
+                    if (choice == "Add note") {
+                      showNoteDialog(context);
+                    }
+                  },
+                  offset: Offset(0, -screenHeight / 784 * 120),
+                ),
+              ),
+            ),
+            SizedBox(width: 25),
             TextButton(
               child: Text(
                 isEnglish
@@ -3306,6 +3531,11 @@ class _Experiment extends State<Experiment> {
     return await dbr.findExperimentData(idExperiment);
   }
 
+  Future<List<ExperimentData>> _fetchExperimentDataNotDeleted(
+      DatabaseRepository dbr, int idExperiment) async {
+    return await dbr.findExperimentDataNotDeleted(idExperiment);
+  }
+
   Future<ExperimentInfo?> _fetchExperimentInfo(
       DatabaseRepository dbr, int idExperiment) async {
     return await dbr.findOneExperiment(idExperiment);
@@ -3326,25 +3556,22 @@ class _Experiment extends State<Experiment> {
         .map((value) => double.parse(value))
         .toList();
 
-    // Filtriamo per mantenere solo l'ultimo dato per ogni ID
     Map<int, ExperimentData> latestDataMap = {};
     for (var expData in data) {
       if (latestDataMap.containsKey(expData.ID)) {
         if (expData.version > latestDataMap[expData.ID]!.version) {
-          latestDataMap[expData.ID] =
-              expData; // Sostituisci con la versione più recente
+          latestDataMap[expData.ID] = expData;
         }
       } else {
-        latestDataMap[expData.ID] =
-            expData; // Aggiungi il dato se è il primo per quell'ID
+        latestDataMap[expData.ID] = expData;
       }
     }
 
-    // Convertiamo la mappa in una lista per visualizzare solo i dati filtrati
     List<ExperimentData> filteredData = latestDataMap.values.toList();
 
     List lista = returnRemainingTime(tStart, DateTime.now(), samplingTime);
     int currentTic = lista[1];
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
@@ -3412,15 +3639,15 @@ class _Experiment extends State<Experiment> {
             ),
           ),
           DataColumn(
-            label: Text(
-              "Modify",
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
+            label:
+                Text("Modify", style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          DataColumn(
+            label: Text("Note", style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
         rows: filteredData.map((experimentData) {
           int dataTic = experimentData.time_tic;
-          // Calcola se il dato è l'ultimo inserito
           bool isLastRow = experimentData == filteredData.last;
 
           int minutesFromStartBG =
@@ -3430,12 +3657,10 @@ class _Experiment extends State<Experiment> {
 
           return DataRow(
             cells: [
-              DataCell(
-                Text(
-                  " $minutesFromStartBG (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
-                  style: TextStyle(color: Colors.blueGrey),
-                ),
-              ),
+              DataCell(Text(
+                " $minutesFromStartBG (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
+                style: TextStyle(color: Colors.blueGrey),
+              )),
               if (experimentInfo.typeofclamp == ExperimentStringsEn.isoIV)
                 DataCell(Text(
                   minutesFromStartBG + 10 < ogttValues.length
@@ -3443,54 +3668,69 @@ class _Experiment extends State<Experiment> {
                       : "N/A",
                   style: TextStyle(color: Colors.blueGrey),
                 )),
+              DataCell(Text(
+                experimentData.measurements == -1
+                    ? "Not Available"
+                    : experimentData.measurements.toString(),
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              DataCell(Text(
+                "$minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              DataCell(Text(
+                experimentData.manual_dose.toStringAsFixed(0),
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              DataCell(Text(
+                experimentData.suggested_dose == -0.1
+                    ? isEnglish
+                        ? ExperimentStringsEn.suggestionOFF
+                        : isItalian
+                            ? ExperimentStringsIt.suggestionOFF
+                            : ExperimentStringsDe.suggestionOFF
+                    : experimentData.suggested_dose.toStringAsFixed(0),
+                style: TextStyle(color: Colors.blueGrey),
+              )),
+              DataCell(IconButton(
+                icon: Icon(dataTic == currentTic ? Icons.delete : Icons.edit,
+                    color: Colors.blue),
+                onPressed: () {
+                  if (dataTic == currentTic) {
+                    _showDeleteDataDialog(context, experimentData);
+                    setState(() {
+                      filteredData.remove(experimentData);
+                    });
+                  } else {
+                    _showModifyDialog(context, experimentData, experimentInfo);
+                  }
+                },
+              )),
               DataCell(
-                Text(
-                  experimentData.measurements.toString(),
-                  style: TextStyle(color: Colors.blueGrey),
-                ),
-              ),
-              DataCell(
-                Text(
-                  "$minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
-                  style: TextStyle(color: Colors.blueGrey),
-                ),
-              ),
-              DataCell(
-                Text(
-                  experimentData.manual_dose.toStringAsFixed(0),
-                  style: TextStyle(color: Colors.blueGrey),
-                ),
-              ),
-              DataCell(
-                Text(
-                  experimentData.suggested_dose == -0.1
-                      ? isEnglish
-                          ? ExperimentStringsEn.suggestionOFF
-                          : isItalian
-                              ? ExperimentStringsIt.suggestionOFF
-                              : ExperimentStringsDe.suggestionOFF
-                      : experimentData.suggested_dose.toStringAsFixed(0),
-                  style: TextStyle(color: Colors.blueGrey),
-                ),
-              ),
-              DataCell(
-                IconButton(
-                  icon: Icon(dataTic == currentTic ? Icons.delete : Icons.edit,
-                      color: Colors.blue),
-                  onPressed: () {
-                    if (dataTic == currentTic) {
-                      // Permetti eliminazione solo per il tic corrente
-                      _showDeleteDataDialog(context, experimentData);
-                      setState(() {
-                        filteredData.remove(experimentData);
-                      });
-                    } else {
-                      // Solo modifica per i dati che non sono del tic corrente
-                      _showModifyDialog(
-                          context, experimentData, experimentInfo);
-                    }
-                  },
-                ),
+                experimentData.note.isNotEmpty
+                    ? IconButton(
+                        icon: Icon(Icons.note, color: Colors.blue),
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (BuildContext context) {
+                              return AlertDialog(
+                                title: Text("Note"),
+                                content: Text(experimentData.note),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.of(context).pop();
+                                    },
+                                    child: Text("Close"),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                      )
+                    : SizedBox.shrink(),
               ),
             ],
           );
@@ -3521,10 +3761,34 @@ class _Experiment extends State<Experiment> {
             ),
             TextButton(
               onPressed: () async {
-                // Logica per eliminare il dato dal database
                 await Provider.of<DatabaseRepository>(context, listen: false)
-                    .deleteSingleExperimentData(IDexp,
-                        IDdata); // Presumo esista questa funzione nel repository
+                    .updateExperimentData(ExperimentData(
+                        experimentData.ID,
+                        experimentData.measurements,
+                        experimentData.time_measurement,
+                        experimentData.IDExperiment,
+                        experimentData.time_tic,
+                        experimentData.suggested_dose,
+                        experimentData.manual_dose,
+                        experimentData.selectedIsSuggested,
+                        experimentData.time_dose,
+                        experimentData.sum_error,
+                        experimentData.isDoseAlreadyInserted,
+                        experimentData.isModifiedBG,
+                        experimentData.isModifiedGIR,
+                        experimentData.modificationTime,
+                        DateTime.now(),
+                        experimentData.version,
+                        experimentData.isBGinserted,
+                        true,
+                        ""));
+
+                // // Logica per eliminare il dato dal database
+                // await Provider.of<DatabaseRepository>(context, listen: false)
+                //     .deleteSingleExperimentData(IDexp,
+                //         IDdata); // Presumo esista questa funzione nel repository
+
+                doseInserted = false;
                 setState(() {});
                 // Chiudi il dialogo dopo l'eliminazione
                 Navigator.of(context).pop();
@@ -3635,6 +3899,7 @@ class _Experiment extends State<Experiment> {
                 List lista = returnRemainingTime(
                     tStart, newTimeMeasurement, samplingTime);
                 int ticGlobal = lista[1];
+                bool isBGinserted = experimentData.isBGinserted;
 
                 // Aggiorna il database
                 await Provider.of<DatabaseRepository>(context, listen: false)
@@ -3654,10 +3919,137 @@ class _Experiment extends State<Experiment> {
                       isModifiedBG, // Passa il valore corretto
                       isModifiedGIR, // Passa il valore corretto
                       modificationTime,
-                      version + 1),
+                      DateTime(2023, 12, 2, 15, 30, 0),
+                      version + 1,
+                      isBGinserted,
+                      false,
+                      ""),
                 );
 
                 // Chiudi il dialogo e aggiorna la tabella
+                Navigator.of(context).pop();
+              },
+              child: Text("Confirm"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void showNoteDialog(BuildContext context) async {
+    var prefs = Provider.of<Preferences>(context, listen: false);
+    int idExp = prefs.getIdExperiment();
+
+    var databaseRepository =
+        Provider.of<DatabaseRepository>(context, listen: false);
+    var exp = await databaseRepository.findOneExperiment(idExp);
+    DateTime tStart = exp!.tStart;
+
+    int minutesFromStartNote = await getTimeFromStart(context);
+
+    final TextEditingController noteTimeController =
+        TextEditingController(text: minutesFromStartNote.toString());
+    final TextEditingController noteController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text("Add Note"),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: noteController,
+                  decoration: InputDecoration(labelText: "Note"),
+                  keyboardType: TextInputType.text,
+                  scrollPadding: EdgeInsets.all(20.0),
+                ),
+                TextField(
+                  controller: noteTimeController,
+                  decoration:
+                      InputDecoration(labelText: "Note Time (min from start)"),
+                  keyboardType: TextInputType.number,
+                  scrollPadding: EdgeInsets.all(20.0),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () async {
+                String note = noteController.text;
+                DateTime noteTime = tStart
+                    .add(Duration(minutes: int.parse(noteTimeController.text)));
+                print("questo è tstart: $tStart");
+                print("questo è noteTime: $noteTime");
+                List lista = returnRemainingTime(
+                    tStart, noteTime.add(Duration(seconds: 1)), samplingTime);
+                int ticNote = lista[1];
+                print("questo è ticNote: $ticNote");
+
+                List<ExperimentData?> experimentData = await databaseRepository
+                    .findMeasurementByTicNotDeleted(idExp, ticNote);
+
+                // print(
+                //     "Questo è tic experimentData: ${experimentData[0]!.time_tic}");
+
+                if (experimentData.isNotEmpty) {
+                  if (experimentData.length == 1) {
+                    await Provider.of<DatabaseRepository>(context,
+                            listen: false)
+                        .updateExperimentData(ExperimentData(
+                            experimentData[0]!.ID,
+                            experimentData[0]!.measurements,
+                            experimentData[0]!.time_measurement,
+                            experimentData[0]!.IDExperiment,
+                            experimentData[0]!.time_tic,
+                            experimentData[0]!.suggested_dose,
+                            experimentData[0]!.manual_dose,
+                            experimentData[0]!.selectedIsSuggested,
+                            experimentData[0]!.time_dose,
+                            experimentData[0]!.sum_error,
+                            experimentData[0]!.isDoseAlreadyInserted,
+                            experimentData[0]!.isModifiedBG,
+                            experimentData[0]!.isModifiedGIR,
+                            experimentData[0]!.modificationTime,
+                            experimentData[0]!.deletionTime,
+                            experimentData[0]!.version,
+                            experimentData[0]!.isBGinserted,
+                            experimentData[0]!.isDeleted,
+                            note));
+                  } else {
+                    Fluttertoast.showToast(
+                      msg: 'Error: more than one data with the same TIC',
+                      toastLength: Toast.LENGTH_LONG,
+                      gravity: ToastGravity.BOTTOM,
+                      backgroundColor: GluclasAppThemeData.errorColor,
+                      textColor: Colors.white,
+                      fontSize: 16.0,
+                    );
+                    return;
+                  }
+                } else {
+                  Fluttertoast.showToast(
+                    msg: 'Error: No data with this tic',
+                    toastLength: Toast.LENGTH_LONG,
+                    gravity: ToastGravity.BOTTOM,
+                    backgroundColor: GluclasAppThemeData.errorColor,
+                    textColor: Colors.white,
+                    fontSize: 16.0,
+                  );
+                  return;
+                }
+
+                // Chiudi il dialogo
                 Navigator.of(context).pop();
               },
               child: Text("Confirm"),
@@ -3716,119 +4108,152 @@ class _Experiment extends State<Experiment> {
     }
   }
 
-// All'interno della tua funzione
-  Future<void> _exportDataToCSV(ExperimentInfo info, List<ExperimentData> data,
-      BuildContext context) async {
-    if (!mounted) return; // Verifica se il widget è montato
+  Future<void> _exportDataToCSVFinalAndFull(ExperimentInfo info,
+      List<ExperimentData> data, BuildContext context) async {
+    if (!mounted) return;
 
     var prefs = Provider.of<Preferences>(context, listen: false);
     int IdExp = prefs.getIdExperiment();
     DateTime tStart = info.tStart;
-    // tStart = DateTime(info.tStart.year, info.tStart.month, info.tStart.day,
-    //     info.tStart.hour, info.tStart.minute);
 
-    // Crea i dati per il CSV
-    List<List<dynamic>> csvData = [
-      [
-        'Time from start [min]',
-        'BG time',
-        'OGTT BG value [mmol/l]',
-        'BG [mmol/l]',
-        'GIR time',
-        'GIR actual [ml/h]',
-        'GIR suggested [ml/h]',
-        'BG Modified',
-        'GIR Modified'
-      ],
-      ...data.map((row) {
-        int minutesFromStart =
-            row.time_measurement.difference(tStart).inMinutes;
-        List<double> ogttValues = info.ogtt_curve
-            .split(',')
-            .where((value) =>
-                double.tryParse(value) != null) // Filtra solo i valori numerici
-            .map((value) => double.parse(value))
-            .toList();
-
-        return [
-          minutesFromStart,
-          "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
-          minutesFromStart + 10 < ogttValues.length
-              ? ogttValues[minutesFromStart + 10].toStringAsFixed(2)
-              : "N/A",
-          row.measurements,
-          "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
-          row.manual_dose.toStringAsFixed(0),
-          row.suggested_dose == -0.1
-              ? "suggestion off"
-              : row.suggested_dose.toStringAsFixed(0),
-          row.isModifiedBG,
-          row.isModifiedGIR
-        ];
-      })
-    ];
-
-    // Converti i dati in formato CSV
-    String csvString =
-        const ListToCsvConverter(fieldDelimiter: ';').convert(csvData);
-
-    // Ottieni il percorso della cartella dedicata alla tua app
-    // Ottieni il percorso della cartella dedicata alla tua app
-    Directory? directory;
-    if (Platform.isAndroid) {
-      directory = await getExternalStorageDirectory();
-    } else {
-      directory =
-          await getApplicationDocumentsDirectory(); // Fallback per altre piattaforme
+    // Filtra per ottenere solo l'ultima versione di ciascun dato
+    Map<int, ExperimentData> latestDataMap = {};
+    for (var expData in data) {
+      // Aggiungi il controllo per `isDeleted`
+      if (!expData.isDeleted) {
+        if (latestDataMap.containsKey(expData.ID)) {
+          if (expData.version > latestDataMap[expData.ID]!.version) {
+            latestDataMap[expData.ID] = expData;
+          }
+        } else {
+          latestDataMap[expData.ID] = expData;
+        }
+      }
     }
 
-    // Verifica se la directory esiste, altrimenti creala
+    List<ExperimentData> filteredData = latestDataMap.values.toList();
+
+    // Funzione per convertire i dati finali in formato CSV
+    List<List<dynamic>> prepareCsvDataFinal(List<ExperimentData> dataset) {
+      List<double> ogttValues = info.ogtt_curve
+          .split(',')
+          .where((value) => double.tryParse(value) != null)
+          .map((value) => double.parse(value))
+          .toList();
+
+      return [
+        [
+          'Time from start [min]',
+          'BG time',
+          'OGTT BG value [mmol/l]',
+          'BG [mmol/l]',
+          'GIR time',
+          'GIR actual [ml/h]',
+          'GIR suggested [ml/h]',
+          'Note'
+        ],
+        ...dataset.map((row) {
+          int minutesFromStartBG =
+              row.time_measurement.difference(tStart).inMinutes;
+          return [
+            minutesFromStartBG,
+            "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
+            minutesFromStartBG + 10 < ogttValues.length
+                ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
+                : "N/A",
+            row.measurements == -1 ? "Not Available" : row.measurements,
+            "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
+            row.manual_dose.toStringAsFixed(0),
+            row.suggested_dose == -0.1
+                ? "suggestion off"
+                : row.suggested_dose.toStringAsFixed(0),
+            row.note,
+          ];
+        })
+      ];
+    }
+
+    // Funzione per convertire i dati completi in formato CSV con colonne aggiuntive
+    List<List<dynamic>> prepareCsvDataFull(List<ExperimentData> dataset) {
+      List<double> ogttValues = info.ogtt_curve
+          .split(',')
+          .where((value) => double.tryParse(value) != null)
+          .map((value) => double.parse(value))
+          .toList();
+
+      return [
+        [
+          'Time from start [min]',
+          'BG time',
+          'OGTT BG value [mmol/l]',
+          'BG [mmol/l]',
+          'GIR time',
+          'GIR actual [ml/h]',
+          'GIR suggested [ml/h]',
+          'BG Modified',
+          'GIR Modified',
+          'isDeleted',
+          'Note'
+        ],
+        ...dataset.map((row) {
+          int minutesFromStartBG =
+              row.time_measurement.difference(tStart).inMinutes;
+          return [
+            minutesFromStartBG,
+            "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
+            minutesFromStartBG + 10 < ogttValues.length
+                ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
+                : "N/A",
+            row.measurements == -1 ? "Not Available" : row.measurements,
+            "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
+            row.manual_dose.toStringAsFixed(0),
+            row.suggested_dose == -0.1
+                ? "suggestion off"
+                : row.suggested_dose.toStringAsFixed(0),
+            row.isModifiedBG,
+            row.isModifiedGIR,
+            row.isDeleted,
+            row.note,
+          ];
+        })
+      ];
+    }
+
+    String csvStringFinal = const ListToCsvConverter(fieldDelimiter: ';')
+        .convert(prepareCsvDataFinal(filteredData));
+    String csvStringFull = const ListToCsvConverter(fieldDelimiter: ';')
+        .convert(prepareCsvDataFull(data));
+
+    // Salvataggio dei file
+    Directory? directory;
+    if (Platform.isAndroid) {
+      directory =
+          Directory('/storage/emulated/0/Download/ExperimentDataGluclas');
+    } else {
+      directory = await getApplicationDocumentsDirectory();
+    }
+
     if (!(await directory!.exists())) {
       await directory.create(recursive: true);
     }
 
-    // Definisci il percorso del file
-    final filePath = '${directory!.path}/experiment_data$IdExp.csv';
-    File file = File(filePath);
+    // Salva il file con i dati finali
+    final filePathFinal = '${directory.path}/ExperimentData${IdExp}Final.csv';
+    File fileFinal = File(filePathFinal);
+    await fileFinal.writeAsString(csvStringFinal);
 
-    // Verifica se il file esiste già
-    if (await file.exists()) {
-      // bool? shouldOverwrite = await _showOverwriteDialog(context);
-      bool shouldOverwrite = true;
-      if (shouldOverwrite == null) {
-        // Se l'utente ha scelto "Cancel", termina l'operazione
-        return;
-      } else if (!shouldOverwrite) {
-        // Aggiungi un timestamp o un numero per evitare sovrascrittura
-        String newFileName =
-            'experiment_data$IdExp${DateTime.now().millisecondsSinceEpoch}.csv';
-        file = File('${directory.path}/$newFileName');
-      }
-    }
+    // Salva il file con tutti i dati
+    final filePathFull = '${directory.path}/ExperimentData${IdExp}Full.csv';
+    File fileFull = File(filePathFull);
+    await fileFull.writeAsString(csvStringFull);
 
-    // Scrivi il CSV su file
-    await file.writeAsString(csvString);
-
-    // Verifica se il file esiste e mostra un messaggio di conferma
-    if (await file.exists()) {
-      if (mounted) {
-        // Verifica di nuovo che il widget sia ancora montato
-        ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
-          SnackBar(
-            content: Text('Data exported to ${directory.path}'),
-          ),
-        );
-      }
-    } else {
-      if (mounted) {
-        // Verifica che il widget sia montato prima di usare context
-        ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
-          SnackBar(
-            content: Text('Failed to save the file.'),
-          ),
-        );
-      }
-    }
+    // if (mounted) {
+    //   ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+    //     SnackBar(
+    //       content: Text('Data exported to ${directory.path}'),
+    //     ),
+    //   );
+    // }
   }
 }
 

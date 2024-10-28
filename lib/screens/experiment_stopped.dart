@@ -308,7 +308,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                         //     tStart.day, tStart.hour, tStart.minute);
 
                         return FutureBuilder(
-                            future: dbr.findLastExperimentDataByIdExp(
+                            future: dbr.findLastExperimentDataByIdExpNotDeleted(
                                 idExp), // da cambiare provider in db per trovare ultimo dato sennò al restart non trova dati. HO TOLO LA RICHIESTA DI IDDATA TATNO SI PRENDE COMUNQUE L'ULTIMO DATO DELL'ESPERIMENTO SOLO CON L'IDEXP
                             builder: (context, snapshot) {
                               if (snapshot.hasData) {
@@ -316,7 +316,9 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
                                 double LastMeasurementdb = data!.measurements;
                                 String LastMeasurementdb_string =
-                                    LastMeasurementdb.toStringAsFixed(2);
+                                    LastMeasurementdb == -1
+                                        ? "N/A"
+                                        : LastMeasurementdb.toStringAsFixed(2);
                                 DateTime LastMeasurementTimedb =
                                     data.time_measurement;
 
@@ -636,6 +638,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                         double pzweight = data.pzweight;
                         double pzheight = data.pzheight;
                         String pzgroup = data.pzgroup;
+                        double glucose_concentration =
+                            data.glucose_concentration;
                         return Column(
                           children: [
                             ListTile(
@@ -734,6 +738,10 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                                 .pzWeightwithWeight(pzweight)
                                             : ExperimentStringsDe
                                                 .pzWeightwithWeight(pzweight))),
+                            ListTile(
+                                title: Text("Glucose concentration (%)"),
+                                subtitle:
+                                    Text(glucose_concentration.toString())),
                             ElevatedButton(
                               onPressed: () {
                                 _showExperimentDataDialog(context, idExp);
@@ -842,7 +850,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
           minutesFromStartBG + 10 < ogttValues.length
               ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
               : "N/A",
-          row.measurements,
+          row.measurements == -1 ? "Not Available" : row.measurements,
           "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
           row.manual_dose.toStringAsFixed(0),
           row.suggested_dose == -0.1
@@ -858,13 +866,14 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     String csvString =
         const ListToCsvConverter(fieldDelimiter: ';').convert(csvData);
 
-    await requestStoragePermission();
+    // await requestStoragePermission();
 
     // Ottieni il percorso della cartella dedicata alla tua app
     // Ottieni il percorso della cartella dedicata alla tua app
     Directory? directory;
     if (Platform.isAndroid) {
-      directory = Directory('/storage/emulated/0/Download');
+      directory =
+          Directory('/storage/emulated/0/Download/ExperimentDataGluclas');
     } else {
       directory =
           await getApplicationDocumentsDirectory(); // Fallback per altre piattaforme
@@ -879,18 +888,13 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     final filePath = '${directory!.path}/experiment_data$IdExp.csv';
     File file = File(filePath);
 
+    await Permission.manageExternalStorage.request();
+
     // Verifica se il file esiste già
     if (await file.exists()) {
-      bool? shouldOverwrite = await _showOverwriteDialog(context);
-      if (shouldOverwrite == null) {
-        // Se l'utente ha scelto "Cancel", termina l'operazione
-        return;
-      } else if (!shouldOverwrite) {
-        // Aggiungi un timestamp o un numero per evitare sovrascrittura
-        String newFileName =
-            'experiment_data$IdExp${DateTime.now().millisecondsSinceEpoch}.csv';
-        file = File('${directory.path}/$newFileName');
-      }
+      String newFileName =
+          'experiment_data$IdExp${DateTime.now().millisecondsSinceEpoch}.csv';
+      file = File('${directory.path}/$newFileName');
     }
 
     // Scrivi il CSV su file
@@ -918,6 +922,154 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     }
   }
 
+  Future<void> _exportDataToCSVFinalAndFull(ExperimentInfo info,
+      List<ExperimentData> data, BuildContext context) async {
+    if (!mounted) return;
+
+    var prefs = Provider.of<Preferences>(context, listen: false);
+    int IdExp = prefs.getIdExperiment();
+    DateTime tStart = info.tStart;
+
+    // Filtra per ottenere solo l'ultima versione di ciascun dato
+    Map<int, ExperimentData> latestDataMap = {};
+    for (var expData in data) {
+      // Aggiungi il controllo per `isDeleted`
+      if (!expData.isDeleted) {
+        if (latestDataMap.containsKey(expData.ID)) {
+          if (expData.version > latestDataMap[expData.ID]!.version) {
+            latestDataMap[expData.ID] = expData;
+          }
+        } else {
+          latestDataMap[expData.ID] = expData;
+        }
+      }
+    }
+
+    List<ExperimentData> filteredData = latestDataMap.values.toList();
+
+    // Funzione per convertire i dati finali in formato CSV
+    List<List<dynamic>> prepareCsvDataFinal(List<ExperimentData> dataset) {
+      List<double> ogttValues = info.ogtt_curve
+          .split(',')
+          .where((value) => double.tryParse(value) != null)
+          .map((value) => double.parse(value))
+          .toList();
+
+      return [
+        [
+          'Time from start [min]',
+          'BG time',
+          'OGTT BG value [mmol/l]',
+          'BG [mmol/l]',
+          'GIR time',
+          'GIR actual [ml/h]',
+          'GIR suggested [ml/h]',
+          'Note'
+        ],
+        ...dataset.map((row) {
+          int minutesFromStartBG =
+              row.time_measurement.difference(tStart).inMinutes;
+          return [
+            minutesFromStartBG,
+            "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
+            minutesFromStartBG + 10 < ogttValues.length
+                ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
+                : "N/A",
+            row.measurements == -1 ? "Not Available" : row.measurements,
+            "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
+            row.manual_dose.toStringAsFixed(0),
+            row.suggested_dose == -0.1
+                ? "suggestion off"
+                : row.suggested_dose.toStringAsFixed(0),
+            row.note
+          ];
+        })
+      ];
+    }
+
+    // Funzione per convertire i dati completi in formato CSV con colonne aggiuntive
+    List<List<dynamic>> prepareCsvDataFull(List<ExperimentData> dataset) {
+      List<double> ogttValues = info.ogtt_curve
+          .split(',')
+          .where((value) => double.tryParse(value) != null)
+          .map((value) => double.parse(value))
+          .toList();
+
+      return [
+        [
+          'Time from start [min]',
+          'BG time',
+          'OGTT BG value [mmol/l]',
+          'BG [mmol/l]',
+          'GIR time',
+          'GIR actual [ml/h]',
+          'GIR suggested [ml/h]',
+          'BG Modified',
+          'GIR Modified',
+          'isDeleted',
+          'Note'
+        ],
+        ...dataset.map((row) {
+          int minutesFromStartBG =
+              row.time_measurement.difference(tStart).inMinutes;
+          return [
+            minutesFromStartBG,
+            "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
+            minutesFromStartBG + 10 < ogttValues.length
+                ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
+                : "N/A",
+            row.measurements == -1 ? "Not Available" : row.measurements,
+            "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
+            row.manual_dose.toStringAsFixed(0),
+            row.suggested_dose == -0.1
+                ? "suggestion off"
+                : row.suggested_dose.toStringAsFixed(0),
+            row.isModifiedBG,
+            row.isModifiedGIR,
+            row.isDeleted,
+            row.note
+          ];
+        })
+      ];
+    }
+
+    String csvStringFinal = const ListToCsvConverter(fieldDelimiter: ';')
+        .convert(prepareCsvDataFinal(filteredData));
+    String csvStringFull = const ListToCsvConverter(fieldDelimiter: ';')
+        .convert(prepareCsvDataFull(data));
+
+    // Salvataggio dei file
+    Directory? directory;
+    if (Platform.isAndroid) {
+      directory =
+          Directory('/storage/emulated/0/Download/ExperimentDataGluclas');
+    } else {
+      directory = await getApplicationDocumentsDirectory();
+    }
+
+    if (!(await directory!.exists())) {
+      await directory.create(recursive: true);
+    }
+
+    // Salva il file con i dati finali
+    final filePathFinal = '${directory.path}/ExperimentData${IdExp}Final.csv';
+    File fileFinal = File(filePathFinal);
+    await fileFinal.writeAsString(csvStringFinal);
+
+    // Salva il file con tutti i dati
+    final filePathFull = '${directory.path}/ExperimentData${IdExp}Full.csv';
+    File fileFull = File(filePathFull);
+    await fileFull.writeAsString(csvStringFull);
+
+    if (mounted) {
+      ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+        SnackBar(
+          content: Text('Data exported to ${directory.path}'),
+        ),
+      );
+    }
+  }
+
   Future<bool> requestStoragePermission() async {
     PermissionStatus status = await Permission.storage.request();
     if (status.isGranted) {
@@ -935,48 +1087,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
       return false;
     }
     return false;
-  }
-
-// Mostra un dialog per chiedere se sovrascrivere il file esistente
-  Future<bool?> _showOverwriteDialog(BuildContext context) async {
-    bool? shouldOverwrite; // Variabile per tracciare la scelta
-
-    await showDialog(
-      barrierDismissible:
-          false, // Impedisce la chiusura del dialogo cliccando fuori
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text('File already exists'),
-          content: Text('Do you want to overwrite the existing file?'),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () {
-                shouldOverwrite = true; // Imposta true per sovrascrivere
-                Navigator.of(context).pop();
-              },
-              child: Text('Yes'),
-            ),
-            TextButton(
-              onPressed: () {
-                shouldOverwrite = false; // Imposta false per non sovrascrivere
-                Navigator.of(context).pop();
-              },
-              child: Text('No'),
-            ),
-            TextButton(
-              onPressed: () {
-                shouldOverwrite = null; // Imposta null per annullare
-                Navigator.of(context).pop();
-              },
-              child: Text('Cancel'),
-            ),
-          ],
-        );
-      },
-    );
-
-    return shouldOverwrite; // Ritorna true, false, o null a seconda della scelta
   }
 
   void _showExperimentDataDialog(BuildContext context, int idExperiment) {
@@ -1006,7 +1116,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
           content: Consumer<DatabaseRepository>(
             builder: (context, dbr, child) {
               return FutureBuilder<List<ExperimentData>>(
-                future: _fetchExperimentData(dbr, idExperiment),
+                future: _fetchExperimentDataNotDeleted(dbr, idExperiment),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return Center(child: CircularProgressIndicator());
@@ -1058,18 +1168,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
             TextButton(
               child: Text(
                 isEnglish
-                    ? ExperimentStringsEn.close
-                    : isItalian
-                        ? ExperimentStringsIt.close
-                        : ExperimentStringsDe.close,
-              ),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-            ),
-            TextButton(
-              child: Text(
-                isEnglish
                     ? ExperimentStringsEn.exportData
                     : isItalian
                         ? ExperimentStringsIt.exportData
@@ -1089,7 +1187,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                           idExperiment)
                       .then((info) {
                     if (info != null) {
-                      _exportDataToCSV(info, data, context);
+                      _exportDataToCSVFinalAndFull(info, data, context);
                     } else {
                       // Gestisci caso in cui info è null
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -1098,6 +1196,18 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                     }
                   });
                 });
+              },
+            ),
+            TextButton(
+              child: Text(
+                isEnglish
+                    ? ExperimentStringsEn.close
+                    : isItalian
+                        ? ExperimentStringsIt.close
+                        : ExperimentStringsDe.close,
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
               },
             ),
           ],
@@ -1111,6 +1221,11 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     return await dbr.findExperimentData(idExperiment);
   }
 
+  Future<List<ExperimentData>> _fetchExperimentDataNotDeleted(
+      DatabaseRepository dbr, int idExperiment) async {
+    return await dbr.findExperimentDataNotDeleted(idExperiment);
+  }
+
   Future<ExperimentInfo?> _fetchExperimentInfo(
       DatabaseRepository dbr, int idExperiment) async {
     return await dbr.findOneExperiment(idExperiment);
@@ -1118,51 +1233,37 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
   Widget _buildDataTable(
       List<ExperimentData> data, ExperimentInfo experimentInfo) {
-    // screen dimensions
-    final screenSize = MediaQuery.of(context).size;
-    final screenWidth = screenSize.width;
-    final screenHeight = screenSize.height;
-
-    //
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
-    final isGerman = languageProvider.currentLanguage == 'de';
 
-    // Converti la curva OGTT in una lista di valori
+    final screenHeight = MediaQuery.of(context).size.height;
+    DateTime tStart = experimentInfo.tStart;
     List<double> ogttValues = experimentInfo.ogtt_curve
         .split(',')
-        .where((value) =>
-            double.tryParse(value) != null) // Filtra solo i valori numerici
+        .where((value) => double.tryParse(value) != null)
         .map((value) => double.parse(value))
         .toList();
 
-    String typeOfClamp = experimentInfo.typeofclamp;
-    DateTime tStart = experimentInfo.tStart;
-    // tStart = DateTime(
-    //     experimentInfo.tStart.year,
-    //     experimentInfo.tStart.month,
-    //     experimentInfo.tStart.day,
-    //     experimentInfo.tStart.hour,
-    //     experimentInfo.tStart.minute);
+    Map<int, ExperimentData> latestDataMap = {};
+    for (var expData in data) {
+      if (latestDataMap.containsKey(expData.ID)) {
+        if (expData.version > latestDataMap[expData.ID]!.version) {
+          latestDataMap[expData.ID] = expData;
+        }
+      } else {
+        latestDataMap[expData.ID] = expData;
+      }
+    }
+
+    List<ExperimentData> filteredData = latestDataMap.values.toList();
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
-        columnSpacing: 20.0,
+        columnSpacing: screenHeight / 784 * 20.0,
         columns: [
-          // DataColumn(
-          //   label: Text(
-          //     isEnglish
-          //         ? ExperimentStringsEn.timeFromStart
-          //         : isItalian
-          //             ? ExperimentStringsIt.timeFromStart
-          //             : ExperimentStringsDe.timeFromStart,
-          //     style: TextStyle(fontWeight: FontWeight.bold),
-          //   ),
-          // ),
-
           DataColumn(
             label: Text(
               isEnglish
@@ -1173,9 +1274,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
-          if (typeOfClamp == ExperimentStringsEn.isoIV ||
-              typeOfClamp == ExperimentStringsIt.isoIV ||
-              typeOfClamp == ExperimentStringsDe.isoIV)
+          if (experimentInfo.typeofclamp == ExperimentStringsEn.isoIV)
             DataColumn(
               label: Text(
                 isEnglish
@@ -1186,7 +1285,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
-
           DataColumn(
             label: Text(
               isEnglish
@@ -1227,28 +1325,26 @@ class _ExperimentStopped extends State<ExperimentStopped> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
-          // Nuova colonna per il valore di riferimento
+          DataColumn(
+            label: Text("Note", style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
         ],
-        rows: data.map((experimentData) {
-          // Calcola il tempo trascorso dall'inizio dell'esperimento
+        rows: filteredData.map((experimentData) {
+          int dataTic = experimentData.time_tic;
+          bool isLastRow = experimentData == filteredData.last;
 
           int minutesFromStartBG =
               experimentData.time_measurement.difference(tStart).inMinutes;
           int minutesFromStartGIR =
               experimentData.time_dose.difference(tStart).inMinutes;
+
           return DataRow(
             cells: [
-              // DataCell(Text(
-              //   minutesFromStart.toString(),
-              //   style: TextStyle(color: Colors.blueGrey),
-              // )),
               DataCell(Text(
                 " $minutesFromStartBG (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
                 style: TextStyle(color: Colors.blueGrey),
               )),
-              if (typeOfClamp == ExperimentStringsEn.isoIV ||
-                  typeOfClamp == ExperimentStringsIt.isoIV ||
-                  typeOfClamp == ExperimentStringsDe.isoIV)
+              if (experimentInfo.typeofclamp == ExperimentStringsEn.isoIV)
                 DataCell(Text(
                   minutesFromStartBG + 10 < ogttValues.length
                       ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
@@ -1256,30 +1352,55 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                   style: TextStyle(color: Colors.blueGrey),
                 )),
               DataCell(Text(
-                experimentData.measurements.toString(),
+                experimentData.measurements == -1
+                    ? "Not Available"
+                    : experimentData.measurements.toString(),
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(
-                " $minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
+                "$minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(
                 experimentData.manual_dose.toStringAsFixed(0),
                 style: TextStyle(color: Colors.blueGrey),
               )),
+              DataCell(Text(
+                experimentData.suggested_dose == -0.1
+                    ? isEnglish
+                        ? ExperimentStringsEn.suggestionOFF
+                        : isItalian
+                            ? ExperimentStringsIt.suggestionOFF
+                            : ExperimentStringsDe.suggestionOFF
+                    : experimentData.suggested_dose.toStringAsFixed(0),
+                style: TextStyle(color: Colors.blueGrey),
+              )),
               DataCell(
-                Text(
-                  experimentData.suggested_dose == -0.1
-                      ? isEnglish
-                          ? ExperimentStringsEn.suggestionOFF
-                          : isItalian
-                              ? ExperimentStringsIt.suggestionOFF
-                              : ExperimentStringsDe.suggestionOFF
-                      : experimentData.suggested_dose.toStringAsFixed(0),
-                  style: TextStyle(color: Colors.blueGrey),
-                ),
+                experimentData.note.isNotEmpty
+                    ? IconButton(
+                        icon: Icon(Icons.note, color: Colors.blue),
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (BuildContext context) {
+                              return AlertDialog(
+                                title: Text("Note"),
+                                content: Text(experimentData.note),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.of(context).pop();
+                                    },
+                                    child: Text("Close"),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                      )
+                    : SizedBox.shrink(),
               ),
-              // Cell per il valore di riferimento
             ],
           );
         }).toList(),

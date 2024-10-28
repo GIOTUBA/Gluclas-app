@@ -84,14 +84,30 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
               List<ExperimentData> sortedData = snapshot.data!;
               sortedData.sort((a, b) => a.time_dose.compareTo(b.time_dose));
 
-              // Filtra i dati non modificati per BG (version == 1 e isModifiedBG == false)
-              List<ExperimentData> unmodifiedData = sortedData
+// Filtra l'ultima versione di ciascun dato e separa quelli eliminati
+              Map<int, ExperimentData> latestDataMap = {};
+              List<ExperimentData> deletedData = [];
+
+              for (var data in sortedData) {
+                if (data.isDeleted) {
+                  // Salva i dati eliminati per plottarli in grigio
+                  deletedData.add(data);
+                } else {
+                  // Conserva solo la versione più recente dei dati non eliminati
+                  if (!latestDataMap.containsKey(data.ID) ||
+                      data.version > latestDataMap[data.ID]!.version) {
+                    latestDataMap[data.ID] = data;
+                  }
+                }
+              }
+
+              List<ExperimentData> unmodifiedData = latestDataMap.values
                   .where((data) => data.version == 1 && !data.isModifiedGIR)
                   .toList();
 
-// Filtra i dati modificati per BG (isModifiedBG == true)
-              List<ExperimentData> modifiedData =
-                  sortedData.where((data) => data.isModifiedGIR).toList();
+              List<ExperimentData> modifiedData = latestDataMap.values
+                  .where((data) => data.isModifiedGIR)
+                  .toList();
 
               return Column(
                 children: [
@@ -137,7 +153,7 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                     child: ZoomableChartISOIV(
                         controller: widget.controller,
                         initialMinY: -0.15 * 600, // Limiti Y per la dose
-                        initialMaxY: 2 * 600,
+                        initialMaxY: 1.5 * 600,
                         builder: (minX, maxX, minY, maxY) {
                           return LineChart(
                             LineChartData(
@@ -148,7 +164,25 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                               maxX: maxX,
                               minY: minY,
                               maxY: maxY,
-                              lineTouchData: LineTouchData(enabled: true),
+                              lineTouchData: LineTouchData(
+                                enabled: true,
+                                touchTooltipData: LineTouchTooltipData(
+                                  tooltipBgColor: Colors
+                                      .grey.shade200, // Sfondo tooltip grigio
+                                  getTooltipItems: (touchedSpots) {
+                                    return touchedSpots.map((touchedSpot) {
+                                      return LineTooltipItem(
+                                        '${touchedSpot.y.toStringAsFixed(0)}',
+                                        TextStyle(
+                                          color: touchedSpot.bar
+                                              .color, // Usa il colore della linea per il valore
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      );
+                                    }).toList();
+                                  },
+                                ),
+                              ),
                               titlesData: DoseTitlesGlucoseISOIV.getTitleData(
                                   context, minX, maxX),
                               gridData: FlGridData(
@@ -180,7 +214,8 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                   spots: snapshot.data!
                                       .where((data) =>
                                           data.suggested_dose != -0.1 &&
-                                          !data.isModifiedGIR)
+                                          !data.isModifiedGIR &&
+                                          !data.isDeleted)
                                       .map((data) => FlSpot(
                                           data.time_dose
                                               .difference(tStart)
@@ -188,7 +223,7 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                               .toDouble(),
                                           double.parse(data.suggested_dose
                                               .toStringAsFixed(
-                                                  2)))) // Approssimazione a due cifre decimali
+                                                  0)))) // Approssimazione a due cifre decimali
                                       .toList(),
                                   isStepLineChart: true,
                                   color: GluclasAppThemeData
@@ -219,7 +254,7 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                               .toDouble(),
                                           double.parse(data.manual_dose
                                               .toStringAsFixed(
-                                                  2)))) // Approssimazione a due cifre decimali
+                                                  0)))) // Approssimazione a due cifre decimali
                                       .toList(),
                                   isStepLineChart: true,
                                   color:
@@ -249,7 +284,7 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                               .toDouble(),
                                           double.parse(data.manual_dose
                                               .toStringAsFixed(
-                                                  2)))) // Approssimazione a due cifre decimali
+                                                  0)))) // Approssimazione a due cifre decimali
                                       .toList(),
                                   isStepLineChart: true,
                                   color: GluclasAppThemeData.modifiedDataColor,
@@ -269,6 +304,64 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                     },
                                   ),
                                 ),
+                                LineChartBarData(
+                                  spots: deletedData
+                                      .map((data) => FlSpot(
+                                          data.time_dose
+                                              .difference(tStart)
+                                              .inMinutes
+                                              .toDouble(),
+                                          double.parse(data.manual_dose
+                                              .toStringAsFixed(
+                                                  0)))) // Approssimazione a due cifre decimali
+                                      .toList(),
+                                  isStepLineChart: true,
+                                  color: GluclasAppThemeData.deletedDataColor,
+                                  barWidth: 0,
+                                  dotData: FlDotData(
+                                    show: true,
+                                    getDotPainter:
+                                        (spot, percent, barData, index) {
+                                      return FlDotCirclePainter(
+                                        radius:
+                                            5, // Dimensione più piccola per i dati actual
+                                        color: GluclasAppThemeData
+                                            .deletedDataColor,
+                                        strokeWidth: 1,
+                                        strokeColor: Colors.white,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                // LineChartBarData(
+                                //   spots: deletedData
+                                //       .map((data) => FlSpot(
+                                //           data.time_dose
+                                //               .difference(tStart)
+                                //               .inMinutes
+                                //               .toDouble(),
+                                //           double.parse(data.suggested_dose
+                                //               .toStringAsFixed(
+                                //                   0)))) // Approssimazione a due cifre decimali
+                                //       .toList(),
+                                //   isStepLineChart: true,
+                                //   color: GluclasAppThemeData.deletedDataColor,
+                                //   barWidth: 0,
+                                //   dotData: FlDotData(
+                                //     show: true,
+                                //     getDotPainter:
+                                //         (spot, percent, barData, index) {
+                                //       return FlDotCirclePainter(
+                                //         radius:
+                                //             8, // Dimensione più piccola per i dati actual
+                                //         color: GluclasAppThemeData
+                                //             .deletedDataColor,
+                                //         strokeWidth: 2,
+                                //         strokeColor: Colors.white,
+                                //       );
+                                //     },
+                                //   ),
+                                // ),
                               ],
                             ),
                           );

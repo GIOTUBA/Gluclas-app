@@ -86,108 +86,150 @@ class _BgChartISOState extends State<BgChartISO> {
                   (a, b) => a.time_measurement.compareTo(b.time_measurement));
 // Filtra i dati non modificati per BG (version == 1 e isModifiedBG == false)
               List<ExperimentData> unmodifiedData = sortedData
-                  .where((data) => data.version == 1 && !data.isModifiedBG)
+                  .where((data) =>
+                      data.version == 1 &&
+                      !data.isModifiedBG &&
+                      !data.isDeleted)
                   .toList();
 
 // Filtra i dati modificati per BG (isModifiedBG == true)
               List<ExperimentData> modifiedData =
                   sortedData.where((data) => data.isModifiedBG).toList();
 
-              return ZoomableChartISOIV(
-                  controller: widget.controller,
-                  initialMinY: 3, // Limiti Y per la misura
-                  initialMaxY: 12,
-                  builder: (minX, maxX, minY, maxY) {
-                    return LineChart(
-                      LineChartData(
-                        backgroundColor: GluclasAppThemeData.tertiaryColor,
-                        clipData: FlClipData.all(),
-                        minX: minX,
-                        maxX: maxX,
-                        minY: minY,
-                        maxY: maxY,
-                        lineTouchData: LineTouchData(enabled: true),
-                        titlesData:
-                            BgTitlesISOExp.getTitleData(context, minX, maxX),
-                        gridData: FlGridData(
-                          show: true,
-                          verticalInterval: 5,
-                          horizontalInterval: 20 / 18,
-                          getDrawingHorizontalLine: (value) {
-                            return FlLine(
-                              color: GluclasAppThemeData.gridColor,
-                              strokeWidth: 1,
-                            );
-                          },
-                          drawVerticalLine: true,
-                          getDrawingVerticalLine: (value) {
-                            return FlLine(
-                              color: GluclasAppThemeData.gridColor,
-                              strokeWidth: 1,
-                            );
-                          },
-                        ),
-                        borderData: FlBorderData(
-                          show: true,
-                          border: Border.all(
-                              color: GluclasAppThemeData.borderColor, width: 1),
-                        ),
-                        lineBarsData: [
-                          // Dati non modificati (version = 1)
-                          LineChartBarData(
-                            spots: unmodifiedData
-                                .map((data) => FlSpot(
-                                    data.time_measurement
-                                        .difference(tStart)
-                                        .inMinutes
-                                        .toDouble(),
-                                    data.measurements.toDouble()))
-                                .toList(),
-                            isCurved: true,
-                            curveSmoothness: 0.1,
-                            color: GluclasAppThemeData
-                                .actualInfusionColor, // Colore per i dati non modificati
-                          ),
-                          // Dati modificati (version > 1)
-                          LineChartBarData(
-                              spots: modifiedData
-                                  .map((data) => FlSpot(
-                                      data.time_measurement
-                                          .difference(tStart)
-                                          .inMinutes
-                                          .toDouble(),
-                                      data.measurements.toDouble()))
-                                  .toList(),
-                              isCurved: true,
-                              curveSmoothness: 0.1,
-                              color:
-                                  Colors.green, // Colore per i dati modificati
-                              barWidth: 0),
+              List<ExperimentData> deletedData =
+                  sortedData.where((data) => data.isDeleted).toList();
 
-                          LineChartBarData(
-                              show: true,
-                              spots: List.generate(referenceCurve_values.length,
-                                  (index) {
-                                return FlSpot(referenceCurve_times[index],
-                                    referenceCurve_values[index]);
-                              }),
-                              isCurved: false,
-                              color: Colors.black,
-                              belowBarData: BarAreaData(show: false),
-                              dashArray: [5, 5],
-                              dotData: FlDotData(
-                                show: false,
-                                getDotPainter: (spot, percent, barData, index) {
-                                  return FlDotCirclePainter(
-                                      radius: 3.2,
-                                      color: Colors.black,
-                                      strokeWidth: 0);
-                                },
-                              )),
-                        ],
+              return ZoomableChartISOIV(
+                controller: widget.controller,
+                initialMinY: 3, // Limiti Y per la misura
+                initialMaxY: 12,
+                builder: (minX, maxX, minY, maxY) {
+                  return LineChart(
+                    LineChartData(
+                      backgroundColor: GluclasAppThemeData.tertiaryColor,
+                      clipData: FlClipData.all(),
+                      minX: minX,
+                      maxX: maxX,
+                      minY: minY,
+                      maxY: maxY,
+                      lineTouchData: LineTouchData(
+                        enabled: true,
+                        touchTooltipData: LineTouchTooltipData(
+                          tooltipBgColor:
+                              Colors.grey.shade200, // Sfondo tooltip grigio
+                          getTooltipItems: (touchedSpots) {
+                            return touchedSpots.map((touchedSpot) {
+                              return LineTooltipItem(
+                                '${touchedSpot.y.toStringAsFixed(2)}',
+                                TextStyle(
+                                  color: touchedSpot.bar
+                                      .color, // Usa il colore della linea per il valore
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              );
+                            }).toList();
+                          },
+                        ),
                       ),
-                    );
-                  });
+                      titlesData:
+                          BgTitlesISOExp.getTitleData(context, minX, maxX),
+                      gridData: FlGridData(
+                        show: true,
+                        verticalInterval: 5,
+                        horizontalInterval: 20 / 18,
+                        getDrawingHorizontalLine: (value) {
+                          return FlLine(
+                            color: GluclasAppThemeData.gridColor,
+                            strokeWidth: 1,
+                          );
+                        },
+                        drawVerticalLine: true,
+                        getDrawingVerticalLine: (value) {
+                          return FlLine(
+                            color: GluclasAppThemeData.gridColor,
+                            strokeWidth: 1,
+                          );
+                        },
+                      ),
+                      borderData: FlBorderData(
+                        show: true,
+                        border: Border.all(
+                            color: GluclasAppThemeData.borderColor, width: 1),
+                      ),
+                      lineBarsData: [
+                        // Dati non modificati e validi (BG != -1)
+                        LineChartBarData(
+                          spots: unmodifiedData
+                              .where((data) => data.measurements != -1)
+                              .map((data) => FlSpot(
+                                  data.time_measurement
+                                      .difference(tStart)
+                                      .inMinutes
+                                      .toDouble(),
+                                  data.measurements.toDouble()))
+                              .toList(),
+                          isCurved: true,
+                          curveSmoothness: 0.1,
+                          color: GluclasAppThemeData.actualInfusionColor,
+                        ),
+
+                        // Dati modificati
+                        LineChartBarData(
+                          spots: modifiedData
+                              .map((data) => FlSpot(
+                                  data.time_measurement
+                                      .difference(tStart)
+                                      .inMinutes
+                                      .toDouble(),
+                                  data.measurements.toDouble()))
+                              .toList(),
+                          isCurved: true,
+                          curveSmoothness: 0.1,
+                          color: Colors.green,
+                          barWidth: 0,
+                        ),
+                        // dati eliminati
+                        LineChartBarData(
+                          spots: deletedData
+                              .map((data) => FlSpot(
+                                  data.time_measurement
+                                      .difference(tStart)
+                                      .inMinutes
+                                      .toDouble(),
+                                  data.measurements.toDouble()))
+                              .toList(),
+                          isCurved: true,
+                          curveSmoothness: 0.1,
+                          color: GluclasAppThemeData.deletedDataColor,
+                          barWidth: 0,
+                        ),
+                        // Curva di riferimento
+                        LineChartBarData(
+                          show: true,
+                          spots: List.generate(referenceCurve_values.length,
+                              (index) {
+                            return FlSpot(referenceCurve_times[index],
+                                referenceCurve_values[index]);
+                          }),
+                          isCurved: false,
+                          color: Colors.black,
+                          belowBarData: BarAreaData(show: false),
+                          dashArray: [5, 5],
+                          dotData: FlDotData(
+                            show: false,
+                            getDotPainter: (spot, percent, barData, index) {
+                              return FlDotCirclePainter(
+                                  radius: 3.2,
+                                  color: Colors.black,
+                                  strokeWidth: 0);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
             } else {
               return CircularProgressIndicator();
             }

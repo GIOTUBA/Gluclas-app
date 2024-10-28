@@ -28,7 +28,11 @@ class ExperimentData {
   bool isModifiedBG;
   bool isModifiedGIR;
   DateTime modificationTime;
+  DateTime deletionTime;
   int version;
+  bool isBGinserted;
+  bool isDeleted;
+  String note;
 
   ExperimentData(
     this.ID,
@@ -45,6 +49,10 @@ class ExperimentData {
     this.isModifiedBG,
     this.isModifiedGIR,
     this.modificationTime,
+    this.deletionTime,
     this.version,
+    this.isBGinserted,
+    this.isDeleted,
+    this.note,
   );
 }

@@ -221,6 +221,41 @@ class PIDController {
 
     return ControlAction(u, sumError, FF);
   }
+
+  ControlAction calculateWithoutBG(double Ts, double sumError) {
+    double FF = 0;
+
+    if (ogttCurve.isNotEmpty) {
+      double ref_ff = ogttCurve[minutesFromStart + 15];
+      double ref_ff_old = ogttCurve[minutesFromStart + 10];
+      double increment = (ref_ff - ref_ff_old) / 5;
+
+      print('questa è ref_ff $ref_ff');
+      print('questa è ref_ff_old $ref_ff_old');
+      print('questa è increment $increment');
+      print("questa è alph $alpha");
+      print("questa è weight $weight");
+      double mean_weigth_prediabetics = 88;
+      if (weight == -1) {
+        FF = alpha * increment * 1.45 * mean_weigth_prediabetics / 1000;
+      } else {
+        FF = alpha * increment * 1.45 * weight! / 1000;
+      }
+
+      print("questa è FF: $FF");
+    }
+
+    double u = FF; // Solo l'azione FF senza errori
+
+    if (u < 0) {
+      u = 0;
+    }
+
+    print("questa è glucose_conc: $glucose_conc");
+    u = u * 60 / (glucose_conc! / 100); // conversione da g/min a ml/h
+
+    return ControlAction(u, 0, FF); // Restituiamo solo FF
+  }
 }
 
 class ControlAction {

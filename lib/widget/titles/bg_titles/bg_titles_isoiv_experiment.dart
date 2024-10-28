@@ -45,7 +45,8 @@ class BgTitlesISOExp {
           showTitles: true,
           interval: 1,
           getTitlesWidget: (value, TitleMeta meta) {
-            List valuesToShow = List.generate(2001, (index) => 0 + index * 1);
+            List valuesToShow =
+                List.generate(4001, (index) => -1000 + index * 1);
 
             if (valuesToShow.contains(value)) {
               return Text(
