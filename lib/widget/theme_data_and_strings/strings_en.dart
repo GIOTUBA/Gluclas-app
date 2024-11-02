@@ -198,6 +198,7 @@ class ExperimentStringsEn {
       'Blood glucose measurement already inserted in the last 5 minutes, wait for the timer to expire';
   static const String insertValueforBG =
       'Insert a value for the blood glucose measurement';
+  static const String insertValidBGValue = 'Error: insert a valid BG value';
 
   //GIR DIALOG
 
@@ -208,7 +209,8 @@ class ExperimentStringsEn {
   static const String administredGIR = 'Administered infusion (ml/h)';
   static const String confirmWithoutSpecifying =
       'If you confirm without specifying an alternative dose, the effective dose will be the one suggested.';
-  static const String insertValidGIR = 'Error: INSERT A VALID DOSE';
+  static const String insertValidGIRValue = 'Error: insert a valid GIR value';
+  static const String insertGIR = 'Insert GIR value ';
 
   //DATA DIALOG
   static const String BGtime = 'BG time';

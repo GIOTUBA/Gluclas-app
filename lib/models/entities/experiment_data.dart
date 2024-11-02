@@ -19,8 +19,8 @@ class ExperimentData {
   DateTime time_measurement;
   final int IDExperiment;
   int time_tic = 0;
-  double suggested_dose = -0.1;
-  double manual_dose = -0.1;
+  double suggested_dose = -77;
+  double manual_dose = -77;
   bool selectedIsSuggested = true;
   DateTime time_dose = DateTime(2023, 12, 2, 15, 30, 0);
   double sum_error = 0;
@@ -32,7 +32,6 @@ class ExperimentData {
   int version;
   bool isBGinserted;
   bool isDeleted;
-  String note;
 
   ExperimentData(
     this.ID,
@@ -53,6 +52,5 @@ class ExperimentData {
     this.version,
     this.isBGinserted,
     this.isDeleted,
-    this.note,
   );
 }

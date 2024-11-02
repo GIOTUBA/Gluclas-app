@@ -853,7 +853,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
           row.measurements == -1 ? "Not Available" : row.measurements,
           "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
           row.manual_dose.toStringAsFixed(0),
-          row.suggested_dose == -0.1
+          row.suggested_dose == -77
               ? "suggestion off"
               : row.suggested_dose.toStringAsFixed(0),
           row.isModifiedBG,
@@ -964,7 +964,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
           'GIR time',
           'GIR actual [ml/h]',
           'GIR suggested [ml/h]',
-          'Note'
+          // 'Note'
         ],
         ...dataset.map((row) {
           int minutesFromStartBG =
@@ -978,10 +978,10 @@ class _ExperimentStopped extends State<ExperimentStopped> {
             row.measurements == -1 ? "Not Available" : row.measurements,
             "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
             row.manual_dose.toStringAsFixed(0),
-            row.suggested_dose == -0.1
+            row.suggested_dose == -77
                 ? "suggestion off"
                 : row.suggested_dose.toStringAsFixed(0),
-            row.note
+            // row.note
           ];
         })
       ];
@@ -1007,7 +1007,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
           'BG Modified',
           'GIR Modified',
           'isDeleted',
-          'Note'
+          // 'Note'
         ],
         ...dataset.map((row) {
           int minutesFromStartBG =
@@ -1021,13 +1021,13 @@ class _ExperimentStopped extends State<ExperimentStopped> {
             row.measurements == -1 ? "Not Available" : row.measurements,
             "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
             row.manual_dose.toStringAsFixed(0),
-            row.suggested_dose == -0.1
+            row.suggested_dose == -77
                 ? "suggestion off"
                 : row.suggested_dose.toStringAsFixed(0),
             row.isModifiedBG,
             row.isModifiedGIR,
             row.isDeleted,
-            row.note
+            // row.note
           ];
         })
       ];
@@ -1054,11 +1054,21 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     // Salva il file con i dati finali
     final filePathFinal = '${directory.path}/ExperimentData${IdExp}Final.csv';
     File fileFinal = File(filePathFinal);
+    if (await fileFinal.exists()) {
+      print("zaoo");
+      await fileFinal.delete(); // Rimuove il file se esiste
+    }
+
     await fileFinal.writeAsString(csvStringFinal);
 
     // Salva il file con tutti i dati
     final filePathFull = '${directory.path}/ExperimentData${IdExp}Full.csv';
     File fileFull = File(filePathFull);
+
+    if (await fileFull.exists()) {
+      await fileFull.delete(); // Rimuove il file se esiste
+    }
+
     await fileFull.writeAsString(csvStringFull);
 
     if (mounted) {
@@ -1366,7 +1376,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(
-                experimentData.suggested_dose == -0.1
+                experimentData.suggested_dose == -77
                     ? isEnglish
                         ? ExperimentStringsEn.suggestionOFF
                         : isItalian
@@ -1375,32 +1385,32 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                     : experimentData.suggested_dose.toStringAsFixed(0),
                 style: TextStyle(color: Colors.blueGrey),
               )),
-              DataCell(
-                experimentData.note.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(Icons.note, color: Colors.blue),
-                        onPressed: () {
-                          showDialog(
-                            context: context,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: Text("Note"),
-                                content: Text(experimentData.note),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () {
-                                      Navigator.of(context).pop();
-                                    },
-                                    child: Text("Close"),
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                        },
-                      )
-                    : SizedBox.shrink(),
-              ),
+              // DataCell(
+              //   experimentData.note.isNotEmpty
+              //       ? IconButton(
+              //           icon: Icon(Icons.note, color: Colors.blue),
+              //           onPressed: () {
+              //             showDialog(
+              //               context: context,
+              //               builder: (BuildContext context) {
+              //                 return AlertDialog(
+              //                   title: Text("Note"),
+              //                   content: Text(experimentData.note),
+              //                   actions: [
+              //                     TextButton(
+              //                       onPressed: () {
+              //                         Navigator.of(context).pop();
+              //                       },
+              //                       child: Text("Close"),
+              //                     ),
+              //                   ],
+              //                 );
+              //               },
+              //             );
+              //           },
+              //         )
+              //       : SizedBox.shrink(),
+              // ),
             ],
           );
         }).toList(),

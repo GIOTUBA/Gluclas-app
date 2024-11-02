@@ -20,7 +20,7 @@ class GluclasAppThemeData {
   static const suggestedInfusionColor = Colors.amber;
   static const chartNumbersColor = Color.fromARGB(255, 104, 115, 125);
   static const modifiedDataColor = Colors.green;
-  static const deletedDataColor = Colors.grey;
+  static const deletedDataColor = Color.fromARGB(255, 200, 196, 196);
 
   // Overall application theme data
   static final themeData = ThemeData(

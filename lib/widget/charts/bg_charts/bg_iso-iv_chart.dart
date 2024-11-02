@@ -85,16 +85,38 @@ class _BgChartISOState extends State<BgChartISO> {
               sortedData.sort(
                   (a, b) => a.time_measurement.compareTo(b.time_measurement));
 // Filtra i dati non modificati per BG (version == 1 e isModifiedBG == false)
-              List<ExperimentData> unmodifiedData = sortedData
+//               List<ExperimentData> unmodifiedData = sortedData
+//                   .where((data) =>
+//                       data.version == 1 &&
+//                       !data.isModifiedBG &&
+//                       !data.isDeleted)
+//                   .toList();
+
+// // Filtra i dati modificati per BG (isModifiedBG == true)
+//               List<ExperimentData> modifiedData =
+//                   sortedData.where((data) => data.isModifiedBG).toList();
+
+              List<ExperimentData> originalData = sortedData
                   .where((data) =>
                       data.version == 1 &&
                       !data.isModifiedBG &&
                       !data.isDeleted)
                   .toList();
 
-// Filtra i dati modificati per BG (isModifiedBG == true)
-              List<ExperimentData> modifiedData =
-                  sortedData.where((data) => data.isModifiedBG).toList();
+              Map<int, ExperimentData> latestModifiedDataMap = {};
+              for (var data in sortedData) {
+                // Se il dato è modificato (version > 1), memorizza solo l'ultima versione
+                if (data.version > 1 && data.isModifiedBG && !data.isDeleted) {
+                  if (!latestModifiedDataMap.containsKey(data.ID) ||
+                      data.version > latestModifiedDataMap[data.ID]!.version) {
+                    latestModifiedDataMap[data.ID] = data;
+                  }
+                }
+              }
+
+// Estrai solo l'ultima versione modificata dei dati
+              List<ExperimentData> latestModifiedData =
+                  latestModifiedDataMap.values.toList();
 
               List<ExperimentData> deletedData =
                   sortedData.where((data) => data.isDeleted).toList();
@@ -115,15 +137,18 @@ class _BgChartISOState extends State<BgChartISO> {
                       lineTouchData: LineTouchData(
                         enabled: true,
                         touchTooltipData: LineTouchTooltipData(
-                          tooltipBgColor:
-                              Colors.grey.shade200, // Sfondo tooltip grigio
+                          tooltipBgColor: Colors.grey.shade200,
                           getTooltipItems: (touchedSpots) {
                             return touchedSpots.map((touchedSpot) {
+                              final xValue = touchedSpot.x.toStringAsFixed(
+                                  0); // Valore del tempo arrotondato
+                              final yValue = touchedSpot.y.toStringAsFixed(
+                                  2); // Valore della dose arrotondato
                               return LineTooltipItem(
-                                '${touchedSpot.y.toStringAsFixed(2)}',
+                                '$xValue , $yValue', // Mostra sia tempo che dose
                                 TextStyle(
                                   color: touchedSpot.bar
-                                      .color, // Usa il colore della linea per il valore
+                                      .color, // Usa il colore della linea per il testo
                                   fontWeight: FontWeight.bold,
                                 ),
                               );
@@ -157,37 +182,6 @@ class _BgChartISOState extends State<BgChartISO> {
                             color: GluclasAppThemeData.borderColor, width: 1),
                       ),
                       lineBarsData: [
-                        // Dati non modificati e validi (BG != -1)
-                        LineChartBarData(
-                          spots: unmodifiedData
-                              .where((data) => data.measurements != -1)
-                              .map((data) => FlSpot(
-                                  data.time_measurement
-                                      .difference(tStart)
-                                      .inMinutes
-                                      .toDouble(),
-                                  data.measurements.toDouble()))
-                              .toList(),
-                          isCurved: true,
-                          curveSmoothness: 0.1,
-                          color: GluclasAppThemeData.actualInfusionColor,
-                        ),
-
-                        // Dati modificati
-                        LineChartBarData(
-                          spots: modifiedData
-                              .map((data) => FlSpot(
-                                  data.time_measurement
-                                      .difference(tStart)
-                                      .inMinutes
-                                      .toDouble(),
-                                  data.measurements.toDouble()))
-                              .toList(),
-                          isCurved: true,
-                          curveSmoothness: 0.1,
-                          color: Colors.green,
-                          barWidth: 0,
-                        ),
                         // dati eliminati
                         LineChartBarData(
                           spots: deletedData
@@ -203,6 +197,38 @@ class _BgChartISOState extends State<BgChartISO> {
                           color: GluclasAppThemeData.deletedDataColor,
                           barWidth: 0,
                         ),
+                        // Dati non modificati e validi (BG != -1)
+                        LineChartBarData(
+                          spots: originalData
+                              .where((data) => data.measurements != -1)
+                              .map((data) => FlSpot(
+                                  data.time_measurement
+                                      .difference(tStart)
+                                      .inMinutes
+                                      .toDouble(),
+                                  data.measurements.toDouble()))
+                              .toList(),
+                          isCurved: true,
+                          curveSmoothness: 0.1,
+                          color: GluclasAppThemeData.actualInfusionColor,
+                        ),
+
+                        // Dati modificati
+                        LineChartBarData(
+                          spots: latestModifiedData
+                              .map((data) => FlSpot(
+                                  data.time_measurement
+                                      .difference(tStart)
+                                      .inMinutes
+                                      .toDouble(),
+                                  data.measurements.toDouble()))
+                              .toList(),
+                          isCurved: true,
+                          curveSmoothness: 0.1,
+                          color: Colors.green,
+                          barWidth: 0,
+                        ),
+
                         // Curva di riferimento
                         LineChartBarData(
                           show: true,

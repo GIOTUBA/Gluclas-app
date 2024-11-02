@@ -5,12 +5,11 @@ import 'package:floor/floor.dart';
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/models/database.dart';
 import 'package:gluclas_app/models/entities/entities.dart';
+import 'package:gluclas_app/models/entities/note.dart';
 
 class DatabaseRepository extends ChangeNotifier {
-  //The state of the database is just the AppDatabase
   final AppDatabase database;
 
-  //Default constructor
   DatabaseRepository({required this.database});
 
   // Insert methods for ExperimentInfo  -> LANDING PAGE
@@ -19,32 +18,65 @@ class DatabaseRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  // find last experiment ID -> LANDING PAGE
+  // Note insertion
+  Future<void> insertNote(Note note) async {
+    await database.noteDao.insertNote(note);
+    notifyListeners();
+  }
+
+  // Find notes by experiment ID
+  Future<List<Note>> findNotesByExperiment(int experimentId) async {
+    return await database.noteDao.findNotesByExperiment(experimentId);
+  }
+
+  Future<List<Note>> findNonLinkedNotesByExperiment(int experimentId) async {
+    return await database.noteDao.findNonLinkedNotesByExperiment(experimentId);
+  }
+
+  // Find notes by data ID
+  Future<List<Note>> findNotesByData(int dataId) async {
+    return await database.noteDao.findNotesByData(dataId);
+  }
+
+  // Find general notes (not linked to specific data)
+  Future<List<Note>> findAllGeneralNotes() async {
+    return await database.noteDao.findAllGeneralNotes();
+  }
+
+  // Delete a specific note by its ID
+  Future<void> deleteNoteById(int noteId) async {
+    await database.noteDao.deleteNoteById(noteId);
+    notifyListeners();
+  }
+
+  Future<void> updateNote(Note note) async {
+    await database.noteDao.updateNote(note);
+    notifyListeners();
+  }
+
+  // Existing methods for ExperimentInfo
   Future<int?> findLastExperimentId() async {
     int? id = await database.experimentInfoDao.findLastExperimentId();
     return id!;
   }
 
-  // find the experiment info with the experiment ID -> EXPERIMENT PAGE
   Future<ExperimentInfo?> findOneExperiment(int id) async {
     final results = await database.experimentInfoDao.findOneExperiment(id);
     return results;
   }
 
-  // find all the experiment info -> LANDING PAGE
   Future<List<ExperimentInfo?>> findAllExperiment() async {
     List<ExperimentInfo?> results =
         await database.experimentInfoDao.findAllExperiment();
     return results;
   }
 
-  // Insert methods for ExperimentData -> EXPERIMENT PAGE (DIALOGS)
+  // Existing methods for ExperimentData
   Future<void> insertExperimentData(ExperimentData experimentData) async {
     await database.experimentDataDao.insertExperimentData(experimentData);
     notifyListeners();
   }
 
-  // find the experiment data for one experiment -> CHARTS
   Future<List<ExperimentData>> findExperimentData(int idExperiment) async {
     return await database.experimentDataDao.findExperimentData(idExperiment);
   }
@@ -55,14 +87,12 @@ class DatabaseRepository extends ChangeNotifier {
         .findExperimentDataNotDeleted(idExperiment);
   }
 
-  // find the last experiment data ID -> EXPERIMENT PAGE
   Future<int> findLastExperimentDataId(int idExperiment) async {
     int? id =
         await database.experimentDataDao.findLastExperimentDataId(idExperiment);
     return id!;
   }
 
-  // find the last experiment data by ID -> EXPERIMENT PAGE
   Future<ExperimentData?> findLastExperimentDataById(
       int idExperiment, int id) async {
     final results = await database.experimentDataDao
@@ -70,13 +100,11 @@ class DatabaseRepository extends ChangeNotifier {
     return results;
   }
 
-  // update the experiment data -> EXPERIMENT PAGE (DOSE DIALOG)
   Future<void> updateExperimentData(ExperimentData experimentData) async {
     database.experimentDataDao.updateExperimentData(experimentData);
     notifyListeners();
   }
 
-  // find experiment data with the time_tic -> EXPERIMENT PAGE (MEASUREMENT DIALOG)
   Future<List<ExperimentData?>> findMeasurementByTic(
       int idExperiment, int time_tic) async {
     return await database.experimentDataDao
@@ -89,7 +117,6 @@ class DatabaseRepository extends ChangeNotifier {
         .findMeasurementByTicNotDeleted(idExperiment, time_tic);
   }
 
-  // find the last experiment data by ID experiment -> EXPERIMENT PAGE
   Future<ExperimentData?> findLastExperimentDataByIdExp(
       int idExperiment) async {
     final results = await database.experimentDataDao
@@ -104,50 +131,34 @@ class DatabaseRepository extends ChangeNotifier {
     return results;
   }
 
-  // find the last two experiment data -> EXPERIMENT PAGE (DOSE DIALOG)
   Future<List<ExperimentData?>> getLastTwoLines(int idExperiment) async {
     return await database.experimentDataDao.getLastTwoLines(idExperiment);
   }
 
-  // find the stopped experiment IDs -> HOME PAGE
   Future<List<int>> getStoppedExperimentIDs() async {
     return await database.experimentInfoDao.findStoppedExperimentIDs();
   }
 
-  // find the active experiment IDs -> HOME PAGE
   Future<List<int>> getActiveExperimentIDs() async {
     return await database.experimentInfoDao.findActiveExperimentIDs();
   }
 
-  // changes the experiment from active to stopped -> CONFIRMATION DIALOGS
   Future<void> stopExperiment(int idExperiment) async {
-    // Trova l'esperimento con l'ID specificato
     ExperimentInfo? experimentInfo =
         await database.experimentInfoDao.findOneExperiment(idExperiment);
 
-    // Se l'esperimento esiste e non è già fermato
     if (experimentInfo != null && !experimentInfo.stopped) {
-      // Imposta la variabile 'stopped' su 'true'
       experimentInfo.stopped = true;
-
-      // Aggiorna l'esperimento nel database
       await database.experimentInfoDao.updateOneExperiment(experimentInfo);
-
-      // Notifica i listener che i dati sono cambiati
       notifyListeners();
     }
   }
 
-  // delete the stopped experiment -> HOME PAGE
   Future<void> deleteStoppedExperiment(int experimentID) async {
-    // Elimina i dati associati all'esperimento dalla tabella ExperimentData
     await database.experimentDataDao.deleteExperimentData(experimentID);
-
-    // Elimina l'esperimento stoppato dalla tabella ExperimentInfo
     await database.experimentInfoDao.deleteStoppedExperiment(experimentID);
   }
 
-  // find the experiment data where the dose is inserted-> CHARTS
   Future<List<ExperimentData>> findExperimentDataWithoutWrongDose(
       int idExperiment) async {
     return await database.experimentDataDao

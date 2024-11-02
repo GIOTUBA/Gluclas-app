@@ -67,7 +67,7 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
       drive.DriveApi.driveFileScope
     ], // Specifica i permessi per Google Drive
   );
-  double glucoseConcentration = -100; // Valore iniziale di concentrazione
+  double glucoseConcentration = 20; // Valore iniziale di concentrazione
 
   // Funzione per il sign-in a Google Drive
   Future<void> signInToGoogleDrive() async {
@@ -228,19 +228,19 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
       return; // Interrompi la funzione, non proseguire
     }
 
-    if (ogtt_list.length < 310) {
+    if (ogtt_list.length < 311) {
       double lastValue = ogtt_list.last;
-      for (int i = ogtt_list.length; i < 310; i++) {
+      for (int i = ogtt_list.length; i < 311; i++) {
         ogtt_list.add(
             lastValue); // Aggiungi l'ultimo valore ripetuto fino a 300 campioni
       }
     }
 
     // Allunga la curva dei tempi fino a 300 campioni
-    if (time_list.length < 311) {
+    if (time_list.length < 312) {
       double lastTime = time_list.last;
       int initialLength = time_list.length;
-      for (int i = initialLength; i < 311; i++) {
+      for (int i = initialLength; i < 312; i++) {
         time_list.add(lastTime +
             (i -
                 initialLength +
@@ -346,9 +346,25 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                       ),
                       SizedBox(height: screenHeight / 784 * 1),
                       // Bottone per selezionare la concentrazione di glucosio
-                      ElevatedButton(
-                        onPressed: _showGlucoseConcentrationDialog,
-                        child: Text('Select glucose concentration'),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ElevatedButton(
+                            onPressed: _showGlucoseConcentrationDialog,
+                            child: Text('Modify glucose concentration'),
+                          ),
+                          if (glucoseConcentration != -100)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8.0),
+                              child: Text(
+                                '${glucoseConcentration!.toStringAsFixed(1)}%',
+                                style: TextStyle(
+                                  fontSize: GluclasAppThemeData.mediumFontSize,
+                                  color: Colors.grey[700],
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       SizedBox(height: screenHeight / 784 * 20),
                       Center(
@@ -416,9 +432,25 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                     ),
                     SizedBox(height: screenHeight / 784 * 1),
                     // Bottone per selezionare la concentrazione di glucosio
-                    ElevatedButton(
-                      onPressed: _showGlucoseConcentrationDialog,
-                      child: Text('Select glucose concentration'),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ElevatedButton(
+                          onPressed: _showGlucoseConcentrationDialog,
+                          child: Text('Modify glucose concentration'),
+                        ),
+                        if (glucoseConcentration != -100)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8.0),
+                            child: Text(
+                              '${glucoseConcentration!.toStringAsFixed(1)}%',
+                              style: TextStyle(
+                                fontSize: GluclasAppThemeData.mediumFontSize,
+                                color: Colors.grey[700],
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                     SizedBox(height: screenHeight / 784 * 20),
                     Center(
@@ -471,7 +503,7 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
       context: context,
       builder: (BuildContext context) {
         return StatefulBuilder(
-          builder: (context, setState) {
+          builder: (context, setDialogState) {
             return AlertDialog(
               title: Text("Select the glucose concentration"),
               content: Column(
@@ -487,7 +519,7 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                     divisions: 10, // Step di 5 (50 / 5 = 10)
                     label: "${tempGlucoseConcentration.toStringAsFixed(1)}%",
                     onChanged: (double newValue) {
-                      setState(() {
+                      setDialogState(() {
                         tempGlucoseConcentration = newValue;
                       });
                     },
@@ -506,7 +538,7 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                   onPressed: () {
                     setState(() {
                       glucoseConcentration =
-                          tempGlucoseConcentration; // Aggiorna il valore effettivo
+                          tempGlucoseConcentration; // Aggiorna il valore nella pagina principale
                     });
                     Navigator.of(context).pop();
                   },
