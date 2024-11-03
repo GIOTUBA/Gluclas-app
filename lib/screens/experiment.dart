@@ -120,6 +120,9 @@ class _Experiment extends State<Experiment> {
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  Preferences? prefs;
+  LanguageProvider? languageProvider;
+
   @override
   void initState() {
     super.initState();
@@ -138,8 +141,7 @@ class _Experiment extends State<Experiment> {
   }
 
   Future<int> getTimeFromStart(BuildContext context) async {
-    var prefs = Provider.of<Preferences>(context, listen: false);
-    int idExp = prefs.getIdExperiment();
+    int idExp = prefs!.getIdExperiment();
     DateTime now = DateTime.now();
 
     // Fetch tStart from the database
@@ -226,15 +228,21 @@ class _Experiment extends State<Experiment> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    var prefs = Provider.of<Preferences>(context, listen: false);
-    int idExp = prefs.getIdExperiment();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    prefs = Provider.of<Preferences>(context, listen: false);
+    languageProvider = Provider.of<LanguageProvider>(context, listen: false);
+  }
 
-    bool isFirstRun = prefs.getIsFirstRun();
+  @override
+  Widget build(BuildContext context) {
+    int idExp = prefs!.getIdExperiment();
+
+    bool isFirstRun = prefs!.getIsFirstRun();
     bool showSecondCountdown = false;
     bool showThirdCountdown = false;
     DateTime t_riapertura = DateTime.now();
-    bool suggestionON = prefs.getSuggestionOn();
+    bool suggestionON = prefs!.getSuggestionOn();
     final dialogs = ConfirmationDialogs(
       _controller,
       _measurementdialogTimerController,
@@ -246,16 +254,9 @@ class _Experiment extends State<Experiment> {
     final screenWidth = screenSize.width;
     final screenHeight = screenSize.height;
 
-    // print("screenWidth: $screenWidth");
-    // print("screenHeight: $screenHeight");
-    //
-
-    final languageProvider =
-        Provider.of<LanguageProvider>(context, listen: false);
-
-    final isEnglish = languageProvider.currentLanguage == 'en';
-    final isItalian = languageProvider.currentLanguage == 'it';
-    final isGerman = languageProvider.currentLanguage == 'de';
+    final isEnglish = languageProvider!.currentLanguage == 'en';
+    final isItalian = languageProvider!.currentLanguage == 'it';
+    final isGerman = languageProvider!.currentLanguage == 'de';
 
     return Scaffold(
         key: _scaffoldKey,
@@ -306,7 +307,7 @@ class _Experiment extends State<Experiment> {
                 onChanged: (bool value) {
                   setState(() {
                     suggestionON = value;
-                    prefs.setSuggestionOn(suggestionON);
+                    prefs!.setSuggestionOn(suggestionON);
                   });
                 },
                 onDoubleTap: () {},
@@ -393,7 +394,7 @@ class _Experiment extends State<Experiment> {
                           );
                         }
                       } else if (choice == "Ask suggestion without BG") {
-                        if (prefs.getSuggestionOn()) {
+                        if (prefs!.getSuggestionOn()) {
                           measurementInserted = true;
                           print("measurementInserted: $measurementInserted");
                           print("doseInserted: $doseInserted");
@@ -495,173 +496,184 @@ class _Experiment extends State<Experiment> {
                                         builder: (context, snapshot) {
                                           if (snapshot.connectionState ==
                                               ConnectionState.done) {
-                                            if (snapshot.hasData) {
-                                              return FutureBuilder<DateTime?>(
-                                                future: fetchTstart(idExp),
-                                                builder:
-                                                    (context, snapshotTstart) {
-                                                  if (snapshotTstart
-                                                          .connectionState ==
-                                                      ConnectionState.done) {
+                                            if (snapshot.hasData &&
+                                                snapshot.data!.isNotEmpty) {
+                                              // Cerca l'esperimento con l'id specifico
+                                              ExperimentInfo? info;
+                                              try {
+                                                info = snapshot.data!
+                                                    .firstWhere((exp) =>
+                                                        exp?.ID == idExp);
+                                              } catch (e) {
+                                                info =
+                                                    null; // L'esperimento non è presente
+                                              }
+                                              if (info != null) {
+                                                return FutureBuilder<DateTime?>(
+                                                  future: fetchTstart(idExp),
+                                                  builder: (context,
+                                                      snapshotTstart) {
+                                                    print(
+                                                        "sono dentro fetchTstart");
                                                     if (snapshotTstart
-                                                        .hasData) {
-                                                      DateTime t_start =
-                                                          snapshotTstart.data!;
-                                                      if (isFirstRun == true) {
-                                                        remainingSeconds =
-                                                            samplingTime;
-                                                        prefs.setIsFirstRun(
-                                                            false);
-                                                      } else {
-                                                        List lista =
-                                                            returnRemainingTime(
-                                                          t_start,
-                                                          t_riapertura.add(
-                                                              Duration(
-                                                                  milliseconds:
-                                                                      10)),
-                                                          samplingTime,
-                                                        );
-                                                        remainingSeconds =
-                                                            lista[0];
-                                                      }
-                                                      ExperimentInfo info =
-                                                          snapshot.data![
-                                                              idExp - 1]!;
+                                                            .connectionState ==
+                                                        ConnectionState.done) {
+                                                      if (snapshotTstart
+                                                          .hasData) {
+                                                        DateTime t_start =
+                                                            snapshotTstart
+                                                                .data!;
+                                                        if (isFirstRun ==
+                                                            true) {
+                                                          remainingSeconds =
+                                                              samplingTime;
+                                                          prefs!.setIsFirstRun(
+                                                              false);
+                                                        } else {
+                                                          List lista =
+                                                              returnRemainingTime(
+                                                            t_start,
+                                                            t_riapertura.add(
+                                                                Duration(
+                                                                    milliseconds:
+                                                                        10)),
+                                                            samplingTime,
+                                                          );
+                                                          remainingSeconds =
+                                                              lista[0];
+                                                        }
 
-                                                      return FutureBuilder<
-                                                          List<ExperimentData>>(
-                                                        future:
-                                                            _fetchExperimentData(
-                                                                dbr, idExp),
-                                                        builder: (context,
-                                                            snapshotExpData) {
-                                                          if (snapshotExpData
-                                                                  .connectionState ==
-                                                              ConnectionState
-                                                                  .done) {
+                                                        return FutureBuilder<
+                                                            List<
+                                                                ExperimentData>>(
+                                                          future:
+                                                              _fetchExperimentData(
+                                                                  dbr, idExp),
+                                                          builder: (context,
+                                                              snapshotExpData) {
+                                                            print(
+                                                                "sono dentro _fetchExperimentData");
                                                             if (snapshotExpData
-                                                                .hasData) {
-                                                              List<ExperimentData>
-                                                                  data =
-                                                                  snapshotExpData
-                                                                      .data!;
+                                                                    .connectionState ==
+                                                                ConnectionState
+                                                                    .done) {
+                                                              if (snapshotExpData
+                                                                  .hasData) {
+                                                                List<ExperimentData>
+                                                                    data =
+                                                                    snapshotExpData
+                                                                        .data!;
 
-                                                              // Aggiungi FutureBuilder per caricare le note
-                                                              return FutureBuilder<
-                                                                  List<Note>>(
-                                                                future: dbr
-                                                                    .findNotesByExperiment(
-                                                                        idExp),
-                                                                builder: (context,
-                                                                    snapshotNotes) {
-                                                                  if (snapshotNotes
-                                                                          .connectionState ==
-                                                                      ConnectionState
-                                                                          .done) {
+                                                                // Aggiungi FutureBuilder per caricare le note
+                                                                return FutureBuilder<
+                                                                    List<Note>>(
+                                                                  future: dbr
+                                                                      .findNotesByExperiment(
+                                                                          idExp),
+                                                                  builder: (context,
+                                                                      snapshotNotes) {
                                                                     if (snapshotNotes
-                                                                        .hasData) {
-                                                                      List<Note>
-                                                                          notes =
-                                                                          snapshotNotes
-                                                                              .data!;
+                                                                            .connectionState ==
+                                                                        ConnectionState
+                                                                            .done) {
+                                                                      if (snapshotNotes
+                                                                          .hasData) {
+                                                                        List<Note>
+                                                                            notes =
+                                                                            snapshotNotes.data!;
 
-                                                                      return Countdown(
-                                                                        controller:
-                                                                            _controller,
-                                                                        seconds:
-                                                                            remainingSeconds,
-                                                                        build: (BuildContext
-                                                                                context,
-                                                                            double
-                                                                                time) {
-                                                                          int minutes =
-                                                                              ((time % 3600) / 60).floor();
-                                                                          int seconds =
-                                                                              (time % 60).floor();
-                                                                          Color timerColor = time > 60
-                                                                              ? Colors.black
-                                                                              : GluclasAppThemeData.errorColor;
+                                                                        return Countdown(
+                                                                          controller:
+                                                                              _controller,
+                                                                          seconds:
+                                                                              remainingSeconds,
+                                                                          build:
+                                                                              (BuildContext context, double time) {
+                                                                            int minutes =
+                                                                                ((time % 3600) / 60).floor();
+                                                                            int seconds =
+                                                                                (time % 60).floor();
+                                                                            Color timerColor = time > 60
+                                                                                ? Colors.black
+                                                                                : GluclasAppThemeData.errorColor;
 
-                                                                          if (time ==
-                                                                              60) {
-                                                                            _playSound();
-                                                                          }
+                                                                            if (time ==
+                                                                                60) {
+                                                                              _playSound();
+                                                                            }
 
-                                                                          return Text(
-                                                                            '${minutes.toString().padLeft(2, '0')}m ${seconds.toString().padLeft(2, '0')}s',
-                                                                            style:
-                                                                                TextStyle(
-                                                                              fontSize: GluclasAppThemeData.bigFontSize + 4,
-                                                                              color: timerColor,
-                                                                              fontWeight: FontWeight.bold,
-                                                                            ),
-                                                                          );
-                                                                        },
-                                                                        interval:
-                                                                            const Duration(milliseconds: 1000),
-                                                                        onFinished:
-                                                                            () async {
-                                                                          await Future.delayed(
-                                                                              Duration(milliseconds: 500));
-                                                                          _controller
-                                                                              .restart();
-                                                                          _measurementdialogTimerController
-                                                                              .restart();
-                                                                          counter++;
-                                                                          measurementInserted =
-                                                                              false;
-                                                                          doseInserted =
-                                                                              false;
-
-                                                                          if (!_measurementDialogClosedManually ||
-                                                                              !_doseDialogClosedManually) {
-                                                                            Navigator.of(context).pop();
-                                                                            showMeasurementDialog(context);
-                                                                          } else {
-                                                                            showMeasurementDialog(context);
-                                                                            _measurementDialogClosedManually =
+                                                                            return Text(
+                                                                              '${minutes.toString().padLeft(2, '0')}m ${seconds.toString().padLeft(2, '0')}s',
+                                                                              style: TextStyle(
+                                                                                fontSize: GluclasAppThemeData.bigFontSize + 4,
+                                                                                color: timerColor,
+                                                                                fontWeight: FontWeight.bold,
+                                                                              ),
+                                                                            );
+                                                                          },
+                                                                          interval:
+                                                                              const Duration(milliseconds: 1000),
+                                                                          onFinished:
+                                                                              () async {
+                                                                            await Future.delayed(Duration(milliseconds: 500));
+                                                                            _controller.restart();
+                                                                            _measurementdialogTimerController.restart();
+                                                                            counter++;
+                                                                            measurementInserted =
                                                                                 false;
-                                                                            _doseDialogClosedManually =
+                                                                            doseInserted =
                                                                                 false;
-                                                                          }
 
-                                                                          setState(
-                                                                              () {});
+                                                                            if (!_measurementDialogClosedManually ||
+                                                                                !_doseDialogClosedManually) {
+                                                                              Navigator.of(context).pop();
+                                                                              showMeasurementDialog(context);
+                                                                            } else {
+                                                                              showMeasurementDialog(context);
+                                                                              _measurementDialogClosedManually = false;
+                                                                              _doseDialogClosedManually = false;
+                                                                            }
 
-                                                                          // Esporta i dati ogni 5 minuti con le note
-                                                                          await _exportDataToCSVFinalAndFull(
-                                                                            info,
-                                                                            data,
-                                                                            notes, // Aggiungi le note all'export
-                                                                            context,
-                                                                          );
-                                                                        },
-                                                                      );
+                                                                            setState(() {});
+
+                                                                            // Esporta i dati ogni 5 minuti con le note
+                                                                            await _exportDataToCSVFinalAndCompleteDatabase(
+                                                                              info!,
+                                                                              data,
+                                                                              notes, // Aggiungi le note all'export
+                                                                              context,
+                                                                            );
+                                                                          },
+                                                                        );
+                                                                      } else {
+                                                                        return const CircularProgressIndicator();
+                                                                      }
                                                                     } else {
                                                                       return const CircularProgressIndicator();
                                                                     }
-                                                                  } else {
-                                                                    return const CircularProgressIndicator();
-                                                                  }
-                                                                },
-                                                              );
+                                                                  },
+                                                                );
+                                                              } else {
+                                                                return const CircularProgressIndicator();
+                                                              }
                                                             } else {
                                                               return const CircularProgressIndicator();
                                                             }
-                                                          } else {
-                                                            return const CircularProgressIndicator();
-                                                          }
-                                                        },
-                                                      );
+                                                          },
+                                                        );
+                                                      } else {
+                                                        return const CircularProgressIndicator();
+                                                      }
                                                     } else {
                                                       return const CircularProgressIndicator();
                                                     }
-                                                  } else {
-                                                    return const CircularProgressIndicator();
-                                                  }
-                                                },
-                                              );
+                                                  },
+                                                );
+                                              } else {
+                                                print(
+                                                    "non ho trovato l'esperimento");
+                                                return const CircularProgressIndicator();
+                                              }
                                             } else {
                                               return const CircularProgressIndicator();
                                             }
@@ -1274,8 +1286,7 @@ class _Experiment extends State<Experiment> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Consumer<DatabaseRepository>(builder: (context, dbr, child) {
-                var prefs = Provider.of<Preferences>(context, listen: false);
-                int idExp = prefs.getIdExperiment();
+                int idExp = prefs!.getIdExperiment();
                 return FutureBuilder(
                     future: dbr.findOneExperiment(idExp),
                     builder: (context, snapshot) {
@@ -1442,11 +1453,10 @@ class _Experiment extends State<Experiment> {
       builder: (BuildContext context) {
         String measurement = ''; // Variabile per memorizzare il valore inserito
         bool confirmClicked = false;
-        final languageProvider =
-            Provider.of<LanguageProvider>(context, listen: false);
-        final isEnglish = languageProvider.currentLanguage == 'en';
-        final isItalian = languageProvider.currentLanguage == 'it';
-        final isGerman = languageProvider.currentLanguage == 'de';
+
+        final isEnglish = languageProvider!.currentLanguage == 'en';
+        final isItalian = languageProvider!.currentLanguage == 'it';
+        final isGerman = languageProvider!.currentLanguage == 'de';
 
         _measurementdialogTimerController.start(); //parte secondo timer
         _dosedialog = true;
@@ -1561,9 +1571,8 @@ class _Experiment extends State<Experiment> {
             ),
             actions: <Widget>[
               Consumer<DatabaseRepository>(builder: (context, dbr, child) {
-                var prefs = Provider.of<Preferences>(context, listen: false);
-                int idexp = prefs.getIdExperiment();
-                bool suggestionON = prefs.getSuggestionOn();
+                int idexp = prefs!.getIdExperiment();
+                bool suggestionON = prefs!.getSuggestionOn();
                 return FutureBuilder(
                     future: fetchTstart(idexp),
                     builder: (context, snapshot) {
@@ -1595,7 +1604,7 @@ class _Experiment extends State<Experiment> {
                                     .data!; //conisdera l'ultimo inserito nel db e incrementa
 
                                 bool doseAlreadyInserted =
-                                    prefs.getDoseAlreadyInserted();
+                                    prefs!.getDoseAlreadyInserted();
 
                                 //Consumer<appProvider>(builder: (context, provider, child) {
 
@@ -1769,7 +1778,7 @@ class _Experiment extends State<Experiment> {
 
                                       // Se tutti i controlli sono superati, procedi con l'inserimento dei dati
                                       doseAlreadyInserted = false;
-                                      prefs.setDoseAlreadyInserted(
+                                      prefs!.setDoseAlreadyInserted(
                                           doseAlreadyInserted);
 
                                       String timeText = timeController.text;
@@ -1840,8 +1849,9 @@ class _Experiment extends State<Experiment> {
                                               false),
                                         );
 
-                                        prefs.saveLastMeasurement(measurements);
-                                        prefs.saveLastMeasurementTime(
+                                        prefs!
+                                            .saveLastMeasurement(measurements);
+                                        prefs!.saveLastMeasurementTime(
                                             time_measurement.toString());
                                         setState(() {
                                           dataPoints.add(FlSpot(
@@ -2115,9 +2125,9 @@ class _Experiment extends State<Experiment> {
                                                   false),
                                             );
 
-                                            prefs.saveLastMeasurement(
+                                            prefs!.saveLastMeasurement(
                                                 measurements);
-                                            prefs.saveLastMeasurementTime(
+                                            prefs!.saveLastMeasurementTime(
                                                 time_measurement.toString());
                                             setState(() {
                                               dataPoints.add(FlSpot(
@@ -2209,22 +2219,12 @@ class _Experiment extends State<Experiment> {
     TextEditingController timeFromStartController =
         TextEditingController(text: timeDoseFromStart.toString());
 
-    var prefs = Provider.of<Preferences>(context, listen: false);
-    int idExp = prefs.getIdExperiment();
-    bool suggestionON = prefs.getSuggestionOn();
+    int idExp = prefs!.getIdExperiment();
+    bool suggestionON = prefs!.getSuggestionOn();
 
-    // screen dimensions
-    final screenSize = MediaQuery.of(context).size;
-    final screenWidth = screenSize.width;
-    final screenHeight = screenSize.height;
-
-    //
-
-    final languageProvider =
-        Provider.of<LanguageProvider>(context, listen: false);
-    final isEnglish = languageProvider.currentLanguage == 'en';
-    final isItalian = languageProvider.currentLanguage == 'it';
-    final isGerman = languageProvider.currentLanguage == 'de';
+    final isEnglish = languageProvider!.currentLanguage == 'en';
+    final isItalian = languageProvider!.currentLanguage == 'it';
+    final isGerman = languageProvider!.currentLanguage == 'de';
 
     var databaseRepository =
         Provider.of<DatabaseRepository>(context, listen: false);
@@ -2493,8 +2493,7 @@ class _Experiment extends State<Experiment> {
           ),
           actions: [
             Consumer<DatabaseRepository>(builder: (context, dbr, child) {
-              var prefs = Provider.of<Preferences>(context, listen: false);
-              int idExp = prefs.getIdExperiment();
+              int idExp = prefs!.getIdExperiment();
               return FutureBuilder(
                   future: fetchTstart(idExp),
                   builder: (context, snapshot) {
@@ -2523,7 +2522,7 @@ class _Experiment extends State<Experiment> {
                               DateTime INR_time = data.time_measurement;
 
                               bool doseAlreadyInserted =
-                                  prefs.getDoseAlreadyInserted();
+                                  prefs!.getDoseAlreadyInserted();
 
                               return TextButton(
                                 onPressed: () {
@@ -2613,11 +2612,9 @@ class _Experiment extends State<Experiment> {
                                       fontSize: 16.0,
                                     );
                                     doseInserted = false;
-                                    var prefs = Provider.of<Preferences>(
-                                        context,
-                                        listen: false);
+
                                     doseAlreadyInserted = false;
-                                    prefs.setDoseAlreadyInserted(
+                                    prefs!.setDoseAlreadyInserted(
                                         doseAlreadyInserted);
                                     _doseInserted = false;
                                     _doseDialogClosedManually = false;
@@ -2654,16 +2651,14 @@ class _Experiment extends State<Experiment> {
                                             true,
                                             false));
                                     doseInserted = true;
-                                    var prefs = Provider.of<Preferences>(
-                                        context,
-                                        listen: false);
-                                    prefs.saveLastDose(actualDose);
-                                    prefs
+
+                                    prefs!.saveLastDose(actualDose);
+                                    prefs!
                                         .saveLastDoseTime(time_dose.toString());
                                     _dosedialogTimerController.pause();
                                     // Qui puoi fare qualcosa con actualDose
                                     doseAlreadyInserted = true;
-                                    prefs.setDoseAlreadyInserted(
+                                    prefs!.setDoseAlreadyInserted(
                                         doseAlreadyInserted);
                                     Navigator.of(context).pop();
                                     _doseDialogClosedManually = true;
@@ -2697,16 +2692,14 @@ class _Experiment extends State<Experiment> {
                                             true,
                                             false));
                                     doseInserted = true;
-                                    var prefs = Provider.of<Preferences>(
-                                        context,
-                                        listen: false);
-                                    prefs.saveLastDose(actualDose);
-                                    prefs
+
+                                    prefs!.saveLastDose(actualDose);
+                                    prefs!
                                         .saveLastDoseTime(time_dose.toString());
                                     _dosedialogTimerController.pause();
                                     // Qui puoi fare qualcosa con actualDose
                                     doseAlreadyInserted = true;
-                                    prefs.setDoseAlreadyInserted(
+                                    prefs!.setDoseAlreadyInserted(
                                         doseAlreadyInserted);
                                     Navigator.of(context).pop();
                                     _doseDialogClosedManually = true;
@@ -2733,12 +2726,9 @@ class _Experiment extends State<Experiment> {
                                       ),
                                     );
                                     doseInserted = false;
-                                    var prefs = Provider.of<Preferences>(
-                                        context,
-                                        listen: false);
 
                                     doseAlreadyInserted = false;
-                                    prefs.setDoseAlreadyInserted(
+                                    prefs!.setDoseAlreadyInserted(
                                         doseAlreadyInserted);
                                     _doseInserted = false;
                                     _doseDialogClosedManually = false;
@@ -2773,19 +2763,16 @@ class _Experiment extends State<Experiment> {
     TextEditingController timeFromStartController =
         TextEditingController(text: timeDoseFromStart.toString());
 
-    var prefs = Provider.of<Preferences>(context, listen: false);
-    int idExp = prefs.getIdExperiment();
-    bool suggestionON = prefs.getSuggestionOn();
+    int idExp = prefs!.getIdExperiment();
+    bool suggestionON = prefs!.getSuggestionOn();
 
     // screen dimensions
 
     //
 
-    final languageProvider =
-        Provider.of<LanguageProvider>(context, listen: false);
-    final isEnglish = languageProvider.currentLanguage == 'en';
-    final isItalian = languageProvider.currentLanguage == 'it';
-    final isGerman = languageProvider.currentLanguage == 'de';
+    final isEnglish = languageProvider!.currentLanguage == 'en';
+    final isItalian = languageProvider!.currentLanguage == 'it';
+    final isGerman = languageProvider!.currentLanguage == 'de';
 
     var databaseRepository =
         Provider.of<DatabaseRepository>(context, listen: false);
@@ -3060,8 +3047,7 @@ class _Experiment extends State<Experiment> {
           ),
           actions: [
             Consumer<DatabaseRepository>(builder: (context, dbr, child) {
-              var prefs = Provider.of<Preferences>(context, listen: false);
-              int idExp = prefs.getIdExperiment();
+              int idExp = prefs!.getIdExperiment();
               return FutureBuilder(
                   future: fetchTstart(idExp),
                   builder: (context, snapshot) {
@@ -3090,7 +3076,7 @@ class _Experiment extends State<Experiment> {
                               DateTime INR_time = data.time_measurement;
 
                               bool doseAlreadyInserted =
-                                  prefs.getDoseAlreadyInserted();
+                                  prefs!.getDoseAlreadyInserted();
 
                               return TextButton(
                                 onPressed: () {
@@ -3180,11 +3166,9 @@ class _Experiment extends State<Experiment> {
                                       fontSize: 16.0,
                                     );
                                     doseInserted = false;
-                                    var prefs = Provider.of<Preferences>(
-                                        context,
-                                        listen: false);
+
                                     doseAlreadyInserted = false;
-                                    prefs.setDoseAlreadyInserted(
+                                    prefs!.setDoseAlreadyInserted(
                                         doseAlreadyInserted);
                                     _doseInserted = false;
                                     _doseDialogClosedManually = false;
@@ -3221,16 +3205,14 @@ class _Experiment extends State<Experiment> {
                                             false,
                                             false));
                                     doseInserted = true;
-                                    var prefs = Provider.of<Preferences>(
-                                        context,
-                                        listen: false);
-                                    prefs.saveLastDose(actualDose);
-                                    prefs
+
+                                    prefs!.saveLastDose(actualDose);
+                                    prefs!
                                         .saveLastDoseTime(time_dose.toString());
                                     _dosedialogTimerController.pause();
                                     // Qui puoi fare qualcosa con actualDose
                                     doseAlreadyInserted = true;
-                                    prefs.setDoseAlreadyInserted(
+                                    prefs!.setDoseAlreadyInserted(
                                         doseAlreadyInserted);
                                     Navigator.of(context).pop();
                                     _doseDialogClosedManually = true;
@@ -3264,16 +3246,14 @@ class _Experiment extends State<Experiment> {
                                             false,
                                             false));
                                     doseInserted = true;
-                                    var prefs = Provider.of<Preferences>(
-                                        context,
-                                        listen: false);
-                                    prefs.saveLastDose(actualDose);
-                                    prefs
+
+                                    prefs!.saveLastDose(actualDose);
+                                    prefs!
                                         .saveLastDoseTime(time_dose.toString());
                                     _dosedialogTimerController.pause();
                                     // Qui puoi fare qualcosa con actualDose
                                     doseAlreadyInserted = true;
-                                    prefs.setDoseAlreadyInserted(
+                                    prefs!.setDoseAlreadyInserted(
                                         doseAlreadyInserted);
                                     Navigator.of(context).pop();
                                     _doseDialogClosedManually = true;
@@ -3300,12 +3280,9 @@ class _Experiment extends State<Experiment> {
                                       ),
                                     );
                                     doseInserted = false;
-                                    var prefs = Provider.of<Preferences>(
-                                        context,
-                                        listen: false);
 
                                     doseAlreadyInserted = false;
-                                    prefs.setDoseAlreadyInserted(
+                                    prefs!.setDoseAlreadyInserted(
                                         doseAlreadyInserted);
                                     _doseInserted = false;
                                     _doseDialogClosedManually = false;
@@ -3351,8 +3328,7 @@ class _Experiment extends State<Experiment> {
             TextButton(
               child: Text('Proceed'),
               onPressed: () async {
-                var prefs = Provider.of<Preferences>(context, listen: false);
-                int idexp = prefs.getIdExperiment();
+                int idexp = prefs!.getIdExperiment();
 
                 var databaseRepository =
                     Provider.of<DatabaseRepository>(context, listen: false);
@@ -3410,11 +3386,9 @@ class _Experiment extends State<Experiment> {
   }
 
   void _showExperimentDataDialog(BuildContext context, int idExperiment) {
-    final languageProvider =
-        Provider.of<LanguageProvider>(context, listen: false);
-    final isEnglish = languageProvider.currentLanguage == 'en';
-    final isItalian = languageProvider.currentLanguage == 'it';
-    final isGerman = languageProvider.currentLanguage == 'de';
+    final isEnglish = languageProvider!.currentLanguage == 'en';
+    final isItalian = languageProvider!.currentLanguage == 'it';
+    final isGerman = languageProvider!.currentLanguage == 'de';
 
     final screenSize = MediaQuery.of(context).size;
     final screenWidth = screenSize.width;
@@ -3605,10 +3579,8 @@ class _Experiment extends State<Experiment> {
 
   Widget _buildDataTable(
       List<ExperimentData> data, ExperimentInfo experimentInfo) {
-    final languageProvider =
-        Provider.of<LanguageProvider>(context, listen: false);
-    final isEnglish = languageProvider.currentLanguage == 'en';
-    final isItalian = languageProvider.currentLanguage == 'it';
+    final isEnglish = languageProvider!.currentLanguage == 'en';
+    final isItalian = languageProvider!.currentLanguage == 'it';
 
     final screenHeight = MediaQuery.of(context).size.height;
     DateTime tStart = experimentInfo.tStart;
@@ -4133,8 +4105,7 @@ class _Experiment extends State<Experiment> {
   }
 
   void showNoteDialog(BuildContext context) async {
-    var prefs = Provider.of<Preferences>(context, listen: false);
-    int idExp = prefs.getIdExperiment();
+    int idExp = prefs!.getIdExperiment();
 
     var databaseRepository =
         Provider.of<DatabaseRepository>(context, listen: false);
@@ -4244,7 +4215,10 @@ class _Experiment extends State<Experiment> {
                       } else if (snapshot.hasError) {
                         return Center(child: Text("Error loading notes"));
                       } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                        return Center(child: Text("No notes available"));
+                        return SizedBox(
+                          height: 50,
+                          child: Center(child: Text("No notes available")),
+                        );
                       }
 
                       List<Note> notes = snapshot.data!;
@@ -4304,6 +4278,11 @@ class _Experiment extends State<Experiment> {
 
   void _showNoteDetailDialog(
       BuildContext context, Note note, int minutesFromStart) {
+    final databaseRepository =
+        Provider.of<DatabaseRepository>(context, listen: false);
+    final TextEditingController noteController =
+        TextEditingController(text: note.noteText);
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -4311,22 +4290,63 @@ class _Experiment extends State<Experiment> {
           title: Text("Note Details"),
           content: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                "Time: $minutesFromStart min (${note.noteTime.hour}:${note.noteTime.minute.toString().padLeft(2, '0')})",
-                style: TextStyle(fontWeight: FontWeight.bold),
+              Text("Time: $minutesFromStart min"),
+              SizedBox(height: 8),
+              Text("Edit Note:"),
+              SizedBox(height: 4),
+              TextField(
+                controller: noteController,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  border: OutlineInputBorder(),
+                ),
               ),
-              SizedBox(height: 10),
-              Text(note.noteText),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.of(context).pop();
+                Navigator.of(context).pop(); // Chiude il dialog senza modifiche
               },
               child: Text("Close"),
+            ),
+            TextButton(
+              onPressed: () async {
+                // Crea una nuova istanza della nota con i dettagli aggiornati
+                await databaseRepository.updateNote(
+                  Note(
+                    noteId: note.noteId,
+                    noteText: noteController.text,
+                    noteTime: DateTime.now(), // Aggiorna l'orario alla modifica
+                    IDExperiment: note.IDExperiment,
+                    dataId: note.dataId,
+                    isLinkedToData: note.isLinkedToData,
+                  ),
+                );
+                Navigator.of(context).pop(); // Chiude il dialog dei dettagli
+                // ScaffoldMessenger.of(context).showSnackBar(
+                //   SnackBar(content: Text("Note updated successfully")),
+                // );
+              },
+              child: Text(
+                "Save",
+                style: TextStyle(color: Colors.blue),
+              ),
+            ),
+            TextButton(
+              onPressed: () async {
+                await databaseRepository.deleteNoteById(note.noteId!);
+                Navigator.of(context)
+                    .pop(); // Chiude il dialog dei dettagli della nota
+                // ScaffoldMessenger.of(context).showSnackBar(
+                //   SnackBar(content: Text("Note deleted successfully")),
+                // );
+              },
+              child: Text(
+                "Delete",
+                style: TextStyle(color: Colors.red),
+              ),
             ),
           ],
         );
@@ -4334,18 +4354,17 @@ class _Experiment extends State<Experiment> {
     );
   }
 
-  Future<void> _exportDataToCSVFinalAndFull(
+  Future<void> _exportDataToCSVFinalAndCompleteDatabase(
       ExperimentInfo info,
       List<ExperimentData> data,
       List<Note> allNotes,
       BuildContext context) async {
-    if (!mounted) return;
+    if (!mounted || prefs == null) return;
 
-    var prefs = Provider.of<Preferences>(context, listen: false);
-    int IdExp = prefs.getIdExperiment();
+    int idExp = prefs!.getIdExperiment();
     DateTime tStart = info.tStart;
 
-    // Filtra per ottenere solo l'ultima versione di ciascun dato
+    // Filtra per ottenere solo l'ultima versione di ciascun dato non eliminato
     Map<int, ExperimentData> latestDataMap = {};
     for (var expData in data) {
       if (!expData.isDeleted) {
@@ -4361,7 +4380,7 @@ class _Experiment extends State<Experiment> {
 
     List<ExperimentData> filteredData = latestDataMap.values.toList();
 
-    // Separa le note in note generali e note linkate ai dati
+    // Separa le note in generali e linkate ai dati
     List<Note> generalNotes =
         allNotes.where((note) => !note.isLinkedToData).toList();
     Map<int, Note> linkedNotesMap = {
@@ -4391,12 +4410,10 @@ class _Experiment extends State<Experiment> {
           'GIR suggested [ml/h]',
           'Note'
         ],
-        // Dati sperimentali finali con note linkate
         ...dataset.map((row) {
           int minutesFromStartBG =
               row.time_measurement.difference(tStart).inMinutes;
-          String? linkedNoteText =
-              linkedNotesMap[row.ID]?.noteText; // Nota linkata se presente
+          String? linkedNoteText = linkedNotesMap[row.ID]?.noteText;
 
           return [
             'Data',
@@ -4411,11 +4428,9 @@ class _Experiment extends State<Experiment> {
             row.suggested_dose == -77
                 ? "suggestion off"
                 : row.suggested_dose.toStringAsFixed(0),
-            linkedNoteText ??
-                '', // Inserisce la nota linkata se presente, altrimenti vuoto
+            linkedNoteText ?? ''
           ];
         }),
-        // Note generali
         ...generalNotes.map((note) {
           int minutesFromStart = note.noteTime.difference(tStart).inMinutes;
           return [
@@ -4433,82 +4448,82 @@ class _Experiment extends State<Experiment> {
       ];
     }
 
-    // Funzione per convertire i dati completi in formato CSV con colonne aggiuntive
-    List<List<dynamic>> prepareCsvDataFull(
-        List<ExperimentData> dataset, List<Note> notes) {
-      List<double> ogttValues = info.ogtt_curve
-          .split(',')
-          .where((value) => double.tryParse(value) != null)
-          .map((value) => double.parse(value))
-          .toList();
-
+    // Funzione per convertire tutto il database in formato CSV
+    List<List<dynamic>> prepareCsvDataCompleteDatabase(
+        ExperimentInfo info, List<ExperimentData> data, List<Note> notes) {
       return [
-        [
-          'Type',
-          'Time from start [min]',
-          'BG time',
-          'OGTT BG value [mmol/l]',
-          'BG [mmol/l]',
-          'GIR time',
-          'GIR actual [ml/h]',
-          'GIR suggested [ml/h]',
-          'BG Modified',
-          'GIR Modified',
-          'isDeleted',
-          'Note'
-        ],
-        // Dati completi con versioni e note linkate
-        ...dataset.map((row) {
-          int minutesFromStartBG =
-              row.time_measurement.difference(tStart).inMinutes;
-          String? linkedNoteText =
-              linkedNotesMap[row.ID]?.noteText; // Nota linkata se presente
-
-          return [
-            'Data',
-            minutesFromStartBG,
-            "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
-            minutesFromStartBG + 10 < ogttValues.length
-                ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
-                : "N/A",
-            row.measurements == -1 ? "Not Available" : row.measurements,
-            "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
-            row.manual_dose.toStringAsFixed(0),
-            row.suggested_dose == -77
-                ? "suggestion off"
-                : row.suggested_dose.toStringAsFixed(0),
-            row.isModifiedBG,
-            row.isModifiedGIR,
-            row.isDeleted,
-            linkedNoteText ??
-                '', // Inserisce la nota linkata se presente, altrimenti vuoto
-          ];
-        }),
-        // Note generali
-        ...generalNotes.map((note) {
-          int minutesFromStart = note.noteTime.difference(tStart).inMinutes;
-          return [
-            'General Note',
-            minutesFromStart,
-            '',
-            '',
-            '',
-            '',
-            '',
-            '',
-            '',
-            '',
-            '',
-            note.noteText,
-          ];
-        })
+        ['Table', 'Field', 'Value'],
+        ['ExperimentInfo', 'ID', info.ID],
+        ['ExperimentInfo', 'pzId', info.pzId],
+        ['ExperimentInfo', 'pzgender', info.pzgender],
+        ['ExperimentInfo', 'ticGlobal', info.ticGlobal],
+        ['ExperimentInfo', 'tStart', info.tStart.toIso8601String()],
+        ['ExperimentInfo', 'stopped', info.stopped],
+        ['ExperimentInfo', 'pzage', info.pzage],
+        ['ExperimentInfo', 'pzweight', info.pzweight],
+        ['ExperimentInfo', 'pzheight', info.pzheight],
+        ['ExperimentInfo', 'typeofclamp', info.typeofclamp],
+        ['ExperimentInfo', 'pzgroup', info.pzgroup],
+        ['ExperimentInfo', 'ogtt_curve', info.ogtt_curve],
+        ['ExperimentInfo', 'time_curve', info.time_curve],
+        ['ExperimentInfo', 'glucose_concentration', info.glucose_concentration],
+        ...data.expand((row) => [
+              ['ExperimentData', 'ID', row.ID],
+              ['ExperimentData', 'measurements', row.measurements],
+              [
+                'ExperimentData',
+                'time_measurement',
+                row.time_measurement.toIso8601String()
+              ],
+              ['ExperimentData', 'IDExperiment', row.IDExperiment],
+              ['ExperimentData', 'time_tic', row.time_tic],
+              ['ExperimentData', 'suggested_dose', row.suggested_dose],
+              ['ExperimentData', 'manual_dose', row.manual_dose],
+              [
+                'ExperimentData',
+                'selectedIsSuggested',
+                row.selectedIsSuggested
+              ],
+              ['ExperimentData', 'time_dose', row.time_dose.toIso8601String()],
+              ['ExperimentData', 'sum_error', row.sum_error],
+              [
+                'ExperimentData',
+                'isDoseAlreadyInserted',
+                row.isDoseAlreadyInserted
+              ],
+              ['ExperimentData', 'isModifiedBG', row.isModifiedBG],
+              ['ExperimentData', 'isModifiedGIR', row.isModifiedGIR],
+              [
+                'ExperimentData',
+                'modificationTime',
+                row.modificationTime.toIso8601String()
+              ],
+              [
+                'ExperimentData',
+                'deletionTime',
+                row.deletionTime.toIso8601String()
+              ],
+              ['ExperimentData', 'version', row.version],
+              ['ExperimentData', 'isBGinserted', row.isBGinserted],
+              ['ExperimentData', 'isDeleted', row.isDeleted]
+            ]),
+        ...notes.expand((note) => [
+              ['Notes', 'noteId', note.noteId],
+              ['Notes', 'noteText', note.noteText],
+              ['Notes', 'noteTime', note.noteTime.toIso8601String()],
+              ['Notes', 'IDExperiment', note.IDExperiment],
+              ['Notes', 'dataId', note.dataId],
+              ['Notes', 'version', note.version],
+              ['Notes', 'isLinkedToData', note.isLinkedToData]
+            ])
       ];
     }
 
     String csvStringFinal = const ListToCsvConverter(fieldDelimiter: ';')
         .convert(prepareCsvDataFinal(filteredData, generalNotes));
-    String csvStringFull = const ListToCsvConverter(fieldDelimiter: ';')
-        .convert(prepareCsvDataFull(data, generalNotes));
+    String csvStringCompleteDatabase =
+        const ListToCsvConverter(fieldDelimiter: ';')
+            .convert(prepareCsvDataCompleteDatabase(info, data, allNotes));
 
     // Salvataggio dei file
     Directory? directory;
@@ -4523,14 +4538,13 @@ class _Experiment extends State<Experiment> {
       await directory.create(recursive: true);
     }
 
-    // Salva il file con i dati finali
-    final filePathFinal = '${directory.path}/ExperimentData${IdExp}Final.csv';
+    final filePathFinal = '${directory.path}/ExperimentData${idExp}Final.csv';
     File fileFinal = File(filePathFinal);
     await fileFinal.writeAsString(csvStringFinal);
 
-    // Salva il file con tutti i dati
-    final filePathFull = '${directory.path}/ExperimentData${IdExp}Full.csv';
-    File fileFull = File(filePathFull);
-    await fileFull.writeAsString(csvStringFull);
+    final filePathCompleteDatabase =
+        '${directory.path}/CompleteDatabase${idExp}.csv';
+    File fileCompleteDatabase = File(filePathCompleteDatabase);
+    await fileCompleteDatabase.writeAsString(csvStringCompleteDatabase);
   }
 }

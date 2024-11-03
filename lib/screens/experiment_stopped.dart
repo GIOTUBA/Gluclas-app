@@ -30,6 +30,7 @@ import 'package:gluclas_app/widget/charts/gir_charts/gir_iso-iv_chart.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:gluclas_app/models/entities/note.dart';
 
 // This page shows the choesen experiment stopped, it doesn't have the timer and it doesn't permit to insert new blood glucose values of glucose infusion rates
 
@@ -63,6 +64,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
   final int duration_doseDialog = 10;
   bool scelgoio = false;
 
+  Preferences? prefs;
+
   @override
   void initState() {
     super.initState();
@@ -79,6 +82,12 @@ class _ExperimentStopped extends State<ExperimentStopped> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    prefs = Provider.of<Preferences>(context, listen: false);
+  }
+
+  @override
   Widget build(BuildContext context) {
     // screen dimensions
     final screenSize = MediaQuery.of(context).size;
@@ -86,9 +95,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     final screenHeight = screenSize.height;
 
     //
-    var prefs = Provider.of<Preferences>(context, listen: false);
 
-    int idExp = prefs.getIdExperiment();
+    int idExp = prefs!.getIdExperiment();
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
     final isEnglish = languageProvider.currentLanguage == 'en';
@@ -625,8 +633,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Consumer<DatabaseRepository>(builder: (context, dbr, child) {
-                var prefs = Provider.of<Preferences>(context, listen: false);
-                int idExp = prefs.getIdExperiment();
+                int idExp = prefs!.getIdExperiment();
                 return FutureBuilder(
                     future: dbr.findOneExperiment(idExp),
                     builder: (context, snapshot) {
@@ -752,6 +759,13 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                       ? ExperimentStringsIt.seeExpData
                                       : ExperimentStringsDe.seeExpData),
                             ),
+                            SizedBox(height: screenHeight / 784 * 10),
+                            ElevatedButton(
+                              onPressed: () {
+                                _showNotes(context, idExp);
+                              },
+                              child: Text("See General Notes"),
+                            ),
                           ],
                         );
                       } else {
@@ -815,8 +829,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
       BuildContext context) async {
     if (!mounted) return; // Verifica se il widget è montato
 
-    var prefs = Provider.of<Preferences>(context, listen: false);
-    int IdExp = prefs.getIdExperiment();
+    int IdExp = prefs!.getIdExperiment();
     DateTime tStart = info.tStart;
     // tStart = DateTime(info.tStart.year, info.tStart.month, info.tStart.day,
     //     info.tStart.hour, info.tStart.minute);
@@ -922,18 +935,19 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     }
   }
 
-  Future<void> _exportDataToCSVFinalAndFull(ExperimentInfo info,
-      List<ExperimentData> data, BuildContext context) async {
-    if (!mounted) return;
+  Future<void> _exportDataToCSVFinalAndCompleteDatabase(
+      ExperimentInfo info,
+      List<ExperimentData> data,
+      List<Note> allNotes,
+      BuildContext context) async {
+    if (!mounted || prefs == null) return;
 
-    var prefs = Provider.of<Preferences>(context, listen: false);
-    int IdExp = prefs.getIdExperiment();
+    int idExp = prefs!.getIdExperiment();
     DateTime tStart = info.tStart;
 
-    // Filtra per ottenere solo l'ultima versione di ciascun dato
+    // Filtra per ottenere solo l'ultima versione di ciascun dato non eliminato
     Map<int, ExperimentData> latestDataMap = {};
     for (var expData in data) {
-      // Aggiungi il controllo per `isDeleted`
       if (!expData.isDeleted) {
         if (latestDataMap.containsKey(expData.ID)) {
           if (expData.version > latestDataMap[expData.ID]!.version) {
@@ -947,8 +961,18 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
     List<ExperimentData> filteredData = latestDataMap.values.toList();
 
+    // Separa le note in generali e linkate ai dati
+    List<Note> generalNotes =
+        allNotes.where((note) => !note.isLinkedToData).toList();
+    Map<int, Note> linkedNotesMap = {
+      for (var note in allNotes
+          .where((note) => note.isLinkedToData && note.dataId != null))
+        note.dataId!: note
+    };
+
     // Funzione per convertire i dati finali in formato CSV
-    List<List<dynamic>> prepareCsvDataFinal(List<ExperimentData> dataset) {
+    List<List<dynamic>> prepareCsvDataFinal(
+        List<ExperimentData> dataset, List<Note> notes) {
       List<double> ogttValues = info.ogtt_curve
           .split(',')
           .where((value) => double.tryParse(value) != null)
@@ -957,6 +981,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
       return [
         [
+          'Type',
           'Time from start [min]',
           'BG time',
           'OGTT BG value [mmol/l]',
@@ -964,12 +989,15 @@ class _ExperimentStopped extends State<ExperimentStopped> {
           'GIR time',
           'GIR actual [ml/h]',
           'GIR suggested [ml/h]',
-          // 'Note'
+          'Note'
         ],
         ...dataset.map((row) {
           int minutesFromStartBG =
               row.time_measurement.difference(tStart).inMinutes;
+          String? linkedNoteText = linkedNotesMap[row.ID]?.noteText;
+
           return [
+            'Data',
             minutesFromStartBG,
             "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
             minutesFromStartBG + 10 < ogttValues.length
@@ -981,62 +1009,102 @@ class _ExperimentStopped extends State<ExperimentStopped> {
             row.suggested_dose == -77
                 ? "suggestion off"
                 : row.suggested_dose.toStringAsFixed(0),
-            // row.note
+            linkedNoteText ?? ''
+          ];
+        }),
+        ...generalNotes.map((note) {
+          int minutesFromStart = note.noteTime.difference(tStart).inMinutes;
+          return [
+            'General Note',
+            minutesFromStart,
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            note.noteText,
           ];
         })
       ];
     }
 
-    // Funzione per convertire i dati completi in formato CSV con colonne aggiuntive
-    List<List<dynamic>> prepareCsvDataFull(List<ExperimentData> dataset) {
-      List<double> ogttValues = info.ogtt_curve
-          .split(',')
-          .where((value) => double.tryParse(value) != null)
-          .map((value) => double.parse(value))
-          .toList();
-
+    // Funzione per convertire tutto il database in formato CSV
+    List<List<dynamic>> prepareCsvDataCompleteDatabase(
+        ExperimentInfo info, List<ExperimentData> data, List<Note> notes) {
       return [
-        [
-          'Time from start [min]',
-          'BG time',
-          'OGTT BG value [mmol/l]',
-          'BG [mmol/l]',
-          'GIR time',
-          'GIR actual [ml/h]',
-          'GIR suggested [ml/h]',
-          'BG Modified',
-          'GIR Modified',
-          'isDeleted',
-          // 'Note'
-        ],
-        ...dataset.map((row) {
-          int minutesFromStartBG =
-              row.time_measurement.difference(tStart).inMinutes;
-          return [
-            minutesFromStartBG,
-            "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
-            minutesFromStartBG + 10 < ogttValues.length
-                ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
-                : "N/A",
-            row.measurements == -1 ? "Not Available" : row.measurements,
-            "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
-            row.manual_dose.toStringAsFixed(0),
-            row.suggested_dose == -77
-                ? "suggestion off"
-                : row.suggested_dose.toStringAsFixed(0),
-            row.isModifiedBG,
-            row.isModifiedGIR,
-            row.isDeleted,
-            // row.note
-          ];
-        })
+        ['Table', 'Field', 'Value'],
+        ['ExperimentInfo', 'ID', info.ID],
+        ['ExperimentInfo', 'pzId', info.pzId],
+        ['ExperimentInfo', 'pzgender', info.pzgender],
+        ['ExperimentInfo', 'ticGlobal', info.ticGlobal],
+        ['ExperimentInfo', 'tStart', info.tStart.toIso8601String()],
+        ['ExperimentInfo', 'stopped', info.stopped],
+        ['ExperimentInfo', 'pzage', info.pzage],
+        ['ExperimentInfo', 'pzweight', info.pzweight],
+        ['ExperimentInfo', 'pzheight', info.pzheight],
+        ['ExperimentInfo', 'typeofclamp', info.typeofclamp],
+        ['ExperimentInfo', 'pzgroup', info.pzgroup],
+        ['ExperimentInfo', 'ogtt_curve', info.ogtt_curve],
+        ['ExperimentInfo', 'time_curve', info.time_curve],
+        ['ExperimentInfo', 'glucose_concentration', info.glucose_concentration],
+        ...data.expand((row) => [
+              ['ExperimentData', 'ID', row.ID],
+              ['ExperimentData', 'measurements', row.measurements],
+              [
+                'ExperimentData',
+                'time_measurement',
+                row.time_measurement.toIso8601String()
+              ],
+              ['ExperimentData', 'IDExperiment', row.IDExperiment],
+              ['ExperimentData', 'time_tic', row.time_tic],
+              ['ExperimentData', 'suggested_dose', row.suggested_dose],
+              ['ExperimentData', 'manual_dose', row.manual_dose],
+              [
+                'ExperimentData',
+                'selectedIsSuggested',
+                row.selectedIsSuggested
+              ],
+              ['ExperimentData', 'time_dose', row.time_dose.toIso8601String()],
+              ['ExperimentData', 'sum_error', row.sum_error],
+              [
+                'ExperimentData',
+                'isDoseAlreadyInserted',
+                row.isDoseAlreadyInserted
+              ],
+              ['ExperimentData', 'isModifiedBG', row.isModifiedBG],
+              ['ExperimentData', 'isModifiedGIR', row.isModifiedGIR],
+              [
+                'ExperimentData',
+                'modificationTime',
+                row.modificationTime.toIso8601String()
+              ],
+              [
+                'ExperimentData',
+                'deletionTime',
+                row.deletionTime.toIso8601String()
+              ],
+              ['ExperimentData', 'version', row.version],
+              ['ExperimentData', 'isBGinserted', row.isBGinserted],
+              ['ExperimentData', 'isDeleted', row.isDeleted]
+            ]),
+        ...notes.expand((note) => [
+              ['Notes', 'noteId', note.noteId],
+              ['Notes', 'noteText', note.noteText],
+              ['Notes', 'noteTime', note.noteTime.toIso8601String()],
+              ['Notes', 'IDExperiment', note.IDExperiment],
+              ['Notes', 'dataId', note.dataId],
+              ['Notes', 'version', note.version],
+              ['Notes', 'isLinkedToData', note.isLinkedToData]
+            ])
       ];
     }
 
     String csvStringFinal = const ListToCsvConverter(fieldDelimiter: ';')
-        .convert(prepareCsvDataFinal(filteredData));
-    String csvStringFull = const ListToCsvConverter(fieldDelimiter: ';')
-        .convert(prepareCsvDataFull(data));
+        .convert(prepareCsvDataFinal(filteredData, generalNotes));
+    String csvStringCompleteDatabase =
+        const ListToCsvConverter(fieldDelimiter: ';')
+            .convert(prepareCsvDataCompleteDatabase(info, data, allNotes));
 
     // Salvataggio dei file
     Directory? directory;
@@ -1051,52 +1119,14 @@ class _ExperimentStopped extends State<ExperimentStopped> {
       await directory.create(recursive: true);
     }
 
-    // Salva il file con i dati finali
-    final filePathFinal = '${directory.path}/ExperimentData${IdExp}Final.csv';
+    final filePathFinal = '${directory.path}/ExperimentData${idExp}Final.csv';
     File fileFinal = File(filePathFinal);
-    if (await fileFinal.exists()) {
-      print("zaoo");
-      await fileFinal.delete(); // Rimuove il file se esiste
-    }
-
     await fileFinal.writeAsString(csvStringFinal);
 
-    // Salva il file con tutti i dati
-    final filePathFull = '${directory.path}/ExperimentData${IdExp}Full.csv';
-    File fileFull = File(filePathFull);
-
-    if (await fileFull.exists()) {
-      await fileFull.delete(); // Rimuove il file se esiste
-    }
-
-    await fileFull.writeAsString(csvStringFull);
-
-    if (mounted) {
-      ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
-        SnackBar(
-          content: Text('Data exported to ${directory.path}'),
-        ),
-      );
-    }
-  }
-
-  Future<bool> requestStoragePermission() async {
-    PermissionStatus status = await Permission.storage.request();
-    if (status.isGranted) {
-      return true; // Permesso concesso
-    } else if (status.isDenied) {
-      // Permesso negato ma non permanentemente
-      ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
-        SnackBar(
-            content: Text('Storage permission is required to save the file.')),
-      );
-      return false;
-    } else if (status.isPermanentlyDenied) {
-      // Permesso permanentemente negato, mostra un dialog per indirizzare l'utente alle impostazioni
-      openAppSettings(); // Questo apre le impostazioni dell'app per modificare i permessi
-      return false;
-    }
-    return false;
+    final filePathCompleteDatabase =
+        '${directory.path}/CompleteDatabase${idExp}.csv';
+    File fileCompleteDatabase = File(filePathCompleteDatabase);
+    await fileCompleteDatabase.writeAsString(csvStringCompleteDatabase);
   }
 
   void _showExperimentDataDialog(BuildContext context, int idExperiment) {
@@ -1153,20 +1183,38 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
                       final experimentInfo = infoSnapshot.data!;
 
-                      return ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minWidth: 200.0,
-                          maxWidth: MediaQuery.of(context).size.width * 0.9,
-                          minHeight: 100.0,
-                          maxHeight: MediaQuery.of(context).size.height * 0.5,
-                        ),
-                        child: SingleChildScrollView(
-                          child: Wrap(
-                            children: [
-                              _buildDataTable(snapshot.data!, experimentInfo),
-                            ],
-                          ),
-                        ),
+                      // Fetch Notes
+                      return FutureBuilder<List<Note>>(
+                        future: _fetchNotes(dbr, idExperiment),
+                        builder: (context, notesSnapshot) {
+                          if (notesSnapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return Center(child: CircularProgressIndicator());
+                          } else if (notesSnapshot.hasError) {
+                            return _buildErrorMessage(
+                                isEnglish, isItalian, isGerman);
+                          }
+
+                          final notes = notesSnapshot.data!;
+
+                          return ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minWidth: 200.0,
+                              maxWidth: MediaQuery.of(context).size.width * 0.9,
+                              minHeight: 100.0,
+                              maxHeight:
+                                  MediaQuery.of(context).size.height * 0.5,
+                            ),
+                            child: SingleChildScrollView(
+                              child: Wrap(
+                                children: [
+                                  _buildDataTable(
+                                      snapshot.data!, experimentInfo),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       );
                     },
                   );
@@ -1197,9 +1245,15 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                           idExperiment)
                       .then((info) {
                     if (info != null) {
-                      _exportDataToCSVFinalAndFull(info, data, context);
+                      _fetchNotes(
+                              Provider.of<DatabaseRepository>(context,
+                                  listen: false),
+                              idExperiment)
+                          .then((notes) {
+                        _exportDataToCSVFinalAndCompleteDatabase(
+                            info, data, notes, context);
+                      });
                     } else {
-                      // Gestisci caso in cui info è null
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('Experiment Info not found')),
                       );
@@ -1229,6 +1283,11 @@ class _ExperimentStopped extends State<ExperimentStopped> {
   Future<List<ExperimentData>> _fetchExperimentData(
       DatabaseRepository dbr, int idExperiment) async {
     return await dbr.findExperimentData(idExperiment);
+  }
+
+  Future<List<Note>> _fetchNotes(
+      DatabaseRepository dbr, int idExperiment) async {
+    return await dbr.findNotesByExperiment(idExperiment);
   }
 
   Future<List<ExperimentData>> _fetchExperimentDataNotDeleted(
@@ -1368,11 +1427,15 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(
-                "$minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
+                experimentData.manual_dose == -77
+                    ? "Not Inserted"
+                    : "$minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(
-                experimentData.manual_dose.toStringAsFixed(0),
+                experimentData.manual_dose == -77
+                    ? "Not Inserted"
+                    : experimentData.manual_dose.toStringAsFixed(0),
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(
@@ -1385,36 +1448,218 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                     : experimentData.suggested_dose.toStringAsFixed(0),
                 style: TextStyle(color: Colors.blueGrey),
               )),
-              // DataCell(
-              //   experimentData.note.isNotEmpty
-              //       ? IconButton(
-              //           icon: Icon(Icons.note, color: Colors.blue),
-              //           onPressed: () {
-              //             showDialog(
-              //               context: context,
-              //               builder: (BuildContext context) {
-              //                 return AlertDialog(
-              //                   title: Text("Note"),
-              //                   content: Text(experimentData.note),
-              //                   actions: [
-              //                     TextButton(
-              //                       onPressed: () {
-              //                         Navigator.of(context).pop();
-              //                       },
-              //                       child: Text("Close"),
-              //                     ),
-              //                   ],
-              //                 );
-              //               },
-              //             );
-              //           },
-              //         )
-              //       : SizedBox.shrink(),
-              // ),
+              DataCell(
+                FutureBuilder<List<Note>>(
+                  future:
+                      Provider.of<DatabaseRepository>(context, listen: false)
+                          .findNotesByData(experimentData.ID),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return CircularProgressIndicator();
+                    } else if (snapshot.hasError) {
+                      return Text("Error");
+                    } else if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+                      // Mostra la nota solo se collegata a questo dato
+                      return IconButton(
+                        icon: Icon(Icons.note, color: Colors.blue),
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (BuildContext context) {
+                              return AlertDialog(
+                                title: Text("Note"),
+                                content: Text(snapshot.data!.first.noteText),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.of(context).pop();
+                                    },
+                                    child: Text("Close"),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                      );
+                    } else {
+                      return SizedBox.shrink(); // Nessuna nota presente
+                    }
+                  },
+                ),
+              ),
             ],
           );
         }).toList(),
       ),
+    );
+  }
+
+  void _showNotes(BuildContext context, int idExperiment) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text("General Notes"),
+          content: Consumer<DatabaseRepository>(
+            builder: (context, databaseRepository, child) {
+              return FutureBuilder<ExperimentInfo?>(
+                future: databaseRepository.findOneExperiment(idExperiment),
+                builder: (context, expSnapshot) {
+                  if (expSnapshot.connectionState == ConnectionState.waiting) {
+                    return Center(child: CircularProgressIndicator());
+                  } else if (expSnapshot.hasError || !expSnapshot.hasData) {
+                    return Center(child: Text("Error loading experiment info"));
+                  }
+
+                  ExperimentInfo experimentInfo = expSnapshot.data!;
+                  DateTime experimentStartTime = experimentInfo.tStart;
+
+                  return FutureBuilder<List<Note>>(
+                    future: databaseRepository
+                        .findNonLinkedNotesByExperiment(idExperiment),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return Center(child: CircularProgressIndicator());
+                      } else if (snapshot.hasError) {
+                        return Center(child: Text("Error loading notes"));
+                      } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                        return SizedBox(
+                          height: 50,
+                          child: Center(child: Text("No notes available")),
+                        );
+                      }
+
+                      List<Note> notes = snapshot.data!;
+
+                      return ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: 200.0,
+                          maxWidth: MediaQuery.of(context).size.width * 0.9,
+                          minHeight: 100.0,
+                          maxHeight: MediaQuery.of(context).size.height * 0.5,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: notes.map((note) {
+                              int minutesFromStart = note.noteTime
+                                  .difference(experimentStartTime)
+                                  .inMinutes;
+                              String formattedTime =
+                                  "$minutesFromStart (${note.noteTime.hour}:${note.noteTime.minute.toString().padLeft(2, '0')})";
+
+                              return ListTile(
+                                title: Text("Note at $formattedTime"),
+                                subtitle: Text(
+                                  note.noteText.length > 30
+                                      ? "${note.noteText.substring(0, 30)}..."
+                                      : note.noteText,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                onTap: () {
+                                  _showNoteDetailDialog(
+                                      context, note, minutesFromStart);
+                                },
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text("Close"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showNoteDetailDialog(
+      BuildContext context, Note note, int minutesFromStart) {
+    final databaseRepository =
+        Provider.of<DatabaseRepository>(context, listen: false);
+    final TextEditingController noteController =
+        TextEditingController(text: note.noteText);
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text("Note Details"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text("Time: $minutesFromStart min"),
+              SizedBox(height: 8),
+              Text("Edit Note:"),
+              SizedBox(height: 4),
+              TextField(
+                controller: noteController,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Chiude il dialog senza modifiche
+              },
+              child: Text("Close"),
+            ),
+            TextButton(
+              onPressed: () async {
+                // Crea una nuova istanza della nota con i dettagli aggiornati
+                await databaseRepository.updateNote(
+                  Note(
+                    noteId: note.noteId,
+                    noteText: noteController.text,
+                    noteTime: DateTime.now(), // Aggiorna l'orario alla modifica
+                    IDExperiment: note.IDExperiment,
+                    dataId: note.dataId,
+                    isLinkedToData: note.isLinkedToData,
+                  ),
+                );
+                Navigator.of(context).pop(); // Chiude il dialog dei dettagli
+                // ScaffoldMessenger.of(context).showSnackBar(
+                //   SnackBar(content: Text("Note updated successfully")),
+                // );
+              },
+              child: Text(
+                "Save",
+                style: TextStyle(color: Colors.blue),
+              ),
+            ),
+            TextButton(
+              onPressed: () async {
+                await databaseRepository.deleteNoteById(note.noteId!);
+                Navigator.of(context)
+                    .pop(); // Chiude il dialog dei dettagli della nota
+                // ScaffoldMessenger.of(context).showSnackBar(
+                //   SnackBar(content: Text("Note deleted successfully")),
+                // );
+              },
+              child: Text(
+                "Delete",
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
