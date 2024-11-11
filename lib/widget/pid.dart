@@ -151,7 +151,7 @@ class PIDController {
     print('questa è error= $error');
     double P = Kp * error;
 
-    print("questa èp ogttcurve $ogttCurve");
+    // print("questa èp ogttcurve $ogttCurve");
     // Azione Derivativa
     double D;
     if (Ts >= 2 && Ts <= 15) {
@@ -167,7 +167,8 @@ class PIDController {
     // Azione Integrativa
     if (Ts <= 20) {
       // sumError += error * Ts;
-      sumError += (reference - 0.5 * (measurement + measurement_before)) * Ts;
+      // sumError += (reference - 0.5 * (measurement + measurement_before)) * Ts;
+      sumError += error * Ts;
       sumError = max(0, sumError);
       sumError =
           min(sumError, 10000); // Limita l'integrale per evitare il windup
@@ -214,11 +215,6 @@ class PIDController {
       u = P + I + D;
     }
 
-    print("questa è P: $P");
-    print("questa è I: $I");
-    print("questa è D: $D");
-    print('questa è u: $u   ');
-
     if (u < 0) {
       u = 0;
     }
@@ -227,6 +223,13 @@ class PIDController {
 
     // u = u * 600; // convert in ml/h  (glucose 10%)
     // u = u * 300; // convert in ml/h  (glucose 20%)
+
+    print("questa è P: ${P * 60 / (glucose_conc! / 100)}");
+    print("questa è I: ${I * 60 / (glucose_conc! / 100)}");
+    print("questa è D: ${D * 60 / (glucose_conc! / 100)}");
+    print('questa è FF: ${FF * 60 / (glucose_conc! / 100)}');
+    print('questa è u: $u');
+    print('questa è sumError: ${sumError * 60 / (glucose_conc! / 100)}');
 
     return ControlAction(u, sumError, FF);
   }
@@ -263,7 +266,7 @@ class PIDController {
     print("questa è glucose_conc: $glucose_conc");
     u = u * 60 / (glucose_conc! / 100); // conversione da g/min a ml/h
 
-    return ControlAction(u, 0, FF); // Restituiamo solo FF
+    return ControlAction(u, sumError, FF); // Restituiamo solo FF
   }
 }
 

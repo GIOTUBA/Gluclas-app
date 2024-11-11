@@ -5676,6 +5676,8 @@ class _Experiment extends State<Experiment> {
         note.dataId!: note
     };
 
+    print("questo è l'ultimo sumerror: ${filteredData.last.sum_error}");
+
     // Funzione per convertire i dati finali in formato CSV
     List<List<dynamic>> prepareCsvDataFinal(
         List<ExperimentData> dataset, List<Note> notes) {
@@ -5696,6 +5698,7 @@ class _Experiment extends State<Experiment> {
           'GIR actual [ml/h]',
           'GIR suggested [ml/h]',
           'Note'
+              'sum_error'
         ],
         ...dataset.map((row) {
           int minutesFromStartBG =
@@ -5719,7 +5722,8 @@ class _Experiment extends State<Experiment> {
             row.suggested_dose == -77
                 ? "suggestion OFF"
                 : row.suggested_dose.toStringAsFixed(0),
-            linkedNoteText ?? ''
+            linkedNoteText ?? '',
+            row.sum_error.toStringAsFixed(1)
           ];
         }),
         ...generalNotes.map((note) {
@@ -5776,7 +5780,7 @@ class _Experiment extends State<Experiment> {
                 row.selectedIsSuggested
               ],
               ['ExperimentData', 'time_dose', row.time_dose.toIso8601String()],
-              ['ExperimentData', 'sum_error', row.sum_error],
+              ['ExperimentData', 'sum_error', row.sum_error.toStringAsFixed(1)],
               [
                 'ExperimentData',
                 'isDoseAlreadyInserted',
