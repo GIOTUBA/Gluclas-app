@@ -32,6 +32,8 @@ class ExperimentData {
   int version;
   bool isBGinserted;
   bool isDeleted;
+  bool isBGold;
+  bool isGIRold;
 
   ExperimentData(
     this.ID,
@@ -52,5 +54,7 @@ class ExperimentData {
     this.version,
     this.isBGinserted,
     this.isDeleted,
+    this.isBGold,
+    this.isGIRold,
   );
 }

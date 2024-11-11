@@ -18,8 +18,10 @@ import 'package:gluclas_app/shared_preferences.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // This is the homepage of the app, where the user can create a new experiment, access ongoing experiments, access stopped experiments and delete stopped experiments
 
@@ -38,6 +40,26 @@ class _HomePageState extends State<HomePage> {
       []; // Nuovo stato per gli esperimenti stoppati
 
   // Variabile per selezionare la lingua
+
+  @override
+  void initState() {
+    super.initState();
+    requestStoragePermissionIfNeeded(); // Richiedi il permesso se non è già stato richiesto
+  }
+
+  Future<void> requestStoragePermissionIfNeeded() async {
+    final prefs = await SharedPreferences.getInstance();
+    bool isPermissionRequested =
+        prefs.getBool('isPermissionRequested') ?? false;
+
+    if (!isPermissionRequested) {
+      // Richiedi il permesso una sola volta
+      if (!await Permission.manageExternalStorage.isGranted) {
+        await Permission.manageExternalStorage.request();
+      }
+      await prefs.setBool('isPermissionRequested', true); // Salva lo stato
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -602,6 +624,18 @@ class _HomePageState extends State<HomePage> {
     );
 
     if (result != null) {
+      String fileName = result.files.single.name;
+
+      // Controlla se il nome del file corrisponde al formato "CompleteDatabaseN.csv"
+      if (!RegExp(r'^CompleteDatabase\d+\.csv$').hasMatch(fileName)) {
+        Fluttertoast.showToast(
+          msg: "Please upload a 'CompleteDatabase' file.",
+          toastLength: Toast.LENGTH_LONG,
+          backgroundColor: Colors.red,
+          textColor: Colors.white,
+        );
+        return; // Esci dalla funzione se il nome del file non è valido
+      }
       File file = File(result.files.single.path!);
 
       // Leggi i dati dal file CSV
@@ -615,6 +649,25 @@ class _HomePageState extends State<HomePage> {
       var databaseRepository =
           Provider.of<DatabaseRepository>(context, listen: false);
 
+      int experimentId = int.parse(csvData
+          .firstWhere(
+            (row) => row[0] == 'ExperimentInfo' && row[1] == 'ID',
+          )[2]
+          .toString());
+
+      ExperimentInfo? existingExperiment =
+          await databaseRepository.findOneExperiment(experimentId);
+
+      if (existingExperiment != null) {
+        Fluttertoast.showToast(
+          msg: "Experiment with ID $experimentId already exists.",
+          toastLength: Toast.LENGTH_SHORT,
+          backgroundColor: Colors.red,
+          textColor: Colors.white,
+        );
+        return; // Esci dalla funzione per impedire la navigazione
+      }
+
       // Popola il database con i dati dal CSV
       await _populateDatabase(csvData, databaseRepository);
 
@@ -625,8 +678,17 @@ class _HomePageState extends State<HomePage> {
         textColor: Colors.white,
       );
 
-      // Naviga alla pagina dell'esperimento
-      Navigator.pushNamed(context, Experiment.routename);
+      bool isStopped = csvData
+              .firstWhere(
+                (row) => row[0] == 'ExperimentInfo' && row[1] == 'stopped',
+              )[2]
+              .toString() ==
+          'true';
+      if (isStopped) {
+        Navigator.pushNamed(context, ExperimentStopped.routename);
+      } else {
+        Navigator.pushNamed(context, Experiment.routename);
+      }
     }
   }
 
@@ -637,10 +699,9 @@ class _HomePageState extends State<HomePage> {
     List<Note> notesList = [];
 
     Map<String, dynamic> experimentInfoFields = {};
-    Map<int, Map<String, dynamic>> experimentDataFields = {};
-    Map<int, Map<String, dynamic>> noteFields = {};
+    Map<String, dynamic> experimentDataFields = {};
+    Map<String, dynamic> noteFields = {};
 
-    // Analizza i dati CSV e raccoglie i campi per ogni entità
     for (var row in csvData) {
       if (row.length < 3) {
         print("Riga incompleta nel CSV, ignorata: $row");
@@ -654,19 +715,79 @@ class _HomePageState extends State<HomePage> {
       if (tableName == 'ExperimentInfo') {
         experimentInfoFields[field] = value;
       } else if (tableName == 'ExperimentData') {
-        int id =
-            int.tryParse(experimentDataFields['ID']?.toString() ?? '0') ?? 0;
-        experimentDataFields.putIfAbsent(id, () => {})[field] = value;
+        experimentDataFields[field] = value;
+
+        if (field == 'isDeleted') {
+          try {
+            ExperimentData experimentData = ExperimentData(
+              int.parse(experimentDataFields['ID'].toString()),
+              double.parse(experimentDataFields['measurements'].toString()),
+              DateTime.parse(
+                  experimentDataFields['time_measurement'].toString()),
+              int.parse(experimentDataFields['IDExperiment'].toString()),
+              int.parse(experimentDataFields['time_tic'].toString()),
+              double.parse(experimentDataFields['suggested_dose'].toString()),
+              double.parse(experimentDataFields['manual_dose'].toString()),
+              experimentDataFields['selectedIsSuggested'].toString() == 'true',
+              DateTime.parse(experimentDataFields['time_dose'].toString()),
+              double.parse(experimentDataFields['sum_error'].toString()),
+              experimentDataFields['isDoseAlreadyInserted'].toString() ==
+                  'true',
+              experimentDataFields['isModifiedBG'].toString() == 'true',
+              experimentDataFields['isModifiedGIR'].toString() == 'true',
+              DateTime.parse(
+                  experimentDataFields['modificationTime'].toString()),
+              DateTime.parse(experimentDataFields['deletionTime'].toString()),
+              int.parse(experimentDataFields['version'].toString()),
+              experimentDataFields['isBGinserted'].toString() == 'true',
+              experimentDataFields['isDeleted'].toString() == 'true',
+              experimentDataFields['isBGold'].toString() == 'true',
+              experimentDataFields['isGIRold'].toString() == 'true',
+            );
+            experimentDataList.add(experimentData);
+          } catch (e) {
+            print("Errore nel parsing di ExperimentData: $e");
+          }
+          experimentDataFields.clear();
+        }
       } else if (tableName == 'Notes') {
-        int id = int.tryParse(noteFields['noteId']?.toString() ?? '0') ?? 0;
-        noteFields.putIfAbsent(id, () => {})[field] = value;
+        noteFields[field] = value;
+
+        if (field == 'isLinkedToData') {
+          try {
+            Note note = Note(
+              noteId: noteFields['noteId'] != null
+                  ? int.tryParse(noteFields['noteId'].toString())
+                  : null,
+              noteText: noteFields['noteText'].toString(),
+              noteTime: DateTime.parse(noteFields['noteTime'].toString()),
+              IDExperiment: noteFields['IDExperiment'] != null
+                  ? int.tryParse(noteFields['IDExperiment'].toString())
+                  : null,
+              dataId: noteFields['dataId'] != null
+                  ? int.tryParse(noteFields['dataId'].toString())
+                  : null,
+              version: noteFields['version'] != null
+                  ? int.tryParse(noteFields['version'].toString())
+                  : null,
+              isLinkedToData: noteFields['isLinkedToData'].toString() == 'true',
+            );
+            notesList.add(note);
+          } catch (e) {
+            print("Errore nel parsing di Note: $e");
+          }
+          noteFields.clear();
+        }
       }
     }
 
-    // Crea e salva l'oggetto ExperimentInfo
+    // Controlla se esiste già un esperimento con questo ID
+    int experimentId = int.parse(experimentInfoFields['ID'].toString());
+
+    // Inserisci ExperimentInfo
     if (experimentInfoFields.isNotEmpty) {
       experimentInfo = ExperimentInfo(
-        int.parse(experimentInfoFields['ID'].toString()),
+        experimentId,
         experimentInfoFields['pzId'].toString(),
         experimentInfoFields['pzgender'].toString(),
         int.parse(experimentInfoFields['ticGlobal'].toString()),
@@ -684,72 +805,12 @@ class _HomePageState extends State<HomePage> {
       await databaseRepository.insertExperimentInfo(experimentInfo);
     }
 
-    // Crea e salva gli oggetti ExperimentData
-    for (var fields in experimentDataFields.values) {
-      print("ExperimentData Fields: $fields");
-
-      try {
-        ExperimentData experimentData = ExperimentData(
-          int.parse(fields['ID'].toString()),
-          double.parse(fields['measurements'].toString()),
-          DateTime.parse(fields['time_measurement'].toString()),
-          int.parse(fields['IDExperiment'].toString()),
-          int.parse(fields['time_tic'].toString()),
-          double.parse(fields['suggested_dose'].toString()),
-          double.parse(fields['manual_dose'].toString()),
-          fields['selectedIsSuggested'].toString() == 'true',
-          DateTime.parse(fields['time_dose'].toString()),
-          double.parse(fields['sum_error'].toString()),
-          fields['isDoseAlreadyInserted'].toString() == 'true',
-          fields['isModifiedBG'].toString() == 'true',
-          fields['isModifiedGIR'].toString() == 'true',
-          DateTime.parse(fields['modificationTime'].toString()),
-          DateTime.parse(fields['deletionTime'].toString()),
-          int.parse(fields['version'].toString()),
-          fields['isBGinserted'].toString() == 'true',
-          fields['isDeleted'].toString() == 'true',
-        );
-        experimentDataList.add(experimentData);
-      } catch (e) {
-        print("Errore nel parsing di ExperimentData: $e");
-      }
-    }
-
+    // Inserisci ExperimentData e Note
     for (var data in experimentDataList) {
-      print("Inserendo ExperimentData: ${data.ID}");
       await databaseRepository.insertExperimentData(data);
     }
 
-    // Crea e salva gli oggetti Note
-    for (var fields in noteFields.values) {
-      print("Note Fields: $fields");
-
-      try {
-        Note note = Note(
-          noteId: fields['noteId'] != null
-              ? int.tryParse(fields['noteId'].toString())
-              : null,
-          noteText: fields['noteText'].toString(),
-          noteTime: DateTime.parse(fields['noteTime'].toString()),
-          IDExperiment: fields['IDExperiment'] != null
-              ? int.tryParse(fields['IDExperiment'].toString())
-              : null,
-          dataId: fields['dataId'] != null
-              ? int.tryParse(fields['dataId'].toString())
-              : null,
-          version: fields['version'] != null
-              ? int.tryParse(fields['version'].toString())
-              : null,
-          isLinkedToData: fields['isLinkedToData'].toString() == 'true',
-        );
-        notesList.add(note);
-      } catch (e) {
-        print("Errore nel parsing di Note: $e");
-      }
-    }
-
     for (var note in notesList) {
-      print("Inserendo Note: ${note.noteId}");
       await databaseRepository.insertNote(note);
     }
 

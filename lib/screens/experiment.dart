@@ -29,6 +29,7 @@ import 'package:googleapis_auth/auth_io.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:timer_count_down/timer_controller.dart';
 import 'package:timer_count_down/timer_count_down.dart';
@@ -122,6 +123,7 @@ class _Experiment extends State<Experiment> {
 
   Preferences? prefs;
   LanguageProvider? languageProvider;
+  DatabaseRepository? databaseRepository;
 
   @override
   void initState() {
@@ -230,8 +232,12 @@ class _Experiment extends State<Experiment> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    prefs = Provider.of<Preferences>(context, listen: false);
-    languageProvider = Provider.of<LanguageProvider>(context, listen: false);
+    if (databaseRepository == null) {
+      databaseRepository =
+          Provider.of<DatabaseRepository>(context, listen: false);
+      prefs = Provider.of<Preferences>(context, listen: false);
+      languageProvider = Provider.of<LanguageProvider>(context, listen: false);
+    }
   }
 
   @override
@@ -643,6 +649,8 @@ class _Experiment extends State<Experiment> {
                                                                               notes, // Aggiungi le note all'export
                                                                               context,
                                                                             );
+                                                                            doseWithoutBG =
+                                                                                false;
                                                                           },
                                                                         );
                                                                       } else {
@@ -968,15 +976,16 @@ class _Experiment extends State<Experiment> {
                         //     tStart.day, tStart.hour, tStart.minute);
 
                         return FutureBuilder(
-                            future: dbr.findLastExperimentDataByIdExpNotDeleted(
-                                idExp), // da cambiare provider in db per trovare ultimo dato sennò al restart non trova dati. HO TOLO LA RICHIESTA DI IDDATA TATNO SI PRENDE COMUNQUE L'ULTIMO DATO DELL'ESPERIMENTO SOLO CON L'IDEXP
+                            future: dbr
+                                .findLastExperimentDataByIdExpNotDeletedNotOld(
+                                    idExp), // da cambiare provider in db per trovare ultimo dato sennò al restart non trova dati. HO TOLO LA RICHIESTA DI IDDATA TATNO SI PRENDE COMUNQUE L'ULTIMO DATO DELL'ESPERIMENTO SOLO CON L'IDEXP
                             builder: (context, snapshot) {
                               if (snapshot.hasData) {
                                 final data = snapshot.data;
 
                                 double LastMeasurementdb = data!.measurements;
                                 String LastMeasurementdb_string =
-                                    LastMeasurementdb == -1
+                                    LastMeasurementdb == -66
                                         ? "N/A"
                                         : LastMeasurementdb.toStringAsFixed(2);
 
@@ -1008,8 +1017,8 @@ class _Experiment extends State<Experiment> {
                                 String hourandminutes_dose =
                                     "${LastDataTimedb.hour}:${LastDataTimedb.minute.toString().padLeft(2, '0')}";
 
-                                bool selectedIsSuggested =
-                                    data.selectedIsSuggested;
+                                // bool selectedIsSuggested =
+                                //     data.selectedIsSuggested;
 
                                 // bool doseAlreadyInserted =
                                 //     prefs.getDoseAlreadyInserted();
@@ -1835,7 +1844,7 @@ class _Experiment extends State<Experiment> {
                                               idexp,
                                               ticGlobal,
                                               -77,
-                                              0,
+                                              -88,
                                               true,
                                               time_measurement,
                                               0,
@@ -1846,6 +1855,8 @@ class _Experiment extends State<Experiment> {
                                               DateTime(2023, 12, 2, 15, 30, 0),
                                               1,
                                               true,
+                                              false,
+                                              false,
                                               false),
                                         );
 
@@ -2109,7 +2120,7 @@ class _Experiment extends State<Experiment> {
                                                   idexp,
                                                   ticGlobal,
                                                   -77,
-                                                  0,
+                                                  -88,
                                                   true,
                                                   time_measurement,
                                                   0,
@@ -2122,6 +2133,8 @@ class _Experiment extends State<Experiment> {
                                                       2023, 12, 2, 15, 30, 0),
                                                   1,
                                                   true,
+                                                  false,
+                                                  false,
                                                   false),
                                             );
 
@@ -2226,10 +2239,7 @@ class _Experiment extends State<Experiment> {
     final isItalian = languageProvider!.currentLanguage == 'it';
     final isGerman = languageProvider!.currentLanguage == 'de';
 
-    var databaseRepository =
-        Provider.of<DatabaseRepository>(context, listen: false);
-
-    var exp = await databaseRepository.findOneExperiment(idExp);
+    var exp = await databaseRepository!.findOneExperiment(idExp);
     var typeOfClamp = exp!.typeofclamp;
 
     print("questa è exp.ogtt_curve: ${exp.ogtt_curve}");
@@ -2244,11 +2254,11 @@ class _Experiment extends State<Experiment> {
     //     await Provider.of<DatabaseRepository>(context, listen: false)
     //         .getLastTwoLines(idExp);
 
-    var lastExperimentData =
-        await databaseRepository.findLastExperimentDataByIdExpNotDeleted(idExp);
+    var lastExperimentData = await databaseRepository!
+        .findLastExperimentDataByIdExpNotDeletedNotOld(idExp);
 
     var penultimateExperimentData =
-        await databaseRepository.getLastTwoLines(idExp);
+        await databaseRepository!.getLastTwoLinesNotDeletedNotOld(idExp);
 
     double lastMeasurement = lastExperimentData?.measurements ?? 0.0;
     double sumError = penultimateExperimentData.length > 1
@@ -2268,7 +2278,6 @@ class _Experiment extends State<Experiment> {
       penultimateTime =
           penultimateExperimentData[1]?.time_measurement ?? lastTime;
     } else {
-      // Se non c'è una penultima misurazione, imposta il penultimateTime come 5 secondi prima di lastTime
       penultimateTime = lastTime.subtract(Duration(minutes: 5));
     }
 
@@ -2276,7 +2285,7 @@ class _Experiment extends State<Experiment> {
     double Ts = lastTime.difference(penultimateTime).inMinutes.toDouble();
     // double Ts = 5;
 
-    await pidController.setParametersFromExperiment(databaseRepository, idExp);
+    await pidController.setParametersFromExperiment(databaseRepository!, idExp);
 
     if (typeOfClamp == ExperimentStringsEn.isoIV ||
         typeOfClamp == ExperimentStringsIt.isoIV ||
@@ -2303,17 +2312,18 @@ class _Experiment extends State<Experiment> {
 
     String doseSuggestedString = doseSuggested.toStringAsFixed(0);
     // Sostituisci con il valore da una lista
-    double actualDose = -77; // Variabile per l'input utente
+    double actualDose = -88; // Variabile per l'input utente
     _doseDialogClosedManually = false;
     doseInserted = false;
     TextEditingController actualDoseController =
         TextEditingController(text: doseSuggestedString);
 
-    int ID = lastExperimentData!.ID;
-    int ticGlobal = lastExperimentData.time_tic;
+    int? ID = await databaseRepository?.findLastExperimentDataId(idExp);
+    ;
+    int ticGlobal = lastExperimentData!.time_tic;
 
-    databaseRepository.updateExperimentData(ExperimentData(
-        ID,
+    databaseRepository!.updateExperimentData(ExperimentData(
+        ID!,
         lastMeasurement,
         lastTime,
         idExp,
@@ -2330,6 +2340,8 @@ class _Experiment extends State<Experiment> {
         DateTime(2023, 12, 2, 15, 30, 0),
         1,
         true,
+        false,
+        false,
         false));
 
     showDialog(
@@ -2431,7 +2443,7 @@ class _Experiment extends State<Experiment> {
                         controller: actualDoseController,
                         onChanged: (value) {
                           //  doseSuggested = double.parse('$doseSuggested');
-                          actualDose = double.tryParse(value) ?? -77;
+                          actualDose = double.tryParse(value) ?? -88;
                         },
                       ),
                     ),
@@ -2510,14 +2522,15 @@ class _Experiment extends State<Experiment> {
                       int ticGlobal = tic_funzione;
 
                       return FutureBuilder(
-                          future: dbr.findLastExperimentDataByIdExpNotDeleted(
+                          future:
+                              dbr.findLastExperimentDataByIdExpNotDeletedNotOld(
                             idExp,
                           ), // anche qui e nella measurement forse da togliere proprio provider e iddato tanto basta prendere l'ultimo dato con idExp
                           builder: (context, snapshot) {
                             if (snapshot.hasData) {
                               final data = snapshot.data;
-                              int ID = data!.ID;
-                              int IDExperiment = data.IDExperiment;
+
+                              int IDExperiment = data!.IDExperiment;
                               double INR_measurement = data.measurements;
                               DateTime INR_time = data.time_measurement;
 
@@ -2594,7 +2607,7 @@ class _Experiment extends State<Experiment> {
                                   });
 
                                   // Controllo su actualDose
-                                  if (actualDose < 0 && actualDose != -77) {
+                                  if (actualDose < 0 && actualDose != -88) {
                                     Fluttertoast.showToast(
                                       msg: isEnglish
                                           ? ExperimentStringsEn
@@ -2649,6 +2662,8 @@ class _Experiment extends State<Experiment> {
                                             DateTime(2023, 12, 2, 15, 30, 0),
                                             1,
                                             true,
+                                            false,
+                                            false,
                                             false));
                                     doseInserted = true;
 
@@ -2690,6 +2705,8 @@ class _Experiment extends State<Experiment> {
                                             DateTime(2023, 12, 2, 15, 30, 0),
                                             1,
                                             true,
+                                            false,
+                                            false,
                                             false));
                                     doseInserted = true;
 
@@ -2774,22 +2791,16 @@ class _Experiment extends State<Experiment> {
     final isItalian = languageProvider!.currentLanguage == 'it';
     final isGerman = languageProvider!.currentLanguage == 'de';
 
-    var databaseRepository =
-        Provider.of<DatabaseRepository>(context, listen: false);
-
-    var exp = await databaseRepository.findOneExperiment(idExp);
+    var exp = await databaseRepository!.findOneExperiment(idExp);
     var typeOfClamp = exp!.typeofclamp;
     DateTime t_start = exp.tStart;
 
-    var lastExperimentData =
-        await databaseRepository.findLastExperimentDataByIdExp(idExp);
-    int ID;
+    var lastExperimentData = await databaseRepository!
+        .findLastExperimentDataByIdExpNotDeletedNotOld(idExp);
 
-    if (lastExperimentData == null) {
-      ID = 0;
-    } else {
-      ID = lastExperimentData.ID;
-    }
+    int? ID = await databaseRepository?.findLastExperimentDataId(idExp);
+
+    ID ??= 0;
 
     double sumError;
     if (lastExperimentData == null) {
@@ -2804,15 +2815,15 @@ class _Experiment extends State<Experiment> {
     List lista = returnRemainingTime(t_start, DateTime.now(), samplingTime);
     int ticGlobal = lista[1];
 
-    databaseRepository.insertExperimentData(
+    databaseRepository!.insertExperimentData(
       ExperimentData(
           ID + 1,
-          -1,
+          -66,
           DateTime.now(),
           idExp,
           ticGlobal,
           -77,
-          0,
+          -88,
           true,
           DateTime.now(),
           sumError,
@@ -2823,12 +2834,12 @@ class _Experiment extends State<Experiment> {
           DateTime(2023, 12, 2, 15, 30, 0),
           1,
           false,
-          false //non so se serve
-
-          ),
+          false, //non so se serve,
+          false,
+          false),
     );
 
-    await pidController.setParametersFromExperiment(databaseRepository, idExp);
+    await pidController.setParametersFromExperiment(databaseRepository!, idExp);
 
     if (typeOfClamp == ExperimentStringsEn.isoIV ||
         typeOfClamp == ExperimentStringsIt.isoIV ||
@@ -2858,21 +2869,21 @@ class _Experiment extends State<Experiment> {
 
     String doseSuggestedString = doseSuggested.toStringAsFixed(0);
     // Sostituisci con il valore da una lista
-    double actualDose = -77; // Variabile per l'input utente
+    double actualDose = -88; // Variabile per l'input utente
     _doseDialogClosedManually = false;
     doseInserted = false;
     TextEditingController actualDoseController =
         TextEditingController(text: doseSuggestedString);
 
-    databaseRepository.updateExperimentData(
+    databaseRepository!.updateExperimentData(
       ExperimentData(
           ID + 1,
-          -1,
+          -66,
           DateTime.now(),
           idExp,
           ticGlobal,
           doseSuggested,
-          0,
+          actualDose,
           true,
           DateTime.now(),
           sumError,
@@ -2882,6 +2893,8 @@ class _Experiment extends State<Experiment> {
           DateTime(2023, 12, 2, 15, 30, 0),
           DateTime(2023, 12, 2, 15, 30, 0),
           1,
+          false,
+          false,
           false,
           false),
     );
@@ -2985,7 +2998,7 @@ class _Experiment extends State<Experiment> {
                         controller: actualDoseController,
                         onChanged: (value) {
                           //  doseSuggested = double.parse('$doseSuggested');
-                          actualDose = double.tryParse(value) ?? -77;
+                          actualDose = double.tryParse(value) ?? -88;
                         },
                       ),
                     ),
@@ -3064,14 +3077,14 @@ class _Experiment extends State<Experiment> {
                       int ticGlobal = tic_funzione;
 
                       return FutureBuilder(
-                          future: dbr.findLastExperimentDataByIdExpNotDeleted(
+                          future:
+                              dbr.findLastExperimentDataByIdExpNotDeletedNotOld(
                             idExp,
                           ), // anche qui e nella measurement forse da togliere proprio provider e iddato tanto basta prendere l'ultimo dato con idExp
                           builder: (context, snapshot) {
                             if (snapshot.hasData) {
                               final data = snapshot.data;
-                              int ID = data!.ID;
-                              int IDExperiment = data.IDExperiment;
+                              int IDExperiment = data!.IDExperiment;
                               double INR_measurement = data.measurements;
                               DateTime INR_time = data.time_measurement;
 
@@ -3148,7 +3161,7 @@ class _Experiment extends State<Experiment> {
                                   });
 
                                   // Controllo su actualDose
-                                  if (actualDose < 0 && actualDose != -77) {
+                                  if (actualDose < 0 && actualDose != -88) {
                                     Fluttertoast.showToast(
                                       msg: isEnglish
                                           ? ExperimentStringsEn
@@ -3186,7 +3199,7 @@ class _Experiment extends State<Experiment> {
                                     Provider.of<DatabaseRepository>(context,
                                             listen: false)
                                         .updateExperimentData(ExperimentData(
-                                            ID,
+                                            ID! + 1,
                                             INR_measurement,
                                             time_dose,
                                             IDExperiment,
@@ -3202,6 +3215,8 @@ class _Experiment extends State<Experiment> {
                                             DateTime(2023, 12, 2, 15, 30, 0),
                                             DateTime(2023, 12, 2, 15, 30, 0),
                                             1,
+                                            false,
+                                            false,
                                             false,
                                             false));
                                     doseInserted = true;
@@ -3227,7 +3242,7 @@ class _Experiment extends State<Experiment> {
                                     Provider.of<DatabaseRepository>(context,
                                             listen: false)
                                         .updateExperimentData(ExperimentData(
-                                            ID,
+                                            ID! + 1,
                                             INR_measurement,
                                             INR_time,
                                             IDExperiment,
@@ -3243,6 +3258,8 @@ class _Experiment extends State<Experiment> {
                                             DateTime(2023, 12, 2, 15, 30, 0),
                                             DateTime(2023, 12, 2, 15, 30, 0),
                                             1,
+                                            false,
+                                            false,
                                             false,
                                             false));
                                     doseInserted = true;
@@ -3330,9 +3347,7 @@ class _Experiment extends State<Experiment> {
               onPressed: () async {
                 int idexp = prefs!.getIdExperiment();
 
-                var databaseRepository =
-                    Provider.of<DatabaseRepository>(context, listen: false);
-                var exp = await databaseRepository.findOneExperiment(idexp);
+                var exp = await databaseRepository!.findOneExperiment(idexp);
                 DateTime t_start = exp!.tStart;
 
                 List lista =
@@ -3341,8 +3356,8 @@ class _Experiment extends State<Experiment> {
                 int ticGlobal = lista[1];
 
                 List<ExperimentData?> existingMeasurements =
-                    await databaseRepository.findMeasurementByTicNotDeleted(
-                        idexp, ticGlobal);
+                    await databaseRepository!
+                        .findMeasurementByTicNotDeleted(idexp, ticGlobal);
                 List<double> existingMeasurement =
                     existingMeasurements.map((e) => e!.measurements).toList();
 
@@ -3477,8 +3492,8 @@ class _Experiment extends State<Experiment> {
                   ),
                   itemBuilder: (BuildContext context) {
                     return [
-                      // "Add old BG",
-                      // "Add old GIR",
+                      "Add old BG",
+                      "Add old GIR",
                       "Add general note",
                     ].map((String choice) {
                       return PopupMenuItem<String>(
@@ -3488,8 +3503,11 @@ class _Experiment extends State<Experiment> {
                     }).toList();
                   },
                   onSelected: (String choice) {
-                    if (choice == "Add old BG") {}
-                    if (choice == "Add general note") {
+                    if (choice == "Add old BG") {
+                      showOldBGDialog(context);
+                    } else if (choice == "Add old GIR") {
+                      showOldGIRDialog(context);
+                    } else if (choice == "Add general note") {
                       showNoteDialog(context);
                     }
                   },
@@ -3602,6 +3620,8 @@ class _Experiment extends State<Experiment> {
     }
 
     List<ExperimentData> filteredData = latestDataMap.values.toList();
+    filteredData
+        .sort((a, b) => a.time_measurement.compareTo(b.time_measurement));
 
     List lista = returnRemainingTime(tStart, DateTime.now(), samplingTime);
     int currentTic = lista[1];
@@ -3692,7 +3712,11 @@ class _Experiment extends State<Experiment> {
           return DataRow(
             cells: [
               DataCell(Text(
-                " $minutesFromStartBG (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
+                experimentData.measurements == -66
+                    ? "Not Available"
+                    : experimentData.measurements == -88
+                        ? "Not inserted"
+                        : " $minutesFromStartBG (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
                 style: TextStyle(color: Colors.blueGrey),
               )),
               if (experimentInfo.typeofclamp == ExperimentStringsEn.isoIV)
@@ -3703,33 +3727,41 @@ class _Experiment extends State<Experiment> {
                   style: TextStyle(color: Colors.blueGrey),
                 )),
               DataCell(Text(
-                experimentData.measurements == -1
+                experimentData.measurements == -66
                     ? "Not Available"
-                    : experimentData.measurements.toString(),
+                    : experimentData.measurements == -88
+                        ? "Not inserted"
+                        : experimentData.measurements.toString(),
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(
                 experimentData.manual_dose == -77
                     ? "Not Inserted"
-                    : "$minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
+                    : experimentData.manual_dose == -88
+                        ? "Not Inserted"
+                        : "$minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
                 style: TextStyle(color: Colors.blueGrey),
               )),
-              DataCell(Text(
-                experimentData.manual_dose == -77
-                    ? "Not Inserted"
-                    : experimentData.manual_dose.toStringAsFixed(0),
-                style: TextStyle(color: Colors.blueGrey),
-              )),
-              DataCell(Text(
-                experimentData.suggested_dose == -77
-                    ? isEnglish
-                        ? ExperimentStringsEn.suggestionOFF
-                        : isItalian
-                            ? ExperimentStringsIt.suggestionOFF
-                            : ExperimentStringsDe.suggestionOFF
-                    : experimentData.suggested_dose.toStringAsFixed(0),
-                style: TextStyle(color: Colors.blueGrey),
-              )),
+              DataCell(
+                Text(
+                  experimentData.manual_dose == -77
+                      ? "Not Inserted"
+                      : experimentData.manual_dose == -88
+                          ? "Not Inserted"
+                          : experimentData.manual_dose.toStringAsFixed(0),
+                  style: TextStyle(color: Colors.blueGrey),
+                ),
+              ),
+              DataCell(
+                Text(
+                  experimentData.suggested_dose == -77
+                      ? "Suggestion OFF"
+                      : experimentData.suggested_dose == -88
+                          ? "Not Inserted"
+                          : experimentData.suggested_dose.toStringAsFixed(0),
+                  style: TextStyle(color: Colors.blueGrey),
+                ),
+              ),
               DataCell(IconButton(
                 icon: Icon(dataTic == currentTic ? Icons.delete : Icons.edit,
                     color: Colors.blue),
@@ -3746,9 +3778,9 @@ class _Experiment extends State<Experiment> {
               )),
               DataCell(
                 FutureBuilder<List<Note>>(
-                  future:
-                      Provider.of<DatabaseRepository>(context, listen: false)
-                          .findNotesByData(experimentData.ID),
+                  future: Provider.of<DatabaseRepository>(context,
+                          listen: false)
+                      .findNotesByData(experimentData.ID, experimentInfo.ID),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return CircularProgressIndicator();
@@ -3796,8 +3828,6 @@ class _Experiment extends State<Experiment> {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        int IDdata = experimentData.ID;
-        int IDexp = experimentData.IDExperiment;
         return AlertDialog(
           title: Text("Delete Data"),
           content: Text(
@@ -3832,7 +3862,9 @@ class _Experiment extends State<Experiment> {
                         DateTime.now(),
                         experimentData.version,
                         experimentData.isBGinserted,
-                        true));
+                        true,
+                        false,
+                        false));
 
                 doseWithoutBG = false;
 
@@ -3876,10 +3908,9 @@ class _Experiment extends State<Experiment> {
     final TextEditingController noteController = TextEditingController();
 
     // Recupera la nota collegata al dato specifico, se esiste
-    final databaseRepository =
-        Provider.of<DatabaseRepository>(context, listen: false);
-    final existingNotes =
-        await databaseRepository.findNotesByData(experimentData.ID);
+
+    final existingNotes = await databaseRepository!
+        .findNotesByData(experimentData.ID, experimentInfo.ID);
 
     // Imposta il testo della nota se esiste una nota collegata
     if (existingNotes.isNotEmpty) {
@@ -4036,27 +4067,28 @@ class _Experiment extends State<Experiment> {
                     int ticGlobal = lista[1];
                     bool isBGinserted = experimentData.isBGinserted;
 
-                    await databaseRepository.insertExperimentData(
+                    await databaseRepository!.insertExperimentData(
                       ExperimentData(
-                        experimentData.ID,
-                        newMeasurements,
-                        newTimeMeasurement,
-                        experimentData.IDExperiment,
-                        ticGlobal,
-                        experimentData.suggested_dose,
-                        newManualDose,
-                        experimentData.selectedIsSuggested,
-                        newTimeDose,
-                        experimentData.sum_error,
-                        experimentData.isDoseAlreadyInserted,
-                        isModifiedBG,
-                        isModifiedGIR,
-                        modificationTime,
-                        experimentData.deletionTime,
-                        experimentData.version + 1,
-                        isBGinserted,
-                        experimentData.isDeleted,
-                      ),
+                          experimentData.ID,
+                          newMeasurements,
+                          newTimeMeasurement,
+                          experimentData.IDExperiment,
+                          ticGlobal,
+                          experimentData.suggested_dose,
+                          newManualDose,
+                          experimentData.selectedIsSuggested,
+                          newTimeDose,
+                          experimentData.sum_error,
+                          experimentData.isDoseAlreadyInserted,
+                          isModifiedBG,
+                          isModifiedGIR,
+                          modificationTime,
+                          experimentData.deletionTime,
+                          experimentData.version + 1,
+                          isBGinserted,
+                          experimentData.isDeleted,
+                          false,
+                          false),
                     );
                   }
 
@@ -4064,7 +4096,7 @@ class _Experiment extends State<Experiment> {
                   if (noteController.text.isNotEmpty) {
                     if (existingNotes.isNotEmpty) {
                       // Aggiorna la nota esistente
-                      await databaseRepository.updateNote(Note(
+                      await databaseRepository!.updateNote(Note(
                         noteId: existingNotes.first.noteId,
                         noteText: noteController.text,
                         noteTime: DateTime.now(),
@@ -4074,7 +4106,7 @@ class _Experiment extends State<Experiment> {
                       ));
                     } else {
                       // Crea una nuova nota se non esiste già
-                      await databaseRepository.insertNote(Note(
+                      await databaseRepository!.insertNote(Note(
                         noteText: noteController.text,
                         noteTime: DateTime.now(),
                         IDExperiment: experimentData.IDExperiment,
@@ -4107,9 +4139,7 @@ class _Experiment extends State<Experiment> {
   void showNoteDialog(BuildContext context) async {
     int idExp = prefs!.getIdExperiment();
 
-    var databaseRepository =
-        Provider.of<DatabaseRepository>(context, listen: false);
-    var exp = await databaseRepository.findOneExperiment(idExp);
+    var exp = await databaseRepository!.findOneExperiment(idExp);
     DateTime tStart = exp!.tStart;
 
     int minutesFromStartNote = await getTimeFromStart(context);
@@ -4165,9 +4195,1249 @@ class _Experiment extends State<Experiment> {
                   );
                   return; // Esci senza salvare la nota
                 }
+                if (int.parse(noteTimeController.text) < -10 ||
+                    int.parse(noteTimeController.text) > 300) {
+                  Fluttertoast.showToast(
+                    msg: ExperimentStringsEn.invalidTimeRange,
+                    toastLength: Toast.LENGTH_SHORT,
+                    gravity: ToastGravity.BOTTOM,
+                    backgroundColor: Colors.red,
+                    textColor: Colors.white,
+                  );
+                  return; // Esci senza salvare la nota
+                }
 
                 // Inserisci la nota come nota generale
-                await databaseRepository.insertNote(Note(
+                await databaseRepository!.insertNote(Note(
+                  noteText: noteText,
+                  noteTime: noteTime,
+                  IDExperiment: idExp,
+                  dataId: null, // Nota non collegata a un dato specifico
+                  isLinkedToData: false,
+                ));
+
+                // Chiudi il dialogo
+                Navigator.of(context).pop();
+              },
+              child: Text("Confirm"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void showOldBGDialog(BuildContext context) async {
+    TextEditingController oldBGController = TextEditingController();
+
+    int timeFromStart = await getTimeFromStart(context);
+    TextEditingController timeFromStartController =
+        TextEditingController(text: timeFromStart.toString());
+    // BuildContext dialogContext = context;
+    // screen dimensions
+
+    //
+
+    showDialog(
+      context: _scaffoldKey.currentContext!,
+      builder: (BuildContext context) {
+        String measurement = ''; // Variabile per memorizzare il valore inserito
+
+        final isEnglish = languageProvider!.currentLanguage == 'en';
+        final isItalian = languageProvider!.currentLanguage == 'it';
+        final isGerman = languageProvider!.currentLanguage == 'de';
+
+        return AlertDialog(
+            title: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text("Insert Old BG Value",
+                    style: TextStyle(
+                        fontSize: GluclasAppThemeData.smallerFontSize + 1)),
+                InkWell(
+                  child: const Icon(Icons.close),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isEnglish
+                                ? ExperimentStringsEn.insertBGValue
+                                : isItalian
+                                    ? ExperimentStringsIt.insertBGValue
+                                    : ExperimentStringsDe.insertBGValue,
+                          ),
+                          TextField(
+                            controller: oldBGController,
+                            onChanged: (value) {
+                              double? parsedValue = double.tryParse(value);
+                              if (parsedValue == null) {
+                                setState(() {
+                                  measurement = '';
+                                });
+                              } else {
+                                setState(() {
+                                  measurement = value;
+                                });
+                              }
+                            },
+                            decoration: InputDecoration(
+                              errorText: measurement.isEmpty
+                                  ? isEnglish
+                                      ? ExperimentStringsEn.insertValue
+                                      : isItalian
+                                          ? ExperimentStringsIt.insertValue
+                                          : ExperimentStringsDe.insertValue
+                                  : null,
+                              errorStyle: TextStyle(
+                                  color: GluclasAppThemeData
+                                      .errorColor), // Colore del testo di errore
+                              border: OutlineInputBorder(
+                                borderSide: BorderSide(
+                                    color: GluclasAppThemeData
+                                        .errorColor), // Colore del bordo di errore
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(isEnglish
+                              ? ExperimentStringsEn.insertTime
+                              : isItalian
+                                  ? ExperimentStringsIt.insertTime
+                                  : ExperimentStringsDe.insertTime),
+                          TextField(
+                            controller: timeFromStartController,
+                            decoration: InputDecoration(
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            actions: <Widget>[
+              Consumer<DatabaseRepository>(builder: (context, dbr, child) {
+                int idexp = prefs!.getIdExperiment();
+                return FutureBuilder(
+                    future: fetchTstart(idexp),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasData) {
+                        DateTime t_start = snapshot.data!;
+                        List lista = returnRemainingTime(
+                            t_start,
+                            DateTime.now()
+                                .add(const Duration(milliseconds: 1000)),
+                            samplingTime);
+
+                        int tic_funzione = lista[1];
+
+                        int ticGlobal = tic_funzione;
+                        print("questo è t_start: $t_start");
+
+                        return FutureBuilder(
+                            future: dbr.findLastExperimentDataId(idexp),
+                            builder: (context, snapshot) {
+                              if (snapshot.hasData) {
+                                //se non è il primo dato
+                                int idData = snapshot
+                                    .data!; //conisdera l'ultimo inserito nel db e incrementa di 1
+                                return TextButton(
+                                    child: Text(isEnglish
+                                        ? ExperimentStringsEn.confirm
+                                        : isItalian
+                                            ? ExperimentStringsIt.confirm
+                                            : ExperimentStringsDe.confirm),
+                                    onPressed: () async {
+                                      // Prendi l'ultimo idData associato a quel EXP e poi incrementa QUAQUA
+                                      double? parsedValue =
+                                          double.tryParse(measurement);
+
+                                      // Controllo del valore di parsedValue
+                                      if (parsedValue == null) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn
+                                                  .insertValueforBG
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .insertValueforBG
+                                                  : ExperimentStringsDe
+                                                      .insertValueforBG,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se parsedValue è nullo
+                                      }
+
+                                      // Controllo del range di parsedValue
+                                      if (parsedValue < 20 / 18 ||
+                                          parsedValue > 400 / 18) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn.outOfRange
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .outOfRange
+                                                  : ExperimentStringsDe
+                                                      .outOfRange,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se parsedValue è fuori range
+                                      }
+
+                                      // Controllo dell'orario
+                                      // final timeValue = timeController.text;
+                                      print(
+                                          "questo è timeFromStartController.text: ${timeFromStartController.text}");
+
+                                      try {
+                                        int timeValue = int.parse(
+                                            timeFromStartController.text);
+
+                                        if (timeValue < -10 ||
+                                            timeValue > 300) {
+                                          Fluttertoast.showToast(
+                                            msg: isEnglish
+                                                ? ExperimentStringsEn
+                                                    .invalidTimeRange
+                                                : isItalian
+                                                    ? ExperimentStringsIt
+                                                        .invalidTimeRange
+                                                    : ExperimentStringsDe
+                                                        .invalidTimeRange,
+                                            toastLength: Toast.LENGTH_SHORT,
+                                            gravity: ToastGravity.BOTTOM,
+                                            timeInSecForIosWeb: 1,
+                                            backgroundColor:
+                                                GluclasAppThemeData.errorColor,
+                                            textColor: GluclasAppThemeData
+                                                .tertiaryColor,
+                                            fontSize: GluclasAppThemeData
+                                                .smallFontSize,
+                                          );
+                                          return;
+                                        }
+                                      } catch (e) {
+                                        Fluttertoast.showToast(
+                                          msg:
+                                              "Please enter a valid integer time.",
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+
+                                      DateTime newMeasurementTime = t_start.add(
+                                          Duration(
+                                              minutes: int.parse(
+                                                  timeFromStartController
+                                                      .text)));
+
+// Prendi ore e minuti direttamente dall'oggetto DateTime
+                                      int hours = newMeasurementTime.hour;
+                                      int minutes = newMeasurementTime.minute;
+
+                                      print(
+                                          "questo è Orario modificato: $hours:$minutes");
+
+                                      if (newMeasurementTime
+                                          .isAfter(DateTime.now())) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn.future
+                                              : isItalian
+                                                  ? ExperimentStringsIt.future
+                                                  : ExperimentStringsDe.future,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+
+                                      DateTime currentDate = DateTime.now();
+
+                                      idData++;
+                                      setState(() {
+                                        time_measurement = DateTime(
+                                          currentDate.year,
+                                          currentDate.month,
+                                          currentDate.day,
+                                          hours,
+                                          minutes,
+                                        );
+                                      });
+
+                                      time_measurement = newMeasurementTime;
+
+                                      print(
+                                          "questo è time_measurement: $time_measurement");
+
+                                      double measurements =
+                                          double.parse(measurement);
+
+                                      List lista = returnRemainingTime(
+                                          t_start,
+                                          time_measurement.add(const Duration(
+                                              milliseconds: 1000)),
+                                          samplingTime);
+                                      int ticOldBG = lista[1];
+                                      if (ticOldBG == ticGlobal) {
+                                        Fluttertoast.showToast(
+                                          msg: "This BG is not old!",
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+
+                                      // Controllo che non ci siano già misure con quel tic
+                                      Provider.of<DatabaseRepository>(context,
+                                              listen: false)
+                                          .insertExperimentData(
+                                        ExperimentData(
+                                            idData,
+                                            measurements,
+                                            time_measurement,
+                                            idexp,
+                                            ticOldBG,
+                                            -88,
+                                            -88,
+                                            true,
+                                            time_measurement,
+                                            0,
+                                            false,
+                                            false,
+                                            false,
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1,
+                                            true,
+                                            false,
+                                            true,
+                                            false),
+                                      );
+
+                                      setState(() {
+                                        dataPoints.add(FlSpot(
+                                            ticGlobal.toDouble(),
+                                            measurements));
+                                      });
+
+                                      // Naviga indietro e gestisci lo stato dei dialog
+                                      Navigator.of(context).pop();
+                                    });
+                              } else {
+                                return TextButton(
+                                    child: Text(isEnglish
+                                        ? ExperimentStringsEn.confirm
+                                        : isItalian
+                                            ? ExperimentStringsIt.confirm
+                                            : ExperimentStringsDe.confirm),
+                                    onPressed: () async {
+                                      // Prendi l'ultimo idData associato a quel EXP e poi incrementa QUAQUA
+                                      double? parsedValue =
+                                          double.tryParse(measurement);
+
+                                      // Controllo del valore di parsedValue
+                                      if (parsedValue == null) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn
+                                                  .insertValueforBG
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .insertValueforBG
+                                                  : ExperimentStringsDe
+                                                      .insertValueforBG,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se parsedValue è nullo
+                                      }
+
+                                      // Controllo del range di parsedValue
+                                      if (parsedValue < 20 / 18 ||
+                                          parsedValue > 400 / 18) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn.outOfRange
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .outOfRange
+                                                  : ExperimentStringsDe
+                                                      .outOfRange,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se parsedValue è fuori range
+                                      }
+
+                                      try {
+                                        int timeValue = int.parse(
+                                            timeFromStartController.text);
+
+                                        if (timeValue < -10 ||
+                                            timeValue > 300) {
+                                          Fluttertoast.showToast(
+                                            msg: isEnglish
+                                                ? ExperimentStringsEn
+                                                    .invalidTimeRange
+                                                : isItalian
+                                                    ? ExperimentStringsIt
+                                                        .invalidTimeRange
+                                                    : ExperimentStringsDe
+                                                        .invalidTimeRange,
+                                            toastLength: Toast.LENGTH_SHORT,
+                                            gravity: ToastGravity.BOTTOM,
+                                            timeInSecForIosWeb: 1,
+                                            backgroundColor:
+                                                GluclasAppThemeData.errorColor,
+                                            textColor: GluclasAppThemeData
+                                                .tertiaryColor,
+                                            fontSize: GluclasAppThemeData
+                                                .smallFontSize,
+                                          );
+                                          return;
+                                        }
+                                      } catch (e) {
+                                        Fluttertoast.showToast(
+                                          msg:
+                                              "Please enter a valid integer time.",
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+                                      // Controllo dell'orario
+                                      DateTime newMeasurementTime = t_start.add(
+                                          Duration(
+                                              minutes: int.parse(
+                                                  timeFromStartController
+                                                      .text)));
+
+                                      if (newMeasurementTime
+                                          .isAfter(DateTime.now())) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn.future
+                                              : isItalian
+                                                  ? ExperimentStringsIt.future
+                                                  : ExperimentStringsDe.future,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+
+// Prendi ore e minuti direttamente dall'oggetto DateTime
+                                      int hours = newMeasurementTime.hour;
+                                      int minutes = newMeasurementTime.minute;
+
+                                      DateTime currentDate = DateTime.now();
+                                      _idData++;
+
+                                      setState(() {
+                                        time_measurement = DateTime(
+                                          currentDate.year,
+                                          currentDate.month,
+                                          currentDate.day,
+                                          hours,
+                                          minutes,
+                                        );
+
+                                        time_measurement = newMeasurementTime;
+                                      });
+
+                                      double measurements =
+                                          double.parse(measurement);
+
+                                      List lista = returnRemainingTime(
+                                          t_start,
+                                          time_measurement.add(const Duration(
+                                              milliseconds: 1000)),
+                                          samplingTime);
+                                      int ticOldBG = lista[1];
+                                      if (ticOldBG == ticGlobal) {
+                                        Fluttertoast.showToast(
+                                          msg: "This BG is not old!",
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+
+                                      Provider.of<DatabaseRepository>(context,
+                                              listen: false)
+                                          .insertExperimentData(
+                                        ExperimentData(
+                                            _idData,
+                                            measurements,
+                                            time_measurement,
+                                            idexp,
+                                            ticOldBG,
+                                            -88,
+                                            -88,
+                                            true,
+                                            time_measurement,
+                                            0,
+                                            false,
+                                            false,
+                                            false,
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1,
+                                            true,
+                                            false,
+                                            true,
+                                            false),
+                                      );
+
+                                      setState(() {
+                                        dataPoints.add(FlSpot(
+                                            ticGlobal.toDouble(),
+                                            measurements));
+                                      });
+
+                                      // Naviga indietro e gestisci lo stato dei dialog
+                                      Navigator.of(context).pop();
+                                    });
+                              }
+                            });
+                      } else {
+                        return const CircularProgressIndicator();
+                      }
+                    });
+              })
+            ]);
+      },
+    );
+  }
+
+  void showOldGIRDialog(BuildContext context) async {
+    TextEditingController oldGIRController = TextEditingController();
+
+    int timeFromStart = await getTimeFromStart(context);
+    TextEditingController timeFromStartController =
+        TextEditingController(text: timeFromStart.toString());
+    // BuildContext dialogContext = context;
+    // screen dimensions
+    String dose = '';
+    //
+
+    showDialog(
+      context: _scaffoldKey.currentContext!,
+      builder: (BuildContext context) {
+        final isEnglish = languageProvider!.currentLanguage == 'en';
+        final isItalian = languageProvider!.currentLanguage == 'it';
+        final isGerman = languageProvider!.currentLanguage == 'de';
+
+        return AlertDialog(
+            title: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text("Insert Old GIR Value",
+                    style: TextStyle(
+                        fontSize: GluclasAppThemeData.smallerFontSize + 1)),
+                InkWell(
+                  child: const Icon(Icons.close),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isEnglish
+                                ? ExperimentStringsEn.insertNewGIR
+                                : isItalian
+                                    ? ExperimentStringsIt.insertNewGIR
+                                    : ExperimentStringsDe.insertNewGIR,
+                          ),
+                          TextField(
+                            controller: oldGIRController,
+                            onChanged: (value) {
+                              double? parsedValue = double.tryParse(value);
+                              if (parsedValue == null) {
+                                setState(() {
+                                  dose = '';
+                                });
+                              } else {
+                                setState(() {
+                                  dose = value;
+                                });
+                              }
+                            },
+                            decoration: InputDecoration(
+                              errorText: dose.isEmpty
+                                  ? isEnglish
+                                      ? ExperimentStringsEn.insertValue
+                                      : isItalian
+                                          ? ExperimentStringsIt.insertValue
+                                          : ExperimentStringsDe.insertValue
+                                  : null,
+                              errorStyle: TextStyle(
+                                  color: GluclasAppThemeData
+                                      .errorColor), // Colore del testo di errore
+                              border: OutlineInputBorder(
+                                borderSide: BorderSide(
+                                    color: GluclasAppThemeData
+                                        .errorColor), // Colore del bordo di errore
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(isEnglish
+                              ? ExperimentStringsEn.insertTime
+                              : isItalian
+                                  ? ExperimentStringsIt.insertTime
+                                  : ExperimentStringsDe.insertTime),
+                          TextField(
+                            controller: timeFromStartController,
+                            decoration: InputDecoration(
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            actions: <Widget>[
+              Consumer<DatabaseRepository>(builder: (context, dbr, child) {
+                int idexp = prefs!.getIdExperiment();
+                return FutureBuilder(
+                    future: fetchTstart(idexp),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasData) {
+                        DateTime t_start = snapshot.data!;
+                        List lista = returnRemainingTime(
+                            t_start,
+                            DateTime.now()
+                                .add(const Duration(milliseconds: 1000)),
+                            samplingTime);
+
+                        int tic_funzione = lista[1];
+
+                        int ticGlobal = tic_funzione;
+                        print("questo è t_start: $t_start");
+
+                        return FutureBuilder(
+                            future: dbr.findLastExperimentDataId(idexp),
+                            builder: (context, snapshot) {
+                              if (snapshot.hasData) {
+                                //se non è il primo dato
+                                int idData = snapshot
+                                    .data!; //conisdera l'ultimo inserito nel db e incrementa di 1
+                                return TextButton(
+                                    child: Text(isEnglish
+                                        ? ExperimentStringsEn.confirm
+                                        : isItalian
+                                            ? ExperimentStringsIt.confirm
+                                            : ExperimentStringsDe.confirm),
+                                    onPressed: () async {
+                                      // Prendi l'ultimo idData associato a quel EXP e poi incrementa QUAQUA
+                                      double? parsedValue =
+                                          double.tryParse(dose);
+
+                                      // Controllo del valore di parsedValue
+                                      if (parsedValue == null) {
+                                        Fluttertoast.showToast(
+                                          msg: ExperimentStringsEn
+                                              .insertValidGIRValue,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se parsedValue è nullo
+                                      }
+
+                                      // Controllo del range di parsedValue
+                                      if (parsedValue < 0) {
+                                        Fluttertoast.showToast(
+                                          msg:
+                                              "GIR value must be greater than 0",
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se parsedValue è fuori range
+                                      }
+
+                                      // Controllo dell'orario
+                                      // final timeValue = timeController.text;
+                                      print(
+                                          "questo è timeFromStartController.text: ${timeFromStartController.text}");
+
+                                      try {
+                                        int timeValue = int.parse(
+                                            timeFromStartController.text);
+
+                                        if (timeValue < -10 ||
+                                            timeValue > 300) {
+                                          Fluttertoast.showToast(
+                                            msg: isEnglish
+                                                ? ExperimentStringsEn
+                                                    .invalidTimeRange
+                                                : isItalian
+                                                    ? ExperimentStringsIt
+                                                        .invalidTimeRange
+                                                    : ExperimentStringsDe
+                                                        .invalidTimeRange,
+                                            toastLength: Toast.LENGTH_SHORT,
+                                            gravity: ToastGravity.BOTTOM,
+                                            timeInSecForIosWeb: 1,
+                                            backgroundColor:
+                                                GluclasAppThemeData.errorColor,
+                                            textColor: GluclasAppThemeData
+                                                .tertiaryColor,
+                                            fontSize: GluclasAppThemeData
+                                                .smallFontSize,
+                                          );
+                                          return;
+                                        }
+                                      } catch (e) {
+                                        Fluttertoast.showToast(
+                                          msg:
+                                              "Please enter a valid integer time.",
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+
+                                      DateTime newDoseTime = t_start.add(
+                                          Duration(
+                                              minutes: int.parse(
+                                                  timeFromStartController
+                                                      .text)));
+
+// Prendi ore e minuti direttamente dall'oggetto DateTime
+                                      int hours = newDoseTime.hour;
+                                      int minutes = newDoseTime.minute;
+
+                                      print(
+                                          "questo è Orario modificato: $hours:$minutes");
+
+                                      if (newDoseTime.isAfter(DateTime.now())) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn.future
+                                              : isItalian
+                                                  ? ExperimentStringsIt.future
+                                                  : ExperimentStringsDe.future,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+
+                                      DateTime currentDate = DateTime.now();
+
+                                      idData++;
+                                      setState(() {
+                                        time_dose = DateTime(
+                                          currentDate.year,
+                                          currentDate.month,
+                                          currentDate.day,
+                                          hours,
+                                          minutes,
+                                        );
+                                      });
+
+                                      time_dose = newDoseTime;
+
+                                      print(
+                                          "questo è time_measurement: $time_dose");
+
+                                      double doses = double.parse(dose);
+
+                                      List lista = returnRemainingTime(
+                                          t_start,
+                                          time_dose.add(const Duration(
+                                              milliseconds: 1000)),
+                                          samplingTime);
+                                      int ticOldGIR = lista[1];
+                                      if (ticOldGIR == ticGlobal) {
+                                        Fluttertoast.showToast(
+                                          msg: "This GIR is not old!",
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+
+                                      // Controllo che non ci siano già misure con quel tic
+                                      Provider.of<DatabaseRepository>(context,
+                                              listen: false)
+                                          .insertExperimentData(
+                                        ExperimentData(
+                                            idData,
+                                            -88,
+                                            time_dose,
+                                            idexp,
+                                            ticOldGIR,
+                                            -77,
+                                            doses,
+                                            true,
+                                            time_dose,
+                                            0,
+                                            true,
+                                            false,
+                                            false,
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1,
+                                            true,
+                                            false,
+                                            false,
+                                            true),
+                                      );
+
+                                      setState(() {
+                                        dataPoints.add(FlSpot(
+                                            ticGlobal.toDouble(), doses));
+                                      });
+
+                                      // Naviga indietro e gestisci lo stato dei dialog
+                                      Navigator.of(context).pop();
+                                    });
+                              } else {
+                                return TextButton(
+                                    child: Text(isEnglish
+                                        ? ExperimentStringsEn.confirm
+                                        : isItalian
+                                            ? ExperimentStringsIt.confirm
+                                            : ExperimentStringsDe.confirm),
+                                    onPressed: () async {
+                                      // Prendi l'ultimo idData associato a quel EXP e poi incrementa QUAQUA
+                                      double? parsedValue =
+                                          double.tryParse(dose);
+
+                                      // Controllo del valore di parsedValue
+                                      if (parsedValue == null) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn
+                                                  .insertValueforBG
+                                              : isItalian
+                                                  ? ExperimentStringsIt
+                                                      .insertValueforBG
+                                                  : ExperimentStringsDe
+                                                      .insertValueforBG,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se parsedValue è nullo
+                                      }
+
+                                      // Controllo del range di parsedValue
+                                      if (parsedValue < 0) {
+                                        Fluttertoast.showToast(
+                                          msg:
+                                              "GIR value must be greater than 0",
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return; // Ferma l'esecuzione se parsedValue è fuori range
+                                      }
+
+                                      try {
+                                        int timeValue = int.parse(
+                                            timeFromStartController.text);
+
+                                        if (timeValue < -10 ||
+                                            timeValue > 300) {
+                                          Fluttertoast.showToast(
+                                            msg: isEnglish
+                                                ? ExperimentStringsEn
+                                                    .invalidTimeRange
+                                                : isItalian
+                                                    ? ExperimentStringsIt
+                                                        .invalidTimeRange
+                                                    : ExperimentStringsDe
+                                                        .invalidTimeRange,
+                                            toastLength: Toast.LENGTH_SHORT,
+                                            gravity: ToastGravity.BOTTOM,
+                                            timeInSecForIosWeb: 1,
+                                            backgroundColor:
+                                                GluclasAppThemeData.errorColor,
+                                            textColor: GluclasAppThemeData
+                                                .tertiaryColor,
+                                            fontSize: GluclasAppThemeData
+                                                .smallFontSize,
+                                          );
+                                          return;
+                                        }
+                                      } catch (e) {
+                                        Fluttertoast.showToast(
+                                          msg:
+                                              "Please enter a valid integer time.",
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+                                      // Controllo dell'orario
+                                      DateTime newDoseTime = t_start.add(
+                                          Duration(
+                                              minutes: int.parse(
+                                                  timeFromStartController
+                                                      .text)));
+
+                                      if (newDoseTime.isAfter(DateTime.now())) {
+                                        Fluttertoast.showToast(
+                                          msg: isEnglish
+                                              ? ExperimentStringsEn.future
+                                              : isItalian
+                                                  ? ExperimentStringsIt.future
+                                                  : ExperimentStringsDe.future,
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+
+// Prendi ore e minuti direttamente dall'oggetto DateTime
+                                      int hours = newDoseTime.hour;
+                                      int minutes = newDoseTime.minute;
+
+                                      DateTime currentDate = DateTime.now();
+                                      _idData++;
+
+                                      setState(() {
+                                        time_measurement = DateTime(
+                                          currentDate.year,
+                                          currentDate.month,
+                                          currentDate.day,
+                                          hours,
+                                          minutes,
+                                        );
+
+                                        time_dose = newDoseTime;
+                                      });
+
+                                      double doses = double.parse(dose);
+
+                                      List lista = returnRemainingTime(
+                                          t_start,
+                                          time_dose.add(const Duration(
+                                              milliseconds: 1000)),
+                                          samplingTime);
+                                      int ticOldGIR = lista[1];
+                                      if (ticOldGIR == ticGlobal) {
+                                        Fluttertoast.showToast(
+                                          msg: "This GIR is not old!",
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          timeInSecForIosWeb: 1,
+                                          backgroundColor:
+                                              GluclasAppThemeData.errorColor,
+                                          textColor:
+                                              GluclasAppThemeData.tertiaryColor,
+                                          fontSize:
+                                              GluclasAppThemeData.smallFontSize,
+                                        );
+                                        return;
+                                      }
+
+                                      Provider.of<DatabaseRepository>(context,
+                                              listen: false)
+                                          .insertExperimentData(
+                                        ExperimentData(
+                                            _idData,
+                                            -88,
+                                            time_dose,
+                                            idexp,
+                                            ticOldGIR,
+                                            -77,
+                                            doses,
+                                            true,
+                                            time_dose,
+                                            0,
+                                            true,
+                                            false,
+                                            false,
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            DateTime(2023, 12, 2, 15, 30, 0),
+                                            1,
+                                            true,
+                                            false,
+                                            false,
+                                            true),
+                                      );
+
+                                      setState(() {
+                                        dataPoints.add(FlSpot(
+                                            ticGlobal.toDouble(), doses));
+                                      });
+
+                                      // Naviga indietro e gestisci lo stato dei dialog
+                                      Navigator.of(context).pop();
+                                    });
+                              }
+                            });
+                      } else {
+                        return const CircularProgressIndicator();
+                      }
+                    });
+              })
+            ]);
+      },
+    );
+  }
+
+  void addOldGIRDialog(BuildContext context) async {
+    int idExp = prefs!.getIdExperiment();
+
+    var exp = await databaseRepository!.findOneExperiment(idExp);
+    DateTime tStart = exp!.tStart;
+
+    int minutesFromStartNote = await getTimeFromStart(context);
+
+    final TextEditingController noteTimeController =
+        TextEditingController(text: minutesFromStartNote.toString());
+    final TextEditingController noteController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text("Add general note"),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: noteController,
+                  decoration: InputDecoration(labelText: "Note"),
+                  keyboardType: TextInputType.text,
+                ),
+                TextField(
+                  controller: noteTimeController,
+                  decoration:
+                      InputDecoration(labelText: "Note Time (min from start)"),
+                  keyboardType: TextInputType.number,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () async {
+                String noteText = noteController.text;
+                DateTime noteTime = tStart
+                    .add(Duration(minutes: int.parse(noteTimeController.text)));
+
+                // Controllo se il campo note è vuoto
+                if (noteText.isEmpty) {
+                  Fluttertoast.showToast(
+                    msg: "Please write something or close the dialog",
+                    toastLength: Toast.LENGTH_SHORT,
+                    gravity: ToastGravity.BOTTOM,
+                    backgroundColor: Colors.red,
+                    textColor: Colors.white,
+                  );
+                  return; // Esci senza salvare la nota
+                }
+                if (int.parse(noteTimeController.text) < -10 ||
+                    int.parse(noteTimeController.text) > 300) {
+                  Fluttertoast.showToast(
+                    msg: ExperimentStringsEn.invalidTimeRange,
+                    toastLength: Toast.LENGTH_SHORT,
+                    gravity: ToastGravity.BOTTOM,
+                    backgroundColor: Colors.red,
+                    textColor: Colors.white,
+                  );
+                  return; // Esci senza salvare la nota
+                }
+
+                // Inserisci la nota come nota generale
+                await databaseRepository!.insertNote(Note(
                   noteText: noteText,
                   noteTime: noteTime,
                   IDExperiment: idExp,
@@ -4278,8 +5548,6 @@ class _Experiment extends State<Experiment> {
 
   void _showNoteDetailDialog(
       BuildContext context, Note note, int minutesFromStart) {
-    final databaseRepository =
-        Provider.of<DatabaseRepository>(context, listen: false);
     final TextEditingController noteController =
         TextEditingController(text: note.noteText);
 
@@ -4314,7 +5582,7 @@ class _Experiment extends State<Experiment> {
             TextButton(
               onPressed: () async {
                 // Crea una nuova istanza della nota con i dettagli aggiornati
-                await databaseRepository.updateNote(
+                await databaseRepository!.updateNote(
                   Note(
                     noteId: note.noteId,
                     noteText: noteController.text,
@@ -4336,7 +5604,7 @@ class _Experiment extends State<Experiment> {
             ),
             TextButton(
               onPressed: () async {
-                await databaseRepository.deleteNoteById(note.noteId!);
+                await databaseRepository!.deleteNoteById(note.noteId!);
                 Navigator.of(context)
                     .pop(); // Chiude il dialog dei dettagli della nota
                 // ScaffoldMessenger.of(context).showSnackBar(
@@ -4354,12 +5622,31 @@ class _Experiment extends State<Experiment> {
     );
   }
 
+  Future<void> requestManageExternalStoragePermission() async {
+    var status = await Permission.manageExternalStorage.status;
+    if (!status.isGranted) {
+      await Permission.manageExternalStorage.request();
+    }
+  }
+
   Future<void> _exportDataToCSVFinalAndCompleteDatabase(
       ExperimentInfo info,
       List<ExperimentData> data,
       List<Note> allNotes,
       BuildContext context) async {
     if (!mounted || prefs == null) return;
+
+    // Richiedi i permessi prima di procedere
+
+    if (!await Permission.manageExternalStorage.isGranted) {
+      Fluttertoast.showToast(
+        msg: "Storage permission denied. Cannot save files.",
+        toastLength: Toast.LENGTH_LONG,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+      return; // Esci se il permesso non è stato concesso
+    }
 
     int idExp = prefs!.getIdExperiment();
     DateTime tStart = info.tStart;
@@ -4422,11 +5709,15 @@ class _Experiment extends State<Experiment> {
             minutesFromStartBG + 10 < ogttValues.length
                 ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
                 : "N/A",
-            row.measurements == -1 ? "Not Available" : row.measurements,
-            "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
-            row.manual_dose.toStringAsFixed(0),
+            row.measurements == -66 ? "Not Available" : row.measurements,
+            row.manual_dose == -88
+                ? "Not Inserted"
+                : "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
+            row.manual_dose == -88
+                ? "Not Inserted"
+                : row.manual_dose.toStringAsFixed(0),
             row.suggested_dose == -77
-                ? "suggestion off"
+                ? "suggestion OFF"
                 : row.suggested_dose.toStringAsFixed(0),
             linkedNoteText ?? ''
           ];
@@ -4534,7 +5825,7 @@ class _Experiment extends State<Experiment> {
       directory = await getApplicationDocumentsDirectory();
     }
 
-    if (!(await directory!.exists())) {
+    if (!(await directory.exists())) {
       await directory.create(recursive: true);
     }
 

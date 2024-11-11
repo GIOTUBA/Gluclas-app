@@ -6,6 +6,7 @@ import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/main.dart';
 import 'package:gluclas_app/models/database.dart';
@@ -316,8 +317,9 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                         //     tStart.day, tStart.hour, tStart.minute);
 
                         return FutureBuilder(
-                            future: dbr.findLastExperimentDataByIdExpNotDeleted(
-                                idExp), // da cambiare provider in db per trovare ultimo dato sennò al restart non trova dati. HO TOLO LA RICHIESTA DI IDDATA TATNO SI PRENDE COMUNQUE L'ULTIMO DATO DELL'ESPERIMENTO SOLO CON L'IDEXP
+                            future: dbr
+                                .findLastExperimentDataByIdExpNotDeletedNotOld(
+                                    idExp), // da cambiare provider in db per trovare ultimo dato sennò al restart non trova dati. HO TOLO LA RICHIESTA DI IDDATA TATNO SI PRENDE COMUNQUE L'ULTIMO DATO DELL'ESPERIMENTO SOLO CON L'IDEXP
                             builder: (context, snapshot) {
                               if (snapshot.hasData) {
                                 final data = snapshot.data;
@@ -824,115 +826,266 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
 // Funzione per salvare i dati in un file CSV
 
-// All'interno della tua funzione
-  Future<void> _exportDataToCSV(ExperimentInfo info, List<ExperimentData> data,
-      BuildContext context) async {
-    if (!mounted) return; // Verifica se il widget è montato
+// // All'interno della tua funzione
+//   Future<void> _exportDataToCSV(ExperimentInfo info, List<ExperimentData> data,
+//       BuildContext context) async {
+//     if (!mounted) return; // Verifica se il widget è montato
 
-    int IdExp = prefs!.getIdExperiment();
-    DateTime tStart = info.tStart;
-    // tStart = DateTime(info.tStart.year, info.tStart.month, info.tStart.day,
-    //     info.tStart.hour, info.tStart.minute);
+//     int IdExp = prefs!.getIdExperiment();
+//     DateTime tStart = info.tStart;
+//     // tStart = DateTime(info.tStart.year, info.tStart.month, info.tStart.day,
+//     //     info.tStart.hour, info.tStart.minute);
 
-    // Crea i dati per il CSV
-    List<List<dynamic>> csvData = [
-      [
-        'Time from start [min]',
-        'BG time',
-        'OGTT BG value [mmol/l]',
-        'BG [mmol/l]',
-        'GIR time',
-        'GIR actual [ml/h]',
-        'GIR suggested [ml/h]',
-        'BG Modified',
-        'GIR Modified'
-      ],
-      ...data.map((row) {
-        int minutesFromStartBG =
-            row.time_measurement.difference(tStart).inMinutes;
-        List<double> ogttValues = info.ogtt_curve
-            .split(',')
-            .where((value) =>
-                double.tryParse(value) != null) // Filtra solo i valori numerici
-            .map((value) => double.parse(value))
-            .toList();
+//     // Crea i dati per il CSV
+//     List<List<dynamic>> csvData = [
+//       [
+//         'Time from start [min]',
+//         'BG time',
+//         'OGTT BG value [mmol/l]',
+//         'BG [mmol/l]',
+//         'GIR time',
+//         'GIR actual [ml/h]',
+//         'GIR suggested [ml/h]',
+//         'BG Modified',
+//         'GIR Modified'
+//       ],
+//       ...data.map((row) {
+//         int minutesFromStartBG =
+//             row.time_measurement.difference(tStart).inMinutes;
+//         List<double> ogttValues = info.ogtt_curve
+//             .split(',')
+//             .where((value) =>
+//                 double.tryParse(value) != null) // Filtra solo i valori numerici
+//             .map((value) => double.parse(value))
+//             .toList();
 
-        return [
-          minutesFromStartBG,
-          "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
-          minutesFromStartBG + 10 < ogttValues.length
-              ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
-              : "N/A",
-          row.measurements == -1 ? "Not Available" : row.measurements,
-          "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
-          row.manual_dose.toStringAsFixed(0),
-          row.suggested_dose == -77
-              ? "suggestion off"
-              : row.suggested_dose.toStringAsFixed(0),
-          row.isModifiedBG,
-          row.isModifiedGIR
-        ];
-      })
-    ];
+//         return [
+//           minutesFromStartBG,
+//           "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
+//           minutesFromStartBG + 10 < ogttValues.length
+//               ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
+//               : "N/A",
+//           row.measurements == -1 ? "Not Available" : row.measurements,
+//           "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
+//           row.manual_dose.toStringAsFixed(0),
+//           row.suggested_dose == -77
+//               ? "suggestion off"
+//               : row.suggested_dose.toStringAsFixed(0),
+//           row.isModifiedBG,
+//           row.isModifiedGIR
+//         ];
+//       })
+//     ];
 
-    // Converti i dati in formato CSV
-    String csvString =
-        const ListToCsvConverter(fieldDelimiter: ';').convert(csvData);
+//     // Converti i dati in formato CSV
+//     String csvString =
+//         const ListToCsvConverter(fieldDelimiter: ';').convert(csvData);
 
-    // await requestStoragePermission();
+//     // await requestStoragePermission();
 
-    // Ottieni il percorso della cartella dedicata alla tua app
-    // Ottieni il percorso della cartella dedicata alla tua app
-    Directory? directory;
-    if (Platform.isAndroid) {
-      directory =
-          Directory('/storage/emulated/0/Download/ExperimentDataGluclas');
-    } else {
-      directory =
-          await getApplicationDocumentsDirectory(); // Fallback per altre piattaforme
-    }
+//     // Ottieni il percorso della cartella dedicata alla tua app
+//     // Ottieni il percorso della cartella dedicata alla tua app
+//     Directory? directory;
+//     if (Platform.isAndroid) {
+//       directory =
+//           Directory('/storage/emulated/0/Download/ExperimentDataGluclas');
+//     } else {
+//       directory =
+//           await getApplicationDocumentsDirectory(); // Fallback per altre piattaforme
+//     }
 
-    // Verifica se la directory esiste, altrimenti creala
-    if (!(await directory!.exists())) {
-      await directory.create(recursive: true);
-    }
+//     // Verifica se la directory esiste, altrimenti creala
+//     if (!(await directory!.exists())) {
+//       await directory.create(recursive: true);
+//     }
 
-    // Definisci il percorso del file
-    final filePath = '${directory!.path}/experiment_data$IdExp.csv';
-    File file = File(filePath);
+//     // Definisci il percorso del file
+//     final filePath = '${directory!.path}/experiment_data$IdExp.csv';
+//     File file = File(filePath);
 
-    await Permission.manageExternalStorage.request();
+//     await Permission.manageExternalStorage.request();
 
-    // Verifica se il file esiste già
-    if (await file.exists()) {
-      String newFileName =
-          'experiment_data$IdExp${DateTime.now().millisecondsSinceEpoch}.csv';
-      file = File('${directory.path}/$newFileName');
-    }
+//     // Verifica se il file esiste già
+//     if (await file.exists()) {
+//       String newFileName =
+//           'experiment_data$IdExp${DateTime.now().millisecondsSinceEpoch}.csv';
+//       file = File('${directory.path}/$newFileName');
+//     }
 
-    // Scrivi il CSV su file
-    await file.writeAsString(csvString);
+//     // Scrivi il CSV su file
+//     await file.writeAsString(csvString);
 
-    // Verifica se il file esiste e mostra un messaggio di conferma
-    if (await file.exists()) {
-      if (mounted) {
-        // Verifica di nuovo che il widget sia ancora montato
-        ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
-          SnackBar(
-            content: Text('Data exported to ${directory.path}'),
+//     // Verifica se il file esiste e mostra un messaggio di conferma
+//     if (await file.exists()) {
+//       if (mounted) {
+//         // Verifica di nuovo che il widget sia ancora montato
+//         ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+//           SnackBar(
+//             content: Text('Data exported to ${directory.path}'),
+//           ),
+//         );
+//       }
+//     } else {
+//       if (mounted) {
+//         // Verifica che il widget sia montato prima di usare context
+//         ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+//           SnackBar(
+//             content: Text('Failed to save the file.'),
+//           ),
+//         );
+//       }
+//     }
+//   }
+
+  void _showExperimentDataDialog(BuildContext context, int idExperiment) {
+    // screen dimensions
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    //
+    final languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
+    final isEnglish = languageProvider.currentLanguage == 'en';
+    final isItalian = languageProvider.currentLanguage == 'it';
+    final isGerman = languageProvider.currentLanguage == 'de';
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            isEnglish
+                ? ExperimentStringsEn.experimentData
+                : isItalian
+                    ? ExperimentStringsIt.experimentData
+                    : ExperimentStringsDe.experimentData,
           ),
-        );
-      }
-    } else {
-      if (mounted) {
-        // Verifica che il widget sia montato prima di usare context
-        ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
-          SnackBar(
-            content: Text('Failed to save the file.'),
+          content: Consumer<DatabaseRepository>(
+            builder: (context, dbr, child) {
+              return FutureBuilder<List<ExperimentData>>(
+                future: _fetchExperimentDataNotDeleted(dbr, idExperiment),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Center(child: CircularProgressIndicator());
+                  } else if (snapshot.hasError) {
+                    return _buildErrorMessage(isEnglish, isItalian, isGerman);
+                  } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                    return _buildNoDataMessage(isEnglish, isItalian, isGerman);
+                  }
+
+                  // Fetch ExperimentInfo
+                  return FutureBuilder<ExperimentInfo?>(
+                    future: _fetchExperimentInfo(dbr, idExperiment),
+                    builder: (context, infoSnapshot) {
+                      if (infoSnapshot.connectionState ==
+                          ConnectionState.waiting) {
+                        return Center(child: CircularProgressIndicator());
+                      } else if (infoSnapshot.hasError) {
+                        return _buildErrorMessage(
+                            isEnglish, isItalian, isGerman);
+                      } else if (!infoSnapshot.hasData) {
+                        return _buildNoDataMessage(
+                            isEnglish, isItalian, isGerman);
+                      }
+
+                      final experimentInfo = infoSnapshot.data!;
+
+                      // Fetch Notes
+                      return FutureBuilder<List<Note>>(
+                        future: _fetchNotes(dbr, idExperiment),
+                        builder: (context, notesSnapshot) {
+                          if (notesSnapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return Center(child: CircularProgressIndicator());
+                          } else if (notesSnapshot.hasError) {
+                            return _buildErrorMessage(
+                                isEnglish, isItalian, isGerman);
+                          }
+
+                          final notes = notesSnapshot.data!;
+
+                          return ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minWidth: 200.0,
+                              maxWidth: MediaQuery.of(context).size.width * 0.9,
+                              minHeight: 100.0,
+                              maxHeight:
+                                  MediaQuery.of(context).size.height * 0.5,
+                            ),
+                            child: SingleChildScrollView(
+                              child: Wrap(
+                                children: [
+                                  _buildDataTable(
+                                      snapshot.data!, experimentInfo),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
+              );
+            },
           ),
+          actions: <Widget>[
+            TextButton(
+              child: Text(
+                isEnglish
+                    ? ExperimentStringsEn.exportData
+                    : isItalian
+                        ? ExperimentStringsIt.exportData
+                        : ExperimentStringsDe.exportData,
+              ),
+              onPressed: () {
+                // Chiudi il dialogo e avvia l'esportazione dei dati
+                Navigator.of(context).pop();
+                // Passa i dati ottenuti per l'esportazione
+                _fetchExperimentData(
+                        Provider.of<DatabaseRepository>(context, listen: false),
+                        idExperiment)
+                    .then((data) {
+                  return _fetchExperimentInfo(
+                          Provider.of<DatabaseRepository>(context,
+                              listen: false),
+                          idExperiment)
+                      .then((info) {
+                    if (info != null) {
+                      _fetchNotes(
+                              Provider.of<DatabaseRepository>(context,
+                                  listen: false),
+                              idExperiment)
+                          .then((notes) {
+                        _exportDataToCSVFinalAndCompleteDatabase(
+                            info, data, notes, context);
+                      });
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Experiment Info not found')),
+                      );
+                    }
+                  });
+                });
+              },
+            ),
+            TextButton(
+              child: Text(
+                isEnglish
+                    ? ExperimentStringsEn.close
+                    : isItalian
+                        ? ExperimentStringsIt.close
+                        : ExperimentStringsDe.close,
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
         );
-      }
-    }
+      },
+    );
   }
 
   Future<void> _exportDataToCSVFinalAndCompleteDatabase(
@@ -941,6 +1094,18 @@ class _ExperimentStopped extends State<ExperimentStopped> {
       List<Note> allNotes,
       BuildContext context) async {
     if (!mounted || prefs == null) return;
+
+    // Richiedi i permessi prima di procedere
+
+    if (!await Permission.manageExternalStorage.isGranted) {
+      Fluttertoast.showToast(
+        msg: "Storage permission denied. Cannot save files.",
+        toastLength: Toast.LENGTH_LONG,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+      return; // Esci se il permesso non è stato concesso
+    }
 
     int idExp = prefs!.getIdExperiment();
     DateTime tStart = info.tStart;
@@ -1115,7 +1280,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
       directory = await getApplicationDocumentsDirectory();
     }
 
-    if (!(await directory!.exists())) {
+    if (!(await directory.exists())) {
       await directory.create(recursive: true);
     }
 
@@ -1127,157 +1292,23 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         '${directory.path}/CompleteDatabase${idExp}.csv';
     File fileCompleteDatabase = File(filePathCompleteDatabase);
     await fileCompleteDatabase.writeAsString(csvStringCompleteDatabase);
-  }
 
-  void _showExperimentDataDialog(BuildContext context, int idExperiment) {
-    // screen dimensions
-    final screenSize = MediaQuery.of(context).size;
-    final screenWidth = screenSize.width;
-    final screenHeight = screenSize.height;
-
-    //
-    final languageProvider =
-        Provider.of<LanguageProvider>(context, listen: false);
-    final isEnglish = languageProvider.currentLanguage == 'en';
-    final isItalian = languageProvider.currentLanguage == 'it';
-    final isGerman = languageProvider.currentLanguage == 'de';
-
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(
-            isEnglish
-                ? ExperimentStringsEn.experimentData
-                : isItalian
-                    ? ExperimentStringsIt.experimentData
-                    : ExperimentStringsDe.experimentData,
-          ),
-          content: Consumer<DatabaseRepository>(
-            builder: (context, dbr, child) {
-              return FutureBuilder<List<ExperimentData>>(
-                future: _fetchExperimentDataNotDeleted(dbr, idExperiment),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return Center(child: CircularProgressIndicator());
-                  } else if (snapshot.hasError) {
-                    return _buildErrorMessage(isEnglish, isItalian, isGerman);
-                  } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                    return _buildNoDataMessage(isEnglish, isItalian, isGerman);
-                  }
-
-                  // Fetch ExperimentInfo
-                  return FutureBuilder<ExperimentInfo?>(
-                    future: _fetchExperimentInfo(dbr, idExperiment),
-                    builder: (context, infoSnapshot) {
-                      if (infoSnapshot.connectionState ==
-                          ConnectionState.waiting) {
-                        return Center(child: CircularProgressIndicator());
-                      } else if (infoSnapshot.hasError) {
-                        return _buildErrorMessage(
-                            isEnglish, isItalian, isGerman);
-                      } else if (!infoSnapshot.hasData) {
-                        return _buildNoDataMessage(
-                            isEnglish, isItalian, isGerman);
-                      }
-
-                      final experimentInfo = infoSnapshot.data!;
-
-                      // Fetch Notes
-                      return FutureBuilder<List<Note>>(
-                        future: _fetchNotes(dbr, idExperiment),
-                        builder: (context, notesSnapshot) {
-                          if (notesSnapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return Center(child: CircularProgressIndicator());
-                          } else if (notesSnapshot.hasError) {
-                            return _buildErrorMessage(
-                                isEnglish, isItalian, isGerman);
-                          }
-
-                          final notes = notesSnapshot.data!;
-
-                          return ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minWidth: 200.0,
-                              maxWidth: MediaQuery.of(context).size.width * 0.9,
-                              minHeight: 100.0,
-                              maxHeight:
-                                  MediaQuery.of(context).size.height * 0.5,
-                            ),
-                            child: SingleChildScrollView(
-                              child: Wrap(
-                                children: [
-                                  _buildDataTable(
-                                      snapshot.data!, experimentInfo),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  );
-                },
-              );
-            },
-          ),
-          actions: <Widget>[
-            TextButton(
-              child: Text(
-                isEnglish
-                    ? ExperimentStringsEn.exportData
-                    : isItalian
-                        ? ExperimentStringsIt.exportData
-                        : ExperimentStringsDe.exportData,
-              ),
-              onPressed: () {
-                // Chiudi il dialogo e avvia l'esportazione dei dati
-                Navigator.of(context).pop();
-                // Passa i dati ottenuti per l'esportazione
-                _fetchExperimentData(
-                        Provider.of<DatabaseRepository>(context, listen: false),
-                        idExperiment)
-                    .then((data) {
-                  return _fetchExperimentInfo(
-                          Provider.of<DatabaseRepository>(context,
-                              listen: false),
-                          idExperiment)
-                      .then((info) {
-                    if (info != null) {
-                      _fetchNotes(
-                              Provider.of<DatabaseRepository>(context,
-                                  listen: false),
-                              idExperiment)
-                          .then((notes) {
-                        _exportDataToCSVFinalAndCompleteDatabase(
-                            info, data, notes, context);
-                      });
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Experiment Info not found')),
-                      );
-                    }
-                  });
-                });
-              },
-            ),
-            TextButton(
-              child: Text(
-                isEnglish
-                    ? ExperimentStringsEn.close
-                    : isItalian
-                        ? ExperimentStringsIt.close
-                        : ExperimentStringsDe.close,
-              ),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-            ),
-          ],
-        );
-      },
-    );
+    // Messaggio di conferma
+    if (await fileFinal.exists() && await fileCompleteDatabase.exists()) {
+      Fluttertoast.showToast(
+        msg: "Data exported successfully to ${directory.path}",
+        toastLength: Toast.LENGTH_LONG,
+        backgroundColor: Colors.green,
+        textColor: Colors.white,
+      );
+    } else {
+      Fluttertoast.showToast(
+        msg: "Data export failed.",
+        toastLength: Toast.LENGTH_LONG,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+    }
   }
 
   Future<List<ExperimentData>> _fetchExperimentData(
@@ -1450,9 +1481,9 @@ class _ExperimentStopped extends State<ExperimentStopped> {
               )),
               DataCell(
                 FutureBuilder<List<Note>>(
-                  future:
-                      Provider.of<DatabaseRepository>(context, listen: false)
-                          .findNotesByData(experimentData.ID),
+                  future: Provider.of<DatabaseRepository>(context,
+                          listen: false)
+                      .findNotesByData(experimentData.ID, experimentInfo.ID),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return CircularProgressIndicator();

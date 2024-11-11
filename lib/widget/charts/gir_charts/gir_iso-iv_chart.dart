@@ -113,7 +113,8 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                   .where((data) =>
                       data.version == 1 &&
                       !data.isModifiedGIR &&
-                      !data.isDeleted)
+                      !data.isDeleted &&
+                      !data.isGIRold)
                   .toList();
 
               Map<int, ExperimentData> latestModifiedDataMap = {};
@@ -132,6 +133,9 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
 
               List<ExperimentData> deletedData =
                   sortedData.where((data) => data.isDeleted).toList();
+
+              List<ExperimentData> oldGIRData =
+                  sortedData.where((data) => data.isGIRold).toList();
 
               return Column(
                 children: [
@@ -255,13 +259,14 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                   color: GluclasAppThemeData.deletedDataColor,
                                   barWidth: 0,
                                 ),
-
+// dati suggeriti
                                 LineChartBarData(
                                   spots: snapshot.data!
                                       .where((data) =>
                                           data.suggested_dose != -77 &&
                                           !data.isModifiedGIR &&
-                                          !data.isDeleted)
+                                          !data.isDeleted &&
+                                          !data.isGIRold)
                                       .map((data) => FlSpot(
                                           data.time_dose
                                               .difference(tStart)
@@ -291,6 +296,8 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                     },
                                   ),
                                 ),
+
+                                // dati originali
                                 LineChartBarData(
                                   spots: originalData
                                       .map((data) => FlSpot(
@@ -321,6 +328,7 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                     },
                                   ),
                                 ),
+                                // dati modificati
                                 LineChartBarData(
                                   spots: latestModifiedData
                                       .map((data) => FlSpot(
@@ -351,35 +359,36 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                                   ),
                                 ),
 
-                                // LineChartBarData(
-                                //   spots: deletedData
-                                //       .map((data) => FlSpot(
-                                //           data.time_dose
-                                //               .difference(tStart)
-                                //               .inMinutes
-                                //               .toDouble(),
-                                //           double.parse(data.suggested_dose
-                                //               .toStringAsFixed(
-                                //                   0)))) // Approssimazione a due cifre decimali
-                                //       .toList(),
-                                //   isStepLineChart: true,
-                                //   color: GluclasAppThemeData.deletedDataColor,
-                                //   barWidth: 0,
-                                //   dotData: FlDotData(
-                                //     show: true,
-                                //     getDotPainter:
-                                //         (spot, percent, barData, index) {
-                                //       return FlDotCirclePainter(
-                                //         radius:
-                                //             8, // Dimensione più piccola per i dati actual
-                                //         color: GluclasAppThemeData
-                                //             .deletedDataColor,
-                                //         strokeWidth: 2,
-                                //         strokeColor: Colors.white,
-                                //       );
-                                //     },
-                                //   ),
-                                // ),
+// dati vecchi GIR
+                                LineChartBarData(
+                                  spots: oldGIRData
+                                      .map((data) => FlSpot(
+                                          data.time_dose
+                                              .difference(tStart)
+                                              .inMinutes
+                                              .toDouble(),
+                                          double.parse(data.manual_dose
+                                              .toStringAsFixed(
+                                                  0)))) // Approssimazione a due cifre decimali
+                                      .toList(),
+                                  isStepLineChart: true,
+                                  color: GluclasAppThemeData.modifiedDataColor,
+                                  barWidth: 0,
+                                  dotData: FlDotData(
+                                    show: true,
+                                    getDotPainter:
+                                        (spot, percent, barData, index) {
+                                      return FlDotCirclePainter(
+                                        radius:
+                                            5, // Dimensione più piccola per i dati actual
+                                        color: GluclasAppThemeData
+                                            .modifiedDataColor,
+                                        strokeWidth: 1,
+                                        strokeColor: Colors.white,
+                                      );
+                                    },
+                                  ),
+                                ),
                               ],
                             ),
                           );

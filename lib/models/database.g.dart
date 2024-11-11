@@ -102,7 +102,7 @@ class _$AppDatabase extends AppDatabase {
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `ExperimentInfo` (`ID` INTEGER NOT NULL, `pzId` TEXT NOT NULL, `pzgender` TEXT NOT NULL, `ticGlobal` INTEGER NOT NULL, `tStart` INTEGER NOT NULL, `stopped` INTEGER NOT NULL, `pzage` INTEGER NOT NULL, `pzweight` REAL NOT NULL, `pzheight` REAL NOT NULL, `typeofclamp` TEXT NOT NULL, `pzgroup` TEXT NOT NULL, `ogtt_curve` TEXT NOT NULL, `time_curve` TEXT NOT NULL, `glucose_concentration` REAL NOT NULL, PRIMARY KEY (`ID`))');
         await database.execute(
-            'CREATE TABLE IF NOT EXISTS `ExperimentData` (`ID` INTEGER NOT NULL, `measurements` REAL NOT NULL, `time_measurement` INTEGER NOT NULL, `IDExperiment` INTEGER NOT NULL, `time_tic` INTEGER NOT NULL, `suggested_dose` REAL NOT NULL, `manual_dose` REAL NOT NULL, `selectedIsSuggested` INTEGER NOT NULL, `time_dose` INTEGER NOT NULL, `sum_error` REAL NOT NULL, `isDoseAlreadyInserted` INTEGER NOT NULL, `isModifiedBG` INTEGER NOT NULL, `isModifiedGIR` INTEGER NOT NULL, `modificationTime` INTEGER NOT NULL, `deletionTime` INTEGER NOT NULL, `version` INTEGER NOT NULL, `isBGinserted` INTEGER NOT NULL, `isDeleted` INTEGER NOT NULL, FOREIGN KEY (`IDExperiment`) REFERENCES `ExperimentInfo` (`ID`) ON UPDATE NO ACTION ON DELETE NO ACTION, PRIMARY KEY (`ID`, `IDExperiment`, `version`))');
+            'CREATE TABLE IF NOT EXISTS `ExperimentData` (`ID` INTEGER NOT NULL, `measurements` REAL NOT NULL, `time_measurement` INTEGER NOT NULL, `IDExperiment` INTEGER NOT NULL, `time_tic` INTEGER NOT NULL, `suggested_dose` REAL NOT NULL, `manual_dose` REAL NOT NULL, `selectedIsSuggested` INTEGER NOT NULL, `time_dose` INTEGER NOT NULL, `sum_error` REAL NOT NULL, `isDoseAlreadyInserted` INTEGER NOT NULL, `isModifiedBG` INTEGER NOT NULL, `isModifiedGIR` INTEGER NOT NULL, `modificationTime` INTEGER NOT NULL, `deletionTime` INTEGER NOT NULL, `version` INTEGER NOT NULL, `isBGinserted` INTEGER NOT NULL, `isDeleted` INTEGER NOT NULL, `isBGold` INTEGER NOT NULL, `isGIRold` INTEGER NOT NULL, FOREIGN KEY (`IDExperiment`) REFERENCES `ExperimentInfo` (`ID`) ON UPDATE NO ACTION ON DELETE NO ACTION, PRIMARY KEY (`ID`, `IDExperiment`, `version`))');
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `Notes` (`noteId` INTEGER PRIMARY KEY AUTOINCREMENT, `noteText` TEXT NOT NULL, `noteTime` INTEGER NOT NULL, `IDExperiment` INTEGER, `dataId` INTEGER, `version` INTEGER, `isLinkedToData` INTEGER NOT NULL, FOREIGN KEY (`IDExperiment`) REFERENCES `ExperimentInfo` (`ID`) ON UPDATE NO ACTION ON DELETE NO ACTION, FOREIGN KEY (`dataId`, `IDExperiment`, `version`) REFERENCES `ExperimentData` (`ID`, `IDExperiment`, `version`) ON UPDATE NO ACTION ON DELETE NO ACTION)');
 
@@ -332,7 +332,9 @@ class _$ExperimentDataDao extends ExperimentDataDao {
                   'deletionTime': _dateTimeConverter.encode(item.deletionTime),
                   'version': item.version,
                   'isBGinserted': item.isBGinserted ? 1 : 0,
-                  'isDeleted': item.isDeleted ? 1 : 0
+                  'isDeleted': item.isDeleted ? 1 : 0,
+                  'isBGold': item.isBGold ? 1 : 0,
+                  'isGIRold': item.isGIRold ? 1 : 0
                 }),
         _experimentDataUpdateAdapter = UpdateAdapter(
             database,
@@ -358,7 +360,9 @@ class _$ExperimentDataDao extends ExperimentDataDao {
                   'deletionTime': _dateTimeConverter.encode(item.deletionTime),
                   'version': item.version,
                   'isBGinserted': item.isBGinserted ? 1 : 0,
-                  'isDeleted': item.isDeleted ? 1 : 0
+                  'isDeleted': item.isDeleted ? 1 : 0,
+                  'isBGold': item.isBGold ? 1 : 0,
+                  'isGIRold': item.isGIRold ? 1 : 0
                 });
 
   final sqflite.DatabaseExecutor database;
@@ -393,7 +397,9 @@ class _$ExperimentDataDao extends ExperimentDataDao {
             _dateTimeConverter.decode(row['deletionTime'] as int),
             row['version'] as int,
             (row['isBGinserted'] as int) != 0,
-            (row['isDeleted'] as int) != 0),
+            (row['isDeleted'] as int) != 0,
+            (row['isBGold'] as int) != 0,
+            (row['isGIRold'] as int) != 0),
         arguments: [idExperiment]);
   }
 
@@ -402,7 +408,7 @@ class _$ExperimentDataDao extends ExperimentDataDao {
       int idExperiment) async {
     return _queryAdapter.queryList(
         'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 AND isDeleted = 0',
-        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0),
+        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0, (row['isBGold'] as int) != 0, (row['isGIRold'] as int) != 0),
         arguments: [idExperiment]);
   }
 
@@ -418,7 +424,7 @@ class _$ExperimentDataDao extends ExperimentDataDao {
   Future<ExperimentData?> findLastDataOfOneExperiment(int idExperiment) async {
     return _queryAdapter.query(
         'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 ORDER BY ID DESC LIMIT 1',
-        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0),
+        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0, (row['isBGold'] as int) != 0, (row['isGIRold'] as int) != 0),
         arguments: [idExperiment]);
   }
 
@@ -426,7 +432,7 @@ class _$ExperimentDataDao extends ExperimentDataDao {
   Future<ExperimentData?> findAllDataOfOneExperiment(int idExperiment) async {
     return _queryAdapter.query(
         'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 ORDER BY ID DESC LIMIT 1',
-        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0),
+        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0, (row['isBGold'] as int) != 0, (row['isGIRold'] as int) != 0),
         arguments: [idExperiment]);
   }
 
@@ -437,7 +443,7 @@ class _$ExperimentDataDao extends ExperimentDataDao {
   ) async {
     return _queryAdapter.query(
         'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 AND ID = ?2 ORDER BY ID DESC LIMIT 1',
-        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0),
+        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0, (row['isBGold'] as int) != 0, (row['isGIRold'] as int) != 0),
         arguments: [idExperiment, id]);
   }
 
@@ -466,7 +472,7 @@ class _$ExperimentDataDao extends ExperimentDataDao {
   ) async {
     return _queryAdapter.queryList(
         'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 AND time_tic = ?2',
-        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0),
+        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0, (row['isBGold'] as int) != 0, (row['isGIRold'] as int) != 0),
         arguments: [idExperiment, time_tic]);
   }
 
@@ -477,7 +483,7 @@ class _$ExperimentDataDao extends ExperimentDataDao {
   ) async {
     return _queryAdapter.queryList(
         'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 AND time_tic = ?2 AND isDeleted=0',
-        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0),
+        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0, (row['isBGold'] as int) != 0, (row['isGIRold'] as int) != 0),
         arguments: [idExperiment, time_tic]);
   }
 
@@ -486,16 +492,16 @@ class _$ExperimentDataDao extends ExperimentDataDao {
       int idExperiment) async {
     return _queryAdapter.query(
         'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 ORDER BY ID DESC LIMIT 1',
-        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0),
+        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0, (row['isBGold'] as int) != 0, (row['isGIRold'] as int) != 0),
         arguments: [idExperiment]);
   }
 
   @override
-  Future<ExperimentData?> findLastExperimentDataByIdExpNotDeleted(
+  Future<ExperimentData?> findLastExperimentDataByIdExpNotDeletedNotOld(
       int idExperiment) async {
     return _queryAdapter.query(
-        'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 AND isDeleted = 0 ORDER BY ID DESC LIMIT 1',
-        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0),
+        'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 AND isDeleted = 0 AND isBGold = 0 AND isGIRold = 0 ORDER BY ID DESC LIMIT 1',
+        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0, (row['isBGold'] as int) != 0, (row['isGIRold'] as int) != 0),
         arguments: [idExperiment]);
   }
 
@@ -503,7 +509,16 @@ class _$ExperimentDataDao extends ExperimentDataDao {
   Future<List<ExperimentData?>> getLastTwoLines(int idExperiment) async {
     return _queryAdapter.queryList(
         'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 ORDER BY ID DESC LIMIT 2',
-        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0),
+        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0, (row['isBGold'] as int) != 0, (row['isGIRold'] as int) != 0),
+        arguments: [idExperiment]);
+  }
+
+  @override
+  Future<List<ExperimentData?>> getLastTwoLinesNotDeletedNotOld(
+      int idExperiment) async {
+    return _queryAdapter.queryList(
+        'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 AND isDeleted = 0 AND isBGold = 0 AND isGIRold = 0 ORDER BY ID DESC LIMIT 2',
+        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0, (row['isBGold'] as int) != 0, (row['isGIRold'] as int) != 0),
         arguments: [idExperiment]);
   }
 
@@ -519,7 +534,7 @@ class _$ExperimentDataDao extends ExperimentDataDao {
       int idExperiment) async {
     return _queryAdapter.queryList(
         'SELECT * FROM ExperimentData WHERE IDExperiment = ?1 AND isDoseAlreadyInserted = true',
-        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0),
+        mapper: (Map<String, Object?> row) => ExperimentData(row['ID'] as int, row['measurements'] as double, _dateTimeConverter.decode(row['time_measurement'] as int), row['IDExperiment'] as int, row['time_tic'] as int, row['suggested_dose'] as double, row['manual_dose'] as double, (row['selectedIsSuggested'] as int) != 0, _dateTimeConverter.decode(row['time_dose'] as int), row['sum_error'] as double, (row['isDoseAlreadyInserted'] as int) != 0, (row['isModifiedBG'] as int) != 0, (row['isModifiedGIR'] as int) != 0, _dateTimeConverter.decode(row['modificationTime'] as int), _dateTimeConverter.decode(row['deletionTime'] as int), row['version'] as int, (row['isBGinserted'] as int) != 0, (row['isDeleted'] as int) != 0, (row['isBGold'] as int) != 0, (row['isGIRold'] as int) != 0),
         arguments: [idExperiment]);
   }
 
@@ -618,17 +633,14 @@ class _$NoteDao extends NoteDao {
   }
 
   @override
-  Future<List<Note>> findNotesByData(int dataId) async {
-    return _queryAdapter.queryList('SELECT * FROM Notes WHERE dataId = ?1',
-        mapper: (Map<String, Object?> row) => Note(
-            noteId: row['noteId'] as int?,
-            noteText: row['noteText'] as String,
-            noteTime: _dateTimeConverter.decode(row['noteTime'] as int),
-            IDExperiment: row['IDExperiment'] as int?,
-            dataId: row['dataId'] as int?,
-            version: row['version'] as int?,
-            isLinkedToData: (row['isLinkedToData'] as int) != 0),
-        arguments: [dataId]);
+  Future<List<Note>> findNotesByData(
+    int dataId,
+    int experimentId,
+  ) async {
+    return _queryAdapter.queryList(
+        'SELECT * FROM Notes WHERE dataId = ?1 AND isLinkedToData = 1 AND IDExperiment = ?2',
+        mapper: (Map<String, Object?> row) => Note(noteId: row['noteId'] as int?, noteText: row['noteText'] as String, noteTime: _dateTimeConverter.decode(row['noteTime'] as int), IDExperiment: row['IDExperiment'] as int?, dataId: row['dataId'] as int?, version: row['version'] as int?, isLinkedToData: (row['isLinkedToData'] as int) != 0),
+        arguments: [dataId, experimentId]);
   }
 
   @override

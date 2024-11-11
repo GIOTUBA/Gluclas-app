@@ -84,23 +84,13 @@ class _BgChartISOState extends State<BgChartISO> {
               List<ExperimentData> sortedData = snapshot.data!;
               sortedData.sort(
                   (a, b) => a.time_measurement.compareTo(b.time_measurement));
-// Filtra i dati non modificati per BG (version == 1 e isModifiedBG == false)
-//               List<ExperimentData> unmodifiedData = sortedData
-//                   .where((data) =>
-//                       data.version == 1 &&
-//                       !data.isModifiedBG &&
-//                       !data.isDeleted)
-//                   .toList();
-
-// // Filtra i dati modificati per BG (isModifiedBG == true)
-//               List<ExperimentData> modifiedData =
-//                   sortedData.where((data) => data.isModifiedBG).toList();
 
               List<ExperimentData> originalData = sortedData
                   .where((data) =>
                       data.version == 1 &&
                       !data.isModifiedBG &&
-                      !data.isDeleted)
+                      !data.isDeleted &&
+                      !data.isBGold)
                   .toList();
 
               Map<int, ExperimentData> latestModifiedDataMap = {};
@@ -120,6 +110,9 @@ class _BgChartISOState extends State<BgChartISO> {
 
               List<ExperimentData> deletedData =
                   sortedData.where((data) => data.isDeleted).toList();
+
+              List<ExperimentData> oldBGData =
+                  sortedData.where((data) => data.isBGold).toList();
 
               return ZoomableChartISOIV(
                 controller: widget.controller,
@@ -200,7 +193,9 @@ class _BgChartISOState extends State<BgChartISO> {
                         // Dati non modificati e validi (BG != -1)
                         LineChartBarData(
                           spots: originalData
-                              .where((data) => data.measurements != -1)
+                              .where((data) =>
+                                  data.measurements != -88 &&
+                                  data.measurements != -66)
                               .map((data) => FlSpot(
                                   data.time_measurement
                                       .difference(tStart)
@@ -216,6 +211,22 @@ class _BgChartISOState extends State<BgChartISO> {
                         // Dati modificati
                         LineChartBarData(
                           spots: latestModifiedData
+                              .map((data) => FlSpot(
+                                  data.time_measurement
+                                      .difference(tStart)
+                                      .inMinutes
+                                      .toDouble(),
+                                  data.measurements.toDouble()))
+                              .toList(),
+                          isCurved: true,
+                          curveSmoothness: 0.1,
+                          color: Colors.green,
+                          barWidth: 0,
+                        ),
+
+                        // Dati vecchi
+                        LineChartBarData(
+                          spots: oldBGData
                               .map((data) => FlSpot(
                                   data.time_measurement
                                       .difference(tStart)

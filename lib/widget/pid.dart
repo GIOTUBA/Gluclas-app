@@ -108,6 +108,13 @@ class PIDController {
 
   ControlAction calculate(double measurement, double measurement_before,
       double sumError, double Ts) {
+    print("questo è sumError: $sumError");
+    print("questo è measurement_before: $measurement_before");
+    print("questo è measurement: $measurement");
+
+    if (measurement_before == -66) {
+      measurement_before = measurement;
+    }
     double FF = 0;
     if (ogttCurve.isNotEmpty) {
       // loadTimeIndex();
@@ -167,6 +174,8 @@ class PIDController {
     } else {
       sumError = 0;
     }
+
+    print("questo è sumError dopo : $sumError");
     double I = Ki * sumError;
 
     double u;

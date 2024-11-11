@@ -11,6 +11,7 @@ import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_dialog.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso_iv_landing.dart';
 import 'package:gluclas_app/widget/charts/zoomable_chart_iso.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:gluclas_app/language_provider.dart';
@@ -25,6 +26,8 @@ import 'package:gluclas_app/shared_preferences.dart';
 import 'package:fluttertoast/fluttertoast.dart'; // Import the fluttertoast package
 import 'package:ml_linalg/linalg.dart';
 import 'dart:math';
+
+import 'package:shared_preferences/shared_preferences.dart';
 
 // This is the landing page, a transition page between the onboarding and the experiment
 

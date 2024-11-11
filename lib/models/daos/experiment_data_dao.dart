@@ -56,13 +56,18 @@ abstract class ExperimentDataDao {
   Future<ExperimentData?> findLastExperimentDataByIdExp(int idExperiment);
 
   @Query(
-      'SELECT * FROM ExperimentData WHERE IDExperiment = :idExperiment AND isDeleted = 0 ORDER BY ID DESC LIMIT 1')
-  Future<ExperimentData?> findLastExperimentDataByIdExpNotDeleted(
+      'SELECT * FROM ExperimentData WHERE IDExperiment = :idExperiment AND isDeleted = 0 AND isBGold = 0 AND isGIRold = 0 ORDER BY ID DESC LIMIT 1')
+  Future<ExperimentData?> findLastExperimentDataByIdExpNotDeletedNotOld(
       int idExperiment);
 
   @Query(
       'SELECT * FROM ExperimentData WHERE IDExperiment = :idExperiment ORDER BY ID DESC LIMIT 2')
   Future<List<ExperimentData?>> getLastTwoLines(int idExperiment);
+
+  @Query(
+      'SELECT * FROM ExperimentData WHERE IDExperiment = :idExperiment AND isDeleted = 0 AND isBGold = 0 AND isGIRold = 0 ORDER BY ID DESC LIMIT 2')
+  Future<List<ExperimentData?>> getLastTwoLinesNotDeletedNotOld(
+      int idExperiment);
 
   @Query('DELETE FROM ExperimentData WHERE IDExperiment = :idExperiment')
   Future<void> deleteExperimentData(int idExperiment);

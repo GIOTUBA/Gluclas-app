@@ -34,8 +34,8 @@ class DatabaseRepository extends ChangeNotifier {
   }
 
   // Find notes by data ID
-  Future<List<Note>> findNotesByData(int dataId) async {
-    return await database.noteDao.findNotesByData(dataId);
+  Future<List<Note>> findNotesByData(int dataId, int experimentId) async {
+    return await database.noteDao.findNotesByData(dataId, experimentId);
   }
 
   // Find general notes (not linked to specific data)
@@ -87,10 +87,10 @@ class DatabaseRepository extends ChangeNotifier {
         .findExperimentDataNotDeleted(idExperiment);
   }
 
-  Future<int> findLastExperimentDataId(int idExperiment) async {
+  Future<int?> findLastExperimentDataId(int idExperiment) async {
     int? id =
         await database.experimentDataDao.findLastExperimentDataId(idExperiment);
-    return id!;
+    return id;
   }
 
   Future<ExperimentData?> findLastExperimentDataById(
@@ -124,15 +124,21 @@ class DatabaseRepository extends ChangeNotifier {
     return results;
   }
 
-  Future<ExperimentData?> findLastExperimentDataByIdExpNotDeleted(
+  Future<ExperimentData?> findLastExperimentDataByIdExpNotDeletedNotOld(
       int idExperiment) async {
     final results = await database.experimentDataDao
-        .findLastExperimentDataByIdExpNotDeleted(idExperiment);
+        .findLastExperimentDataByIdExpNotDeletedNotOld(idExperiment);
     return results;
   }
 
   Future<List<ExperimentData?>> getLastTwoLines(int idExperiment) async {
     return await database.experimentDataDao.getLastTwoLines(idExperiment);
+  }
+
+  Future<List<ExperimentData?>> getLastTwoLinesNotDeletedNotOld(
+      int idExperiment) async {
+    return await database.experimentDataDao
+        .getLastTwoLinesNotDeletedNotOld(idExperiment);
   }
 
   Future<List<int>> getStoppedExperimentIDs() async {
