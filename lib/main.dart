@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:gluclas_app/auth_provider.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/models/database.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
@@ -10,6 +11,7 @@ import 'package:gluclas_app/screens/language_selection.dart';
 import 'package:gluclas_app/screens/settings.dart';
 import 'package:gluclas_app/shared_preferences.dart';
 import 'package:gluclas_app/theme_modifier.dart';
+import 'package:googleapis/servicemanagement/v1.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 
@@ -43,6 +45,7 @@ Future<void> main() async {
       ChangeNotifierProvider(
         create: (_) => ThemeNotifier(), // Aggiungi il ThemeNotifier
       ),
+      ChangeNotifierProvider(create: (_) => DriveAuthProvider()),
     ],
     child: GluclasApp(),
   ));

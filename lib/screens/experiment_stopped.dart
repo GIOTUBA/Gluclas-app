@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:gluclas_app/auth_provider.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/main.dart';
 import 'package:gluclas_app/models/database.dart';
@@ -22,6 +23,7 @@ import 'package:gluclas_app/widget/confirmation_dialogs.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
+import 'package:googleapis/drive/v2.dart' as drive_v2;
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/entities.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
@@ -32,6 +34,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:gluclas_app/models/entities/note.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:googleapis/drive/v3.dart' as drive;
+import 'package:googleapis_auth/auth_io.dart';
+import 'package:http/http.dart' as http;
 
 // This page shows the choesen experiment stopped, it doesn't have the timer and it doesn't permit to insert new blood glucose values of glucose infusion rates
 
@@ -103,6 +109,9 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
+
+    final driveAuthProvider = Provider.of<DriveAuthProvider>(context);
+    final driveApi = driveAuthProvider.driveApi;
 
     return Scaffold(
         appBar: AppBar(
@@ -326,7 +335,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
                                 double LastMeasurementdb = data!.measurements;
                                 String LastMeasurementdb_string =
-                                    LastMeasurementdb == -1
+                                    LastMeasurementdb == -66
                                         ? "N/A"
                                         : LastMeasurementdb.toStringAsFixed(2);
                                 DateTime LastMeasurementTimedb =
@@ -824,119 +833,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     );
   }
 
-// Funzione per salvare i dati in un file CSV
-
-// // All'interno della tua funzione
-//   Future<void> _exportDataToCSV(ExperimentInfo info, List<ExperimentData> data,
-//       BuildContext context) async {
-//     if (!mounted) return; // Verifica se il widget è montato
-
-//     int IdExp = prefs!.getIdExperiment();
-//     DateTime tStart = info.tStart;
-//     // tStart = DateTime(info.tStart.year, info.tStart.month, info.tStart.day,
-//     //     info.tStart.hour, info.tStart.minute);
-
-//     // Crea i dati per il CSV
-//     List<List<dynamic>> csvData = [
-//       [
-//         'Time from start [min]',
-//         'BG time',
-//         'OGTT BG value [mmol/l]',
-//         'BG [mmol/l]',
-//         'GIR time',
-//         'GIR actual [ml/h]',
-//         'GIR suggested [ml/h]',
-//         'BG Modified',
-//         'GIR Modified'
-//       ],
-//       ...data.map((row) {
-//         int minutesFromStartBG =
-//             row.time_measurement.difference(tStart).inMinutes;
-//         List<double> ogttValues = info.ogtt_curve
-//             .split(',')
-//             .where((value) =>
-//                 double.tryParse(value) != null) // Filtra solo i valori numerici
-//             .map((value) => double.parse(value))
-//             .toList();
-
-//         return [
-//           minutesFromStartBG,
-//           "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
-//           minutesFromStartBG + 10 < ogttValues.length
-//               ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
-//               : "N/A",
-//           row.measurements == -1 ? "Not Available" : row.measurements,
-//           "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
-//           row.manual_dose.toStringAsFixed(0),
-//           row.suggested_dose == -77
-//               ? "suggestion off"
-//               : row.suggested_dose.toStringAsFixed(0),
-//           row.isModifiedBG,
-//           row.isModifiedGIR
-//         ];
-//       })
-//     ];
-
-//     // Converti i dati in formato CSV
-//     String csvString =
-//         const ListToCsvConverter(fieldDelimiter: ';').convert(csvData);
-
-//     // await requestStoragePermission();
-
-//     // Ottieni il percorso della cartella dedicata alla tua app
-//     // Ottieni il percorso della cartella dedicata alla tua app
-//     Directory? directory;
-//     if (Platform.isAndroid) {
-//       directory =
-//           Directory('/storage/emulated/0/Download/ExperimentDataGluclas');
-//     } else {
-//       directory =
-//           await getApplicationDocumentsDirectory(); // Fallback per altre piattaforme
-//     }
-
-//     // Verifica se la directory esiste, altrimenti creala
-//     if (!(await directory!.exists())) {
-//       await directory.create(recursive: true);
-//     }
-
-//     // Definisci il percorso del file
-//     final filePath = '${directory!.path}/experiment_data$IdExp.csv';
-//     File file = File(filePath);
-
-//     await Permission.manageExternalStorage.request();
-
-//     // Verifica se il file esiste già
-//     if (await file.exists()) {
-//       String newFileName =
-//           'experiment_data$IdExp${DateTime.now().millisecondsSinceEpoch}.csv';
-//       file = File('${directory.path}/$newFileName');
-//     }
-
-//     // Scrivi il CSV su file
-//     await file.writeAsString(csvString);
-
-//     // Verifica se il file esiste e mostra un messaggio di conferma
-//     if (await file.exists()) {
-//       if (mounted) {
-//         // Verifica di nuovo che il widget sia ancora montato
-//         ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
-//           SnackBar(
-//             content: Text('Data exported to ${directory.path}'),
-//           ),
-//         );
-//       }
-//     } else {
-//       if (mounted) {
-//         // Verifica che il widget sia montato prima di usare context
-//         ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
-//           SnackBar(
-//             content: Text('Failed to save the file.'),
-//           ),
-//         );
-//       }
-//     }
-//   }
-
   void _showExperimentDataDialog(BuildContext context, int idExperiment) {
     // screen dimensions
     final screenSize = MediaQuery.of(context).size;
@@ -949,6 +845,10 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
+
+    final driveAuthProvider =
+        Provider.of<DriveAuthProvider>(context, listen: false);
+    final driveApi = driveAuthProvider.driveApi;
 
     showDialog(
       context: context,
@@ -1057,9 +957,38 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                               Provider.of<DatabaseRepository>(context,
                                   listen: false),
                               idExperiment)
-                          .then((notes) {
-                        _exportDataToCSVFinalAndCompleteDatabase(
-                            info, data, notes, context);
+                          .then((notes) async {
+                        List<File> files =
+                            await _exportDataToCSVFinalAndCompleteDatabase(
+                                info, data, notes, context);
+                        Fluttertoast.showToast(
+                          msg: "Files exported successfully.",
+                          toastLength: Toast.LENGTH_LONG,
+                          backgroundColor: Colors.green,
+                          textColor: Colors.white,
+                        );
+                        if (driveApi != null) {
+                          try {
+                            await _uploadFilesToDrive(
+                                driveAuthProvider.driveApi!,
+                                files[0],
+                                files[1]);
+                            Fluttertoast.showToast(
+                              msg:
+                                  "Files uploaded successfully to Google Drive.",
+                              toastLength: Toast.LENGTH_LONG,
+                              backgroundColor: Colors.green,
+                              textColor: Colors.white,
+                            );
+                          } catch (e) {
+                            Fluttertoast.showToast(
+                              msg: "Failed to upload files to Google Drive: $e",
+                              toastLength: Toast.LENGTH_LONG,
+                              backgroundColor: Colors.red,
+                              textColor: Colors.white,
+                            );
+                          }
+                        }
                       });
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -1088,12 +1017,12 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     );
   }
 
-  Future<void> _exportDataToCSVFinalAndCompleteDatabase(
+  Future<List<File>> _exportDataToCSVFinalAndCompleteDatabase(
       ExperimentInfo info,
       List<ExperimentData> data,
       List<Note> allNotes,
       BuildContext context) async {
-    if (!mounted || prefs == null) return;
+    if (!mounted || prefs == null) return [];
 
     // Richiedi i permessi prima di procedere
 
@@ -1104,7 +1033,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         backgroundColor: Colors.red,
         textColor: Colors.white,
       );
-      return; // Esci se il permesso non è stato concesso
+      return []; // Esci se il permesso non è stato concesso
     }
 
     int idExp = prefs!.getIdExperiment();
@@ -1135,6 +1064,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         note.dataId!: note
     };
 
+    print("questo è l'ultimo sumerror: ${filteredData.last.sum_error}");
+
     // Funzione per convertire i dati finali in formato CSV
     List<List<dynamic>> prepareCsvDataFinal(
         List<ExperimentData> dataset, List<Note> notes) {
@@ -1164,17 +1095,35 @@ class _ExperimentStopped extends State<ExperimentStopped> {
           return [
             'Data',
             minutesFromStartBG,
-            "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
+            row.measurements == -66
+                ? "Not Available"
+                : row.measurements == -88
+                    ? "Not inserted"
+                    : "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
             minutesFromStartBG + 10 < ogttValues.length
                 ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
                 : "N/A",
-            row.measurements == -1 ? "Not Available" : row.measurements,
-            "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
-            row.manual_dose.toStringAsFixed(0),
+            row.measurements == -66
+                ? "Not Available"
+                : row.measurements == -88
+                    ? "Not inserted"
+                    : row.measurements,
+            row.manual_dose == -77
+                ? "Not Inserted"
+                : row.manual_dose == -88
+                    ? "Not Inserted"
+                    : "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
+            row.manual_dose == -77
+                ? "Not Inserted"
+                : row.manual_dose == -88
+                    ? "Not Inserted"
+                    : row.manual_dose.toStringAsFixed(0),
             row.suggested_dose == -77
-                ? "suggestion off"
-                : row.suggested_dose.toStringAsFixed(0),
-            linkedNoteText ?? ''
+                ? "Suggestion OFF"
+                : row.suggested_dose == -88
+                    ? "Not Inserted"
+                    : row.suggested_dose.toStringAsFixed(0),
+            linkedNoteText ?? '',
           ];
         }),
         ...generalNotes.map((note) {
@@ -1231,7 +1180,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 row.selectedIsSuggested
               ],
               ['ExperimentData', 'time_dose', row.time_dose.toIso8601String()],
-              ['ExperimentData', 'sum_error', row.sum_error],
+              ['ExperimentData', 'sum_error', row.sum_error.toStringAsFixed(1)],
               [
                 'ExperimentData',
                 'isDoseAlreadyInserted',
@@ -1293,22 +1242,44 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     File fileCompleteDatabase = File(filePathCompleteDatabase);
     await fileCompleteDatabase.writeAsString(csvStringCompleteDatabase);
 
-    // Messaggio di conferma
-    if (await fileFinal.exists() && await fileCompleteDatabase.exists()) {
-      Fluttertoast.showToast(
-        msg: "Data exported successfully to ${directory.path}",
-        toastLength: Toast.LENGTH_LONG,
-        backgroundColor: Colors.green,
-        textColor: Colors.white,
-      );
-    } else {
-      Fluttertoast.showToast(
-        msg: "Data export failed.",
-        toastLength: Toast.LENGTH_LONG,
-        backgroundColor: Colors.red,
-        textColor: Colors.white,
-      );
+    return [fileFinal, fileCompleteDatabase];
+  }
+
+  // Funzione per caricare i file su Google Drive
+  Future<void> _uploadFilesToDrive(drive.DriveApi driveApi, File fileFinal,
+      File fileCompleteDatabase) async {
+    // Specifica l'ID della cartella di Google Drive
+    const folderId = '1J_b0COu6l5SEfIaNqz3P4PqG2cZ2hObj';
+
+    // Carica entrambi i file
+    await uploadFileToDrive(driveApi, fileFinal, folderId);
+    await uploadFileToDrive(driveApi, fileCompleteDatabase, folderId);
+  }
+
+// Funzione per caricare un singolo file su Google Drive
+  Future<void> uploadFileToDrive(
+      drive.DriveApi driveApi, File file, String folderId) async {
+    final fileName = file.path.split('/').last;
+    final existingFiles = await driveApi.files.list(
+      q: "'$folderId' in parents and name = '$fileName' and trashed = false",
+      spaces: 'drive',
+    );
+
+    // Elimina i file esistenti con lo stesso nome
+    if (existingFiles.files != null && existingFiles.files!.isNotEmpty) {
+      for (var existingFile in existingFiles.files!) {
+        await driveApi.files.delete(existingFile.id!);
+      }
     }
+
+    // Crea il nuovo file
+    final driveFile = drive.File();
+    driveFile.name = fileName;
+    driveFile.parents = [folderId];
+    await driveApi.files.create(
+      driveFile,
+      uploadMedia: drive.Media(file.openRead(), file.lengthSync()),
+    );
   }
 
   Future<List<ExperimentData>> _fetchExperimentData(
@@ -1441,7 +1412,11 @@ class _ExperimentStopped extends State<ExperimentStopped> {
           return DataRow(
             cells: [
               DataCell(Text(
-                " $minutesFromStartBG (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
+                experimentData.measurements == -66
+                    ? "Not Available"
+                    : experimentData.measurements == -88
+                        ? "Not inserted"
+                        : " $minutesFromStartBG (${experimentData.time_measurement.hour}:${experimentData.time_measurement.minute.toString().padLeft(2, '0')})",
                 style: TextStyle(color: Colors.blueGrey),
               )),
               if (experimentInfo.typeofclamp == ExperimentStringsEn.isoIV)
@@ -1452,33 +1427,41 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                   style: TextStyle(color: Colors.blueGrey),
                 )),
               DataCell(Text(
-                experimentData.measurements == -1
+                experimentData.measurements == -66
                     ? "Not Available"
-                    : experimentData.measurements.toString(),
+                    : experimentData.measurements == -88
+                        ? "Not inserted"
+                        : experimentData.measurements.toString(),
                 style: TextStyle(color: Colors.blueGrey),
               )),
               DataCell(Text(
                 experimentData.manual_dose == -77
                     ? "Not Inserted"
-                    : "$minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
+                    : experimentData.manual_dose == -88
+                        ? "Not Inserted"
+                        : "$minutesFromStartGIR (${experimentData.time_dose.hour}:${experimentData.time_dose.minute.toString().padLeft(2, '0')})",
                 style: TextStyle(color: Colors.blueGrey),
               )),
-              DataCell(Text(
-                experimentData.manual_dose == -77
-                    ? "Not Inserted"
-                    : experimentData.manual_dose.toStringAsFixed(0),
-                style: TextStyle(color: Colors.blueGrey),
-              )),
-              DataCell(Text(
-                experimentData.suggested_dose == -77
-                    ? isEnglish
-                        ? ExperimentStringsEn.suggestionOFF
-                        : isItalian
-                            ? ExperimentStringsIt.suggestionOFF
-                            : ExperimentStringsDe.suggestionOFF
-                    : experimentData.suggested_dose.toStringAsFixed(0),
-                style: TextStyle(color: Colors.blueGrey),
-              )),
+              DataCell(
+                Text(
+                  experimentData.manual_dose == -77
+                      ? "Not Inserted"
+                      : experimentData.manual_dose == -88
+                          ? "Not Inserted"
+                          : experimentData.manual_dose.toStringAsFixed(0),
+                  style: TextStyle(color: Colors.blueGrey),
+                ),
+              ),
+              DataCell(
+                Text(
+                  experimentData.suggested_dose == -77
+                      ? "Suggestion OFF"
+                      : experimentData.suggested_dose == -88
+                          ? "Not Inserted"
+                          : experimentData.suggested_dose.toStringAsFixed(0),
+                  style: TextStyle(color: Colors.blueGrey),
+                ),
+              ),
               DataCell(
                 FutureBuilder<List<Note>>(
                   future: Provider.of<DatabaseRepository>(context,
@@ -1562,6 +1545,15 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                       }
 
                       List<Note> notes = snapshot.data!;
+                      notes.sort((a, b) {
+                        int minutesFromStartA = a.noteTime
+                            .difference(experimentStartTime)
+                            .inMinutes;
+                        int minutesFromStartB = b.noteTime
+                            .difference(experimentStartTime)
+                            .inMinutes;
+                        return minutesFromStartA.compareTo(minutesFromStartB);
+                      });
 
                       return ConstrainedBox(
                         constraints: BoxConstraints(
@@ -1692,5 +1684,19 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         );
       },
     );
+  }
+}
+
+// Classe helper per creare un client autenticato
+class GoogleAuthClient extends http.BaseClient {
+  final Map<String, String> _headers;
+  final http.Client _client = http.Client();
+
+  GoogleAuthClient(this._headers);
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    request.headers.addAll(_headers);
+    return _client.send(request);
   }
 }

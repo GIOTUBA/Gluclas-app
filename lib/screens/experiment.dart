@@ -7,6 +7,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:floor/floor.dart';
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/app_provider.dart';
+import 'package:gluclas_app/auth_provider.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/models/daos/experiment_data_dao.dart';
 import 'package:gluclas_app/models/entities/note.dart';
@@ -114,10 +115,6 @@ class _Experiment extends State<Experiment> {
   late int timeFromStart = 0; // Tempo dall'inizio dell'esperimento
 
   // Inizializza GoogleSignIn con l'ambito per Drive
-  final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: [drive.DriveApi.driveFileScope],
-  );
-  GoogleSignInAccount? _googleUser;
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -138,7 +135,6 @@ class _Experiment extends State<Experiment> {
       pidController = PIDController(0, 0, 0, 0, 5, 0);
       _fetchTimeFromStart();
       // _startTimer();
-      _googleUser = _googleSignIn.currentUser;
     });
   }
 
@@ -263,6 +259,9 @@ class _Experiment extends State<Experiment> {
     final isEnglish = languageProvider!.currentLanguage == 'en';
     final isItalian = languageProvider!.currentLanguage == 'it';
     final isGerman = languageProvider!.currentLanguage == 'de';
+
+    final driveAuthProvider = Provider.of<DriveAuthProvider>(context);
+    final driveApi = driveAuthProvider.driveApi;
 
     return Scaffold(
         key: _scaffoldKey,
@@ -643,12 +642,20 @@ class _Experiment extends State<Experiment> {
                                                                             setState(() {});
 
                                                                             // Esporta i dati ogni 5 minuti con le note
-                                                                            await _exportDataToCSVFinalAndCompleteDatabase(
+                                                                            List<File>
+                                                                                files =
+                                                                                await _exportDataToCSVFinalAndCompleteDatabase(
                                                                               info!,
                                                                               data,
                                                                               notes, // Aggiungi le note all'export
                                                                               context,
                                                                             );
+
+                                                                            if (driveApi !=
+                                                                                null) {
+                                                                              await _uploadFilesToDrive(driveApi, files[0], files[1]);
+                                                                            }
+
                                                                             doseWithoutBG =
                                                                                 false;
                                                                           },
@@ -5492,6 +5499,16 @@ class _Experiment extends State<Experiment> {
                       }
 
                       List<Note> notes = snapshot.data!;
+                      // Ordina le note
+                      notes.sort((a, b) {
+                        int minutesFromStartA = a.noteTime
+                            .difference(experimentStartTime)
+                            .inMinutes;
+                        int minutesFromStartB = b.noteTime
+                            .difference(experimentStartTime)
+                            .inMinutes;
+                        return minutesFromStartA.compareTo(minutesFromStartB);
+                      });
 
                       return ConstrainedBox(
                         constraints: BoxConstraints(
@@ -5629,12 +5646,12 @@ class _Experiment extends State<Experiment> {
     }
   }
 
-  Future<void> _exportDataToCSVFinalAndCompleteDatabase(
+  Future<List<File>> _exportDataToCSVFinalAndCompleteDatabase(
       ExperimentInfo info,
       List<ExperimentData> data,
       List<Note> allNotes,
       BuildContext context) async {
-    if (!mounted || prefs == null) return;
+    if (!mounted || prefs == null) return [];
 
     // Richiedi i permessi prima di procedere
 
@@ -5645,7 +5662,7 @@ class _Experiment extends State<Experiment> {
         backgroundColor: Colors.red,
         textColor: Colors.white,
       );
-      return; // Esci se il permesso non è stato concesso
+      return []; // Esci se il permesso non è stato concesso
     }
 
     int idExp = prefs!.getIdExperiment();
@@ -5698,7 +5715,6 @@ class _Experiment extends State<Experiment> {
           'GIR actual [ml/h]',
           'GIR suggested [ml/h]',
           'Note'
-              'sum_error'
         ],
         ...dataset.map((row) {
           int minutesFromStartBG =
@@ -5708,22 +5724,35 @@ class _Experiment extends State<Experiment> {
           return [
             'Data',
             minutesFromStartBG,
-            "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
+            row.measurements == -66
+                ? "Not Available"
+                : row.measurements == -88
+                    ? "Not inserted"
+                    : "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
             minutesFromStartBG + 10 < ogttValues.length
                 ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
                 : "N/A",
-            row.measurements == -66 ? "Not Available" : row.measurements,
-            row.manual_dose == -88
+            row.measurements == -66
+                ? "Not Available"
+                : row.measurements == -88
+                    ? "Not inserted"
+                    : row.measurements,
+            row.manual_dose == -77
                 ? "Not Inserted"
-                : "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
-            row.manual_dose == -88
+                : row.manual_dose == -88
+                    ? "Not Inserted"
+                    : "${row.time_dose.hour}:${row.time_dose.minute.toString().padLeft(2, '0')}",
+            row.manual_dose == -77
                 ? "Not Inserted"
-                : row.manual_dose.toStringAsFixed(0),
+                : row.manual_dose == -88
+                    ? "Not Inserted"
+                    : row.manual_dose.toStringAsFixed(0),
             row.suggested_dose == -77
-                ? "suggestion OFF"
-                : row.suggested_dose.toStringAsFixed(0),
+                ? "Suggestion OFF"
+                : row.suggested_dose == -88
+                    ? "Not Inserted"
+                    : row.suggested_dose.toStringAsFixed(0),
             linkedNoteText ?? '',
-            row.sum_error.toStringAsFixed(1)
           ];
         }),
         ...generalNotes.map((note) {
@@ -5841,5 +5870,44 @@ class _Experiment extends State<Experiment> {
         '${directory.path}/CompleteDatabase${idExp}.csv';
     File fileCompleteDatabase = File(filePathCompleteDatabase);
     await fileCompleteDatabase.writeAsString(csvStringCompleteDatabase);
+
+    return [fileFinal, fileCompleteDatabase];
+  }
+
+  // Funzione per caricare i file su Google Drive
+  Future<void> _uploadFilesToDrive(drive.DriveApi driveApi, File fileFinal,
+      File fileCompleteDatabase) async {
+    // Specifica l'ID della cartella di Google Drive
+    const folderId = '1J_b0COu6l5SEfIaNqz3P4PqG2cZ2hObj';
+
+    // Carica entrambi i file
+    await uploadFileToDrive(driveApi, fileFinal, folderId);
+    await uploadFileToDrive(driveApi, fileCompleteDatabase, folderId);
+  }
+
+// Funzione per caricare un singolo file su Google Drive
+  Future<void> uploadFileToDrive(
+      drive.DriveApi driveApi, File file, String folderId) async {
+    final fileName = file.path.split('/').last;
+    final existingFiles = await driveApi.files.list(
+      q: "'$folderId' in parents and name = '$fileName' and trashed = false",
+      spaces: 'drive',
+    );
+
+    // Elimina i file esistenti con lo stesso nome
+    if (existingFiles.files != null && existingFiles.files!.isNotEmpty) {
+      for (var existingFile in existingFiles.files!) {
+        await driveApi.files.delete(existingFile.id!);
+      }
+    }
+
+    // Crea il nuovo file
+    final driveFile = drive.File();
+    driveFile.name = fileName;
+    driveFile.parents = [folderId];
+    await driveApi.files.create(
+      driveFile,
+      uploadMedia: drive.Media(file.openRead(), file.lengthSync()),
+    );
   }
 }
