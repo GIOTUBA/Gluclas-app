@@ -75,68 +75,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> checkAndAuthenticateWithGoogle() async {
-    final prefs = await SharedPreferences.getInstance();
-    isAuthenticated = prefs.getBool('isAuthenticated') ?? false;
-
-    if (!isAuthenticated) {
-      // Se non è autenticato, esegui l'autenticazione
-      await authenticateWithGoogle();
-    }
-  }
-
-  Future<void> authenticateWithGoogle() async {
-    final googleSignIn = GoogleSignIn(
-      scopes: [drive.DriveApi.driveFileScope],
-    );
-
-    try {
-      GoogleSignInAccount? account = await googleSignIn.signIn();
-      if (account == null) {
-        // Mostra un messaggio di errore se l'utente ha annullato l'accesso
-        Fluttertoast.showToast(
-          msg: "Google Drive authentication failed.",
-          toastLength: Toast.LENGTH_SHORT,
-          backgroundColor: Colors.red,
-          textColor: Colors.white,
-        );
-        return;
-      }
-
-      // Ottieni le intestazioni di autenticazione
-      final authHeaders = await account.authHeaders;
-
-      // Crea un client autenticato
-      final httpClient = GoogleAuthClient(authHeaders);
-
-      // Inizializza l'API di Google Drive con il client autenticato
-      drive.DriveApi driveApi = drive.DriveApi(httpClient);
-
-      // Mostra un messaggio di conferma se l'autenticazione ha successo
-      Fluttertoast.showToast(
-        msg: "Successfully authenticated with Google Drive!",
-        toastLength: Toast.LENGTH_SHORT,
-        backgroundColor: Colors.green,
-        textColor: Colors.white,
-      );
-      final prefs = await SharedPreferences.getInstance();
-      prefs.setBool('isAuthenticated', true);
-
-      // Salva l'oggetto DriveApi in modo che sia disponibile per altre pagine
-      setState(() {
-        _driveApi = driveApi;
-      });
-    } catch (e) {
-      // Mostra un messaggio di errore se c'è un problema con l'autenticazione
-      Fluttertoast.showToast(
-        msg: "An error occurred during authentication: $e",
-        toastLength: Toast.LENGTH_LONG,
-        backgroundColor: Colors.red,
-        textColor: Colors.white,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     // screen dimensions

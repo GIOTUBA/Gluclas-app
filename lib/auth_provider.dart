@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
@@ -45,6 +46,9 @@ class DriveAuthProvider extends ChangeNotifier {
       // Inizializza l'API di Google Drive con il client autenticato
       _driveApi = drive.DriveApi(httpClient);
       _isAuthenticated = true;
+      Fluttertoast.showToast(
+          msg: 'Logged into Google Drive as ${account.email}',
+          backgroundColor: Colors.green);
       notifyListeners();
     } catch (e) {
       _isAuthenticated = false;

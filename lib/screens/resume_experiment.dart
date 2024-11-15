@@ -57,6 +57,8 @@ class _ResumeExperimentPageState extends State<ResumeExperimentPage> {
       var databaseRepository =
           Provider.of<DatabaseRepository>(context, listen: false);
 
+      var prefs = Provider.of<Preferences>(context, listen: false);
+
       int experimentId = int.parse(csvData
           .firstWhere(
             (row) => row[0] == 'ExperimentInfo' && row[1] == 'ID',
@@ -94,6 +96,8 @@ class _ResumeExperimentPageState extends State<ResumeExperimentPage> {
           'true';
       if (isStopped) {
         Navigator.pushNamed(context, ExperimentStopped.routename);
+
+        prefs.saveIsExperiment(false);
       } else {
         Navigator.pushNamed(context, Experiment.routename);
       }
@@ -146,6 +150,14 @@ class _ResumeExperimentPageState extends State<ResumeExperimentPage> {
     );
   }
 
+  bool parseBool(dynamic value) {
+    if (value is bool) return value;
+    if (value is String) {
+      return value.toLowerCase() == 'true' || value == '1';
+    }
+    return false;
+  }
+
   Future<void> _populateDatabase(List<List<dynamic>> csvData,
       DatabaseRepository databaseRepository, BuildContext context) async {
     ExperimentInfo? experimentInfo;
@@ -171,8 +183,10 @@ class _ResumeExperimentPageState extends State<ResumeExperimentPage> {
       } else if (tableName == 'ExperimentData') {
         experimentDataFields[field] = value;
 
-        if (field == 'isDeleted') {
+        if (field == 'isGIRold') {
           try {
+            print("Importando ExperimentData: $experimentDataFields");
+
             ExperimentData experimentData = ExperimentData(
               int.parse(experimentDataFields['ID'].toString()),
               double.parse(experimentDataFields['measurements'].toString()),
@@ -182,22 +196,25 @@ class _ResumeExperimentPageState extends State<ResumeExperimentPage> {
               int.parse(experimentDataFields['time_tic'].toString()),
               double.parse(experimentDataFields['suggested_dose'].toString()),
               double.parse(experimentDataFields['manual_dose'].toString()),
-              experimentDataFields['selectedIsSuggested'].toString() == 'true',
+              parseBool(experimentDataFields['selectedIsSuggested']),
               DateTime.parse(experimentDataFields['time_dose'].toString()),
               double.parse(experimentDataFields['sum_error'].toString()),
-              experimentDataFields['isDoseAlreadyInserted'].toString() ==
-                  'true',
-              experimentDataFields['isModifiedBG'].toString() == 'true',
-              experimentDataFields['isModifiedGIR'].toString() == 'true',
+              parseBool(experimentDataFields['isDoseAlreadyInserted']),
+              parseBool(experimentDataFields['isModifiedBG']),
+              parseBool(experimentDataFields['isModifiedGIR']),
               DateTime.parse(
                   experimentDataFields['modificationTime'].toString()),
               DateTime.parse(experimentDataFields['deletionTime'].toString()),
               int.parse(experimentDataFields['version'].toString()),
-              experimentDataFields['isBGinserted'].toString() == 'true',
-              experimentDataFields['isDeleted'].toString() == 'true',
-              experimentDataFields['isBGold'].toString() == 'true',
-              experimentDataFields['isGIRold'].toString() == 'true',
+              parseBool(experimentDataFields['isBGinserted']),
+              parseBool(experimentDataFields['isDeleted']),
+              parseBool(experimentDataFields['isBGold']),
+              parseBool(experimentDataFields['isGIRold']),
             );
+
+            print(
+                "isBGold: ${experimentData.isBGold}, isGIRold: ${experimentData.isGIRold}");
+
             experimentDataList.add(experimentData);
           } catch (e) {
             print("Errore nel parsing di ExperimentData: $e");
@@ -224,7 +241,7 @@ class _ResumeExperimentPageState extends State<ResumeExperimentPage> {
               version: noteFields['version'] != null
                   ? int.tryParse(noteFields['version'].toString())
                   : null,
-              isLinkedToData: noteFields['isLinkedToData'].toString() == 'true',
+              isLinkedToData: parseBool(noteFields['isLinkedToData']),
             );
             notesList.add(note);
           } catch (e) {
@@ -235,18 +252,15 @@ class _ResumeExperimentPageState extends State<ResumeExperimentPage> {
       }
     }
 
-    // Controlla se esiste già un esperimento con questo ID
-    int experimentId = int.parse(experimentInfoFields['ID'].toString());
-
     // Inserisci ExperimentInfo
     if (experimentInfoFields.isNotEmpty) {
       experimentInfo = ExperimentInfo(
-        experimentId,
+        int.parse(experimentInfoFields['ID'].toString()),
         experimentInfoFields['pzId'].toString(),
         experimentInfoFields['pzgender'].toString(),
         int.parse(experimentInfoFields['ticGlobal'].toString()),
         DateTime.parse(experimentInfoFields['tStart'].toString()),
-        experimentInfoFields['stopped'].toString() == 'true',
+        parseBool(experimentInfoFields['stopped']),
         int.parse(experimentInfoFields['pzage'].toString()),
         double.parse(experimentInfoFields['pzweight'].toString()),
         double.parse(experimentInfoFields['pzheight'].toString()),
@@ -273,19 +287,5 @@ class _ResumeExperimentPageState extends State<ResumeExperimentPage> {
     Provider.of<Preferences>(context, listen: false)
         .saveIdExperiment(int.parse(experimentInfoFields['ID'].toString()));
     Provider.of<Preferences>(context, listen: false).setSuggestionOn(false);
-  }
-}
-
-// Classe helper per creare un client autenticato
-class GoogleAuthClient extends http.BaseClient {
-  final Map<String, String> _headers;
-  final http.Client _client = http.Client();
-
-  GoogleAuthClient(this._headers);
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) {
-    request.headers.addAll(_headers);
-    return _client.send(request);
   }
 }
