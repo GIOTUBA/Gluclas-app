@@ -111,7 +111,7 @@ class _ResumeExperimentPageState extends State<ResumeExperimentPage> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const Text(
-              'Upload a "CompleteDatabase" file to resume the ongoing experiment. Use this option only if you were using the app on another device.',
+              'Upload a "CompleteDatabase" file to resume the ongoing experiment. Use this option only if you were using the app on another device, or if the app completely crashed and you cannot resume the experiment via the "ongoing experiments" button .',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16.0,

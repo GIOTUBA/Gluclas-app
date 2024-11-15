@@ -166,9 +166,8 @@ class PIDController {
 
     // Azione Integrativa
     if (Ts <= 20) {
+      sumError += (reference - 0.5 * (measurement + measurement_before)) * Ts;
       // sumError += error * Ts;
-      // sumError += (reference - 0.5 * (measurement + measurement_before)) * Ts;
-      sumError += error * Ts;
       sumError = max(0, sumError);
       sumError =
           min(sumError, 10000); // Limita l'integrale per evitare il windup
