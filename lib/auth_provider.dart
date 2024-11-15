@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 // Classe per creare un client autenticato
 class GoogleAuthClient extends http.BaseClient {
@@ -48,6 +49,24 @@ class DriveAuthProvider extends ChangeNotifier {
     } catch (e) {
       _isAuthenticated = false;
       notifyListeners();
+    }
+
+    // Salva lo stato di autenticazione in SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    prefs.setBool('isAuthenticated', true);
+  }
+
+  Future<void> loadAuthentication() async {
+    final prefs = await SharedPreferences.getInstance();
+    bool wasAuthenticated = prefs.getBool('isAuthenticated') ?? false;
+
+    if (wasAuthenticated) {
+      try {
+        // Prova a ri-autenticare l'utente
+        await authenticate();
+      } catch (e) {
+        _isAuthenticated = false;
+      }
     }
   }
 }

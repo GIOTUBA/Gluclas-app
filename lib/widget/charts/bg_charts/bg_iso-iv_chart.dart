@@ -67,12 +67,6 @@ class _BgChartISOState extends State<BgChartISO> {
   @override
   Widget build(BuildContext context) {
     return Consumer<DatabaseRepository>(builder: (context, dbr, child) {
-      double minY = referenceCurve_values.isNotEmpty
-          ? referenceCurve_values.reduce((a, b) => a < b ? a : b) - 10 / 18
-          : 0;
-      double maxY = referenceCurve_values.isNotEmpty
-          ? referenceCurve_values.reduce((a, b) => a > b ? a : b) + 20 / 18
-          : 10 / 18;
       var prefs = Provider.of<Preferences>(context, listen: false);
       int idExp = prefs.getIdExperiment();
 
@@ -111,8 +105,9 @@ class _BgChartISOState extends State<BgChartISO> {
               List<ExperimentData> deletedData =
                   sortedData.where((data) => data.isDeleted).toList();
 
-              List<ExperimentData> oldBGData =
-                  sortedData.where((data) => data.isBGold).toList();
+              List<ExperimentData> oldBGData = sortedData
+                  .where((data) => data.isBGold && data.measurements != -88)
+                  .toList();
 
               return ZoomableChartISOIV(
                 controller: widget.controller,

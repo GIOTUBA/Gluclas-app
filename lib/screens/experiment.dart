@@ -121,6 +121,7 @@ class _Experiment extends State<Experiment> {
   Preferences? prefs;
   LanguageProvider? languageProvider;
   DatabaseRepository? databaseRepository;
+  DriveAuthProvider? driveAuthProvider;
 
   @override
   void initState() {
@@ -134,6 +135,9 @@ class _Experiment extends State<Experiment> {
       repository = Provider.of<DatabaseRepository>(context, listen: false);
       pidController = PIDController(0, 0, 0, 0, 5, 0);
       _fetchTimeFromStart();
+      driveAuthProvider =
+          Provider.of<DriveAuthProvider>(context, listen: false);
+      driveAuthProvider!.loadAuthentication();
       // _startTimer();
     });
   }
@@ -259,9 +263,6 @@ class _Experiment extends State<Experiment> {
     final isEnglish = languageProvider!.currentLanguage == 'en';
     final isItalian = languageProvider!.currentLanguage == 'it';
     final isGerman = languageProvider!.currentLanguage == 'de';
-
-    final driveAuthProvider = Provider.of<DriveAuthProvider>(context);
-    final driveApi = driveAuthProvider.driveApi;
 
     return Scaffold(
         key: _scaffoldKey,
@@ -651,10 +652,20 @@ class _Experiment extends State<Experiment> {
                                                                               context,
                                                                             );
 
-                                                                            if (driveApi !=
-                                                                                null) {
-                                                                              await _uploadFilesToDrive(driveApi, files[0], files[1]);
+                                                                            if (driveAuthProvider!.isAuthenticated) {
+                                                                              try {
+                                                                                await _uploadFilesToDrive(driveAuthProvider!.driveApi!, files[0], files[1]);
+                                                                              } catch (e) {
+                                                                                print("NOT SAVED IN GOOGLE DRIVE");
+                                                                              }
                                                                             }
+
+                                                                            // if (driveApi !=
+                                                                            //     null) {
+                                                                            //   await _uploadFilesToDrive(driveApi, files[0], files[1]);
+                                                                            // } else {
+                                                                            //   print("driveApi is null");
+                                                                            // }
 
                                                                             doseWithoutBG =
                                                                                 false;
@@ -5829,7 +5840,9 @@ class _Experiment extends State<Experiment> {
               ],
               ['ExperimentData', 'version', row.version],
               ['ExperimentData', 'isBGinserted', row.isBGinserted],
-              ['ExperimentData', 'isDeleted', row.isDeleted]
+              ['ExperimentData', 'isDeleted', row.isDeleted],
+              ['ExperimentData', 'isBGold', row.isBGold],
+              ['ExperimentData', 'isGIRold', row.isGIRold],
             ]),
         ...notes.expand((note) => [
               ['Notes', 'noteId', note.noteId],

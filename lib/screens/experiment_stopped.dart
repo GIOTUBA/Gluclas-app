@@ -72,12 +72,16 @@ class _ExperimentStopped extends State<ExperimentStopped> {
   bool scelgoio = false;
 
   Preferences? prefs;
+  DriveAuthProvider? driveAuthProvider;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // <- default icon name is @mipmap/ic_launcher
+      driveAuthProvider =
+          Provider.of<DriveAuthProvider>(context, listen: false);
+      driveAuthProvider!.loadAuthentication();
     });
   }
 
@@ -109,9 +113,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     final isEnglish = languageProvider.currentLanguage == 'en';
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
-
-    final driveAuthProvider = Provider.of<DriveAuthProvider>(context);
-    final driveApi = driveAuthProvider.driveApi;
 
     return Scaffold(
         appBar: AppBar(
@@ -967,7 +968,7 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                           backgroundColor: Colors.green,
                           textColor: Colors.white,
                         );
-                        if (driveApi != null) {
+                        if (driveAuthProvider.isAuthenticated) {
                           try {
                             await _uploadFilesToDrive(
                                 driveAuthProvider.driveApi!,
@@ -1200,7 +1201,9 @@ class _ExperimentStopped extends State<ExperimentStopped> {
               ],
               ['ExperimentData', 'version', row.version],
               ['ExperimentData', 'isBGinserted', row.isBGinserted],
-              ['ExperimentData', 'isDeleted', row.isDeleted]
+              ['ExperimentData', 'isDeleted', row.isDeleted],
+              ['ExperimentData', 'isBGold', row.isBGold],
+              ['ExperimentData', 'isGIRold', row.isGIRold],
             ]),
         ...notes.expand((note) => [
               ['Notes', 'noteId', note.noteId],
@@ -1329,6 +1332,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     }
 
     List<ExperimentData> filteredData = latestDataMap.values.toList();
+    filteredData
+        .sort((a, b) => a.time_measurement.compareTo(b.time_measurement));
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
