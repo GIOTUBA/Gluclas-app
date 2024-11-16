@@ -3935,6 +3935,9 @@ class _Experiment extends State<Experiment> {
       noteController.text = existingNotes.first.noteText;
     }
 
+    bool isOldGIR = experimentData.measurements == -88;
+    bool isOldBG = experimentData.manual_dose == -88;
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -3945,31 +3948,35 @@ class _Experiment extends State<Experiment> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
-                  controller: bgTimeController,
-                  decoration: InputDecoration(labelText: "BG Time (min)"),
-                  keyboardType: TextInputType.number,
-                  scrollPadding: EdgeInsets.all(20.0),
-                ),
-                TextField(
-                  controller: bgController,
-                  decoration: InputDecoration(labelText: "BG (mmol/l)"),
-                  keyboardType: TextInputType.number,
-                  scrollPadding: EdgeInsets.all(20.0),
-                ),
-                TextField(
-                  controller: girTimeController,
-                  decoration: InputDecoration(labelText: "GIR Time (min)"),
-                  keyboardType: TextInputType.number,
-                  scrollPadding: EdgeInsets.all(20.0),
-                ),
-                TextField(
-                  controller: administeredGIRController,
-                  decoration:
-                      InputDecoration(labelText: "Administered GIR (ml/h)"),
-                  keyboardType: TextInputType.number,
-                  scrollPadding: EdgeInsets.all(20.0),
-                ),
+                if (!isOldGIR) ...[
+                  TextField(
+                    controller: bgTimeController,
+                    decoration: InputDecoration(labelText: "BG Time (min)"),
+                    keyboardType: TextInputType.number,
+                    scrollPadding: EdgeInsets.all(20.0),
+                  ),
+                  TextField(
+                    controller: bgController,
+                    decoration: InputDecoration(labelText: "BG (mmol/l)"),
+                    keyboardType: TextInputType.number,
+                    scrollPadding: EdgeInsets.all(20.0),
+                  ),
+                ],
+                if (!isOldBG) ...[
+                  TextField(
+                    controller: girTimeController,
+                    decoration: InputDecoration(labelText: "GIR Time (min)"),
+                    keyboardType: TextInputType.number,
+                    scrollPadding: EdgeInsets.all(20.0),
+                  ),
+                  TextField(
+                    controller: administeredGIRController,
+                    decoration:
+                        InputDecoration(labelText: "Administered GIR (ml/h)"),
+                    keyboardType: TextInputType.number,
+                    scrollPadding: EdgeInsets.all(20.0),
+                  ),
+                ],
                 TextField(
                   controller: noteController,
                   decoration: InputDecoration(labelText: "Note"),
@@ -4021,51 +4028,59 @@ class _Experiment extends State<Experiment> {
                   int girTime = int.parse(girTimeController.text);
 
                   // Check dei valori
-                  if (newMeasurements < 20 / 18 || newMeasurements > 400 / 18) {
-                    Fluttertoast.showToast(
-                      msg: ExperimentStringsEn.outOfRange,
-                      toastLength: Toast.LENGTH_SHORT,
-                      gravity: ToastGravity.BOTTOM,
-                      backgroundColor: GluclasAppThemeData.errorColor,
-                      textColor: GluclasAppThemeData.tertiaryColor,
-                      fontSize: GluclasAppThemeData.smallFontSize,
-                    );
-                    return;
+                  if (!isOldGIR) {
+                    if (newMeasurements < 20 / 18 ||
+                        newMeasurements > 400 / 18) {
+                      Fluttertoast.showToast(
+                        msg: ExperimentStringsEn.outOfRange,
+                        toastLength: Toast.LENGTH_SHORT,
+                        gravity: ToastGravity.BOTTOM,
+                        backgroundColor: GluclasAppThemeData.errorColor,
+                        textColor: GluclasAppThemeData.tertiaryColor,
+                        fontSize: GluclasAppThemeData.smallFontSize,
+                      );
+                      return;
+                    }
                   }
-                  if (newManualDose < 0) {
-                    Fluttertoast.showToast(
-                      msg: "GIR value must be greater than 0",
-                      toastLength: Toast.LENGTH_SHORT,
-                      gravity: ToastGravity.BOTTOM,
-                      backgroundColor: GluclasAppThemeData.errorColor,
-                      textColor: GluclasAppThemeData.tertiaryColor,
-                      fontSize: GluclasAppThemeData.smallFontSize,
-                    );
-                    return;
+                  if (!isOldBG) {
+                    if (newManualDose < 0) {
+                      Fluttertoast.showToast(
+                        msg: "GIR value must be greater than 0",
+                        toastLength: Toast.LENGTH_SHORT,
+                        gravity: ToastGravity.BOTTOM,
+                        backgroundColor: GluclasAppThemeData.errorColor,
+                        textColor: GluclasAppThemeData.tertiaryColor,
+                        fontSize: GluclasAppThemeData.smallFontSize,
+                      );
+                      return;
+                    }
                   }
-                  if (bgTime < -10 || bgTime > 300) {
-                    Fluttertoast.showToast(
-                      msg: ExperimentStringsEn.invalidTimeRange,
-                      toastLength: Toast.LENGTH_SHORT,
-                      gravity: ToastGravity.BOTTOM,
-                      backgroundColor: GluclasAppThemeData.errorColor,
-                      textColor: GluclasAppThemeData.tertiaryColor,
-                      fontSize: GluclasAppThemeData.smallFontSize,
-                    );
-                    return;
+                  if (!isOldGIR) {
+                    if (bgTime < -10 || bgTime > 300) {
+                      Fluttertoast.showToast(
+                        msg: ExperimentStringsEn.invalidTimeRange,
+                        toastLength: Toast.LENGTH_SHORT,
+                        gravity: ToastGravity.BOTTOM,
+                        backgroundColor: GluclasAppThemeData.errorColor,
+                        textColor: GluclasAppThemeData.tertiaryColor,
+                        fontSize: GluclasAppThemeData.smallFontSize,
+                      );
+                      return;
+                    }
                   }
-                  if (girTime < -10 || girTime > 300) {
-                    Fluttertoast.showToast(
-                      msg: ExperimentStringsEn.invalidTimeRange,
-                      toastLength: Toast.LENGTH_SHORT,
-                      gravity: ToastGravity.BOTTOM,
-                      backgroundColor: GluclasAppThemeData.errorColor,
-                      textColor: GluclasAppThemeData.tertiaryColor,
-                      fontSize: GluclasAppThemeData.smallFontSize,
-                    );
-                    return;
+                  if (!isOldBG) {
+                    if (girTime < -10 || girTime > 300) {
+                      Fluttertoast.showToast(
+                        msg: ExperimentStringsEn.invalidTimeRange,
+                        toastLength: Toast.LENGTH_SHORT,
+                        gravity: ToastGravity.BOTTOM,
+                        backgroundColor: GluclasAppThemeData.errorColor,
+                        textColor: GluclasAppThemeData.tertiaryColor,
+                        fontSize: GluclasAppThemeData.smallFontSize,
+                      );
+                      return;
+                    }
                   }
-
                   // Aggiornamento dei dati con i valori modificati
                   DateTime newTimeMeasurement =
                       tStart.add(Duration(minutes: bgTime));
@@ -4105,8 +4120,8 @@ class _Experiment extends State<Experiment> {
                           experimentData.version + 1,
                           isBGinserted,
                           experimentData.isDeleted,
-                          false,
-                          false),
+                          experimentData.isBGold,
+                          experimentData.isGIRold),
                     );
                   }
 
