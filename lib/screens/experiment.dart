@@ -5746,6 +5746,8 @@ class _Experiment extends State<Experiment> {
     }
 
     List<ExperimentData> filteredData = latestDataMap.values.toList();
+    filteredData
+        .sort((a, b) => a.time_measurement.compareTo(b.time_measurement));
 
     // Separa le note in generali e linkate ai dati
     List<Note> generalNotes =

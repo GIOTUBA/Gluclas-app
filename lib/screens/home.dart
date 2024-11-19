@@ -58,6 +58,8 @@ class _HomePageState extends State<HomePage> {
         Provider.of<DriveAuthProvider>(context, listen: false);
     if (!driveAuthProvider.isAuthenticated) {
       driveAuthProvider.authenticate();
+    } else {
+      driveAuthProvider.loadAuthentication();
     }
   }
 

@@ -1088,6 +1088,8 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     }
 
     List<ExperimentData> filteredData = latestDataMap.values.toList();
+    filteredData
+        .sort((a, b) => a.time_measurement.compareTo(b.time_measurement));
 
     // Separa le note in generali e linkate ai dati
     List<Note> generalNotes =
@@ -1650,11 +1652,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
   void _showNoteDetailDialog(
       BuildContext context, Note note, int minutesFromStart) {
-    final databaseRepository =
-        Provider.of<DatabaseRepository>(context, listen: false);
-    final TextEditingController noteController =
-        TextEditingController(text: note.noteText);
-
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -1665,14 +1662,11 @@ class _ExperimentStopped extends State<ExperimentStopped> {
             children: [
               Text("Time: $minutesFromStart min"),
               SizedBox(height: 8),
-              Text("Edit Note:"),
+              Text("Note:"),
               SizedBox(height: 4),
-              TextField(
-                controller: noteController,
-                maxLines: 4,
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(),
-                ),
+              Text(
+                note.noteText,
+                style: TextStyle(fontSize: 16),
               ),
             ],
           ),
@@ -1682,43 +1676,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 Navigator.of(context).pop(); // Chiude il dialog senza modifiche
               },
               child: Text("Close"),
-            ),
-            TextButton(
-              onPressed: () async {
-                // Crea una nuova istanza della nota con i dettagli aggiornati
-                await databaseRepository.updateNote(
-                  Note(
-                    noteId: note.noteId,
-                    noteText: noteController.text,
-                    noteTime: DateTime.now(), // Aggiorna l'orario alla modifica
-                    IDExperiment: note.IDExperiment,
-                    dataId: note.dataId,
-                    isLinkedToData: note.isLinkedToData,
-                  ),
-                );
-                Navigator.of(context).pop(); // Chiude il dialog dei dettagli
-                // ScaffoldMessenger.of(context).showSnackBar(
-                //   SnackBar(content: Text("Note updated successfully")),
-                // );
-              },
-              child: Text(
-                "Save",
-                style: TextStyle(color: Colors.blue),
-              ),
-            ),
-            TextButton(
-              onPressed: () async {
-                await databaseRepository.deleteNoteById(note.noteId!);
-                Navigator.of(context)
-                    .pop(); // Chiude il dialog dei dettagli della nota
-                // ScaffoldMessenger.of(context).showSnackBar(
-                //   SnackBar(content: Text("Note deleted successfully")),
-                // );
-              },
-              child: Text(
-                "Delete",
-                style: TextStyle(color: Colors.red),
-              ),
             ),
           ],
         );

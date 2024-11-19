@@ -22,6 +22,8 @@ class GoogleAuthClient extends http.BaseClient {
 class DriveAuthProvider extends ChangeNotifier {
   drive.DriveApi? _driveApi;
   bool _isAuthenticated = false;
+  bool _messageShown =
+      false; // Variabile per controllare se il messaggio è già stato mostrato
 
   drive.DriveApi? get driveApi => _driveApi;
   bool get isAuthenticated => _isAuthenticated;
@@ -39,34 +41,40 @@ class DriveAuthProvider extends ChangeNotifier {
         return;
       }
 
-      // Ottieni le intestazioni di autenticazione
       final authHeaders = await account.authHeaders;
       final httpClient = GoogleAuthClient(authHeaders);
 
-      // Inizializza l'API di Google Drive con il client autenticato
       _driveApi = drive.DriveApi(httpClient);
       _isAuthenticated = true;
-      Fluttertoast.showToast(
-          msg: 'Logged into Google Drive as ${account.email}',
-          backgroundColor: Colors.green);
+
+      // Mostra il messaggio solo se non è stato già mostrato
+      if (!_messageShown) {
+        Fluttertoast.showToast(
+            msg: 'Logged into Google Drive as ${account.email}',
+            backgroundColor: Colors.green);
+        _messageShown = true;
+      }
+
       notifyListeners();
     } catch (e) {
       _isAuthenticated = false;
       notifyListeners();
     }
 
-    // Salva lo stato di autenticazione in SharedPreferences
     final prefs = await SharedPreferences.getInstance();
     prefs.setBool('isAuthenticated', true);
+    prefs.setBool(
+        'messageShown', _messageShown); // Salva lo stato del messaggio
   }
 
   Future<void> loadAuthentication() async {
     final prefs = await SharedPreferences.getInstance();
     bool wasAuthenticated = prefs.getBool('isAuthenticated') ?? false;
+    _messageShown = prefs.getBool('messageShown') ??
+        false; // Recupera lo stato del messaggio
 
     if (wasAuthenticated) {
       try {
-        // Prova a ri-autenticare l'utente
         await authenticate();
       } catch (e) {
         _isAuthenticated = false;
