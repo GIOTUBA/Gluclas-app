@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:another_flushbar/flushbar.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:floor/floor.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
@@ -52,7 +53,9 @@ class UploadFilePage extends StatefulWidget {
 }
 
 class _SmoothingPageState extends State<UploadFilePage> {
-  ZoomableController zoomController = ZoomableController();
+  late ZoomableController zoomController;
+  double? _minTimeValue;
+
   String? _filePath;
   List<List<dynamic>>? _csvData;
   int counterID = 0;
@@ -62,6 +65,14 @@ class _SmoothingPageState extends State<UploadFilePage> {
 
   static String convertListToString(List<double> list) {
     return list.join(',');
+  }
+
+  void _updateMinTimeValue(double minValue) {
+    // Aggiorna il valore di _minTimeValue e reimposta il controller
+    setState(() {
+      _minTimeValue = minValue;
+      zoomController = ZoomableController(minTimeValue: _minTimeValue!);
+    });
   }
 
   Future<void> _pickFile() async {
@@ -149,8 +160,12 @@ class _SmoothingPageState extends State<UploadFilePage> {
       value = truncateToTwoDecimalPlaces(value);
       time = truncateToTwoDecimalPlaces(time);
 
-      dataPoints.add(FlSpot(time, value));
+      dataPoints.add(FlSpot(time.toDouble(), value.toDouble()));
     }
+
+    _minTimeValue = timeValues[0].toDouble();
+    _updateMinTimeValue(_minTimeValue!);
+
     // screen dimensions
     final screenSize = MediaQuery.of(context).size;
     final screenWidth = screenSize.width;

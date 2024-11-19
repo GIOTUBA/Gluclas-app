@@ -62,7 +62,9 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
   List<List<dynamic>>? _csvData;
   int counterID = 0;
   List<FlSpot> dataPoints = [];
-  ZoomableController zoomController = ZoomableController();
+  late ZoomableController zoomController;
+  double? _minTimeValue;
+
   GoogleSignInAccount? _googleUser;
   GoogleSignInAuthentication? _googleAuth;
   final GoogleSignIn _googleSignIn = GoogleSignIn(
@@ -72,42 +74,18 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
   );
   double glucoseConcentration = 20; // Valore iniziale di concentrazione
 
-  // Funzione per il sign-in a Google Drive
-  Future<void> signInToGoogleDrive() async {
-    try {
-      _googleUser = await _googleSignIn.signIn();
-      if (_googleUser != null) {
-        _googleAuth = await _googleUser!.authentication;
+  @override
+  void initState() {
+    super.initState();
+    zoomController = ZoomableController(minTimeValue: 0.0);
+  }
 
-        // Mostra un toast di conferma se il login ha avuto successo
-        Fluttertoast.showToast(
-          msg: "Successfully signed in to Google Drive!",
-          toastLength: Toast.LENGTH_SHORT,
-          gravity: ToastGravity.BOTTOM,
-          backgroundColor: Colors.green,
-          textColor: Colors.white,
-        );
-      } else {
-        // L'utente ha annullato il login, mostra un toast di errore
-        Fluttertoast.showToast(
-          msg: "Sign-in cancelled.",
-          toastLength: Toast.LENGTH_SHORT,
-          gravity: ToastGravity.BOTTOM,
-          backgroundColor: Colors.red,
-          textColor: Colors.white,
-        );
-      }
-    } catch (error) {
-      // In caso di errore, mostra un toast di errore
-      Fluttertoast.showToast(
-        msg: "Sign-in failed: $error",
-        toastLength: Toast.LENGTH_SHORT,
-        gravity: ToastGravity.BOTTOM,
-        backgroundColor: Colors.red,
-        textColor: Colors.white,
-      );
-      print('Sign-in failed: $error');
-    }
+  void _updateMinTimeValue(double minValue) {
+    // Aggiorna il valore di _minTimeValue e reimposta il controller
+    setState(() {
+      _minTimeValue = minValue;
+      zoomController = ZoomableController(minTimeValue: _minTimeValue!);
+    });
   }
 
   void _insertExperimentInfo(DatabaseRepository dbr, int experimentId,
@@ -127,6 +105,12 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
         String ogttCurveStr = ExperimentInfo.convertListToString(ogttCurve);
         String timeCurveStr = ExperimentInfo.convertListToString(timeCurve);
 
+        double minTime = timeCurve.reduce((a, b) => a < b ? a : b);
+
+        // Calcola tstart sottraendo minTime da DateTime.now()
+        DateTime tstart =
+            DateTime.now().add(Duration(minutes: -minTime.toInt()));
+
         // print("ogttcurveStringa nel DB $ogttCurveStr");
         // print("timecurveStringa  nel DB $timeCurveStr");
 
@@ -136,7 +120,7 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
             widget.pzId,
             widget.pzgender,
             0,
-            DateTime.now().add(Duration(minutes: 10)),
+            tstart,
             false,
             widget.pzage,
             widget.pzweight,
@@ -154,25 +138,13 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
         print('Error processing the smoothed data: $e');
       }
     } else {
-      // Inserisci i dati di default se i dati smoothed non sono disponibili
-      ExperimentInfo experimentInfo = ExperimentInfo(
-          experimentId,
-          widget.pzId,
-          widget.pzgender,
-          0,
-          DateTime.now().add(Duration(minutes: 10)),
-          false,
-          widget.pzage,
-          widget.pzweight,
-          widget.pzheight,
-          widget.typeofclamp,
-          widget.pzgroup,
-          '', // Nessun dato OGTT smoothed
-          '',
-          glucoseConcentration // Nessun dato sui tempi
-          );
-
-      dbr.insertExperimentInfo(experimentInfo);
+      Fluttertoast.showToast(
+        msg: "No data to save.",
+        toastLength: Toast.LENGTH_SHORT,
+        gravity: ToastGravity.BOTTOM,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
     }
   }
 
@@ -217,6 +189,7 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
     print("ogtt_curve: $ogtt_curve");
     List<double> time_list = convertStringToList(time_curve);
     List<double> ogtt_list = convertStringToList(ogtt_curve);
+    int minValue = time_list.reduce((a, b) => a < b ? a : b).toInt();
 
     // Verifica se la concentrazione di glucosio è -100
     if (glucoseConcentration == -100) {
@@ -231,19 +204,19 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
       return; // Interrompi la funzione, non proseguire
     }
 
-    if (ogtt_list.length < 311) {
+    if (ogtt_list.length < 300 - minValue + 1) {
       double lastValue = ogtt_list.last;
-      for (int i = ogtt_list.length; i < 311; i++) {
+      for (int i = ogtt_list.length; i < 300 - minValue + 1; i++) {
         ogtt_list.add(
             lastValue); // Aggiungi l'ultimo valore ripetuto fino a 300 campioni
       }
     }
 
     // Allunga la curva dei tempi fino a 300 campioni
-    if (time_list.length < 312) {
+    if (time_list.length < 300 - minValue + 2) {
       double lastTime = time_list.last;
       int initialLength = time_list.length;
-      for (int i = initialLength; i < 312; i++) {
+      for (int i = initialLength; i < 300 - minValue + 2; i++) {
         time_list.add(lastTime +
             (i -
                 initialLength +
@@ -320,6 +293,13 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                 int id = snapshot.data!;
                 List<double> ogtt_list = convertStringToList(widget.ogtt_curve);
                 List<double> time_list = convertStringToList(widget.time_curve);
+                if (_minTimeValue == null) {
+                  double minValue = time_list.reduce((a, b) => a < b ? a : b);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    _updateMinTimeValue(minValue);
+                  });
+                }
+
                 List<FlSpot> dataPoints =
                     convertToFlSpots(Vector.fromList(ogtt_list), time_list);
                 return SingleChildScrollView(

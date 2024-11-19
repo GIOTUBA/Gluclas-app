@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/screens/landing.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:gluclas_app/screens/smoothing.dart';
 import 'package:gluclas_app/screens/upload_file.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';

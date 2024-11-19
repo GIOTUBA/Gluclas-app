@@ -51,11 +51,12 @@ class ExperimentStopped extends StatefulWidget {
 
 class _ExperimentStopped extends State<ExperimentStopped> {
   _ExperimentStopped();
-  ZoomableController zoomController = ZoomableController();
+  late ZoomableController zoomController;
 
   List<FlSpot> dataPoints = [];
   List<FlSpot> dataPointsActual = [];
   List<FlSpot> dataPointsSuggested = [];
+  late DatabaseRepository repository;
 
   var heart = false;
   dynamic selected;
@@ -73,16 +74,48 @@ class _ExperimentStopped extends State<ExperimentStopped> {
 
   Preferences? prefs;
   DriveAuthProvider? driveAuthProvider;
+  double? _minTimeValue;
 
   @override
   void initState() {
     super.initState();
+    zoomController = ZoomableController(minTimeValue: 0.0);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // <- default icon name is @mipmap/ic_launcher
       driveAuthProvider =
           Provider.of<DriveAuthProvider>(context, listen: false);
       driveAuthProvider!.loadAuthentication();
+      repository = Provider.of<DatabaseRepository>(context, listen: false);
+      _fetchMinTimeValue();
     });
+  }
+
+  void _fetchMinTimeValue() async {
+    // Recupera la stringa dei tempi dal database
+    String timestring = await fetchTimestringFromDatabase();
+
+    // Converte la stringa in una lista di numeri
+    List<double> timeValues = timestring
+        .split(',')
+        .map((value) => double.tryParse(value) ?? 0.0)
+        .toList();
+
+    // Calcola il valore minimo dalla lista
+    double minValue = timeValues.reduce((a, b) => a < b ? a : b);
+
+    // Aggiorna _minTimeValue e forza il rebuild dell'interfaccia
+    setState(() {
+      _minTimeValue = minValue;
+      zoomController =
+          ZoomableController(minTimeValue: _minTimeValue!.toDouble());
+    });
+  }
+
+  Future<String> fetchTimestringFromDatabase() async {
+    ExperimentInfo? exp =
+        await repository.findOneExperiment(prefs!.getIdExperiment());
+    return exp!.time_curve;
   }
 
   Future<DateTime?> fetchTstart(int idExp) async {
@@ -1101,8 +1134,9 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                 : row.measurements == -88
                     ? "Not inserted"
                     : "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
-            minutesFromStartBG + 10 < ogttValues.length
-                ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
+            minutesFromStartBG - _minTimeValue! < ogttValues.length
+                ? ogttValues[minutesFromStartBG - _minTimeValue!.toInt()]
+                    .toStringAsFixed(2)
                 : "N/A",
             row.measurements == -66
                 ? "Not Available"
@@ -1426,8 +1460,9 @@ class _ExperimentStopped extends State<ExperimentStopped> {
               )),
               if (experimentInfo.typeofclamp == ExperimentStringsEn.isoIV)
                 DataCell(Text(
-                  minutesFromStartBG + 10 < ogttValues.length
-                      ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
+                  minutesFromStartBG - _minTimeValue! < ogttValues.length
+                      ? ogttValues[minutesFromStartBG - _minTimeValue!.toInt()]
+                          .toStringAsFixed(2)
                       : "N/A",
                   style: TextStyle(color: Colors.blueGrey),
                 )),

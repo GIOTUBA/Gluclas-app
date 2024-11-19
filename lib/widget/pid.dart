@@ -22,6 +22,7 @@ class PIDController {
   double? weight = 1.0; // Valore di default per weight
   double? glucose_conc = 1;
   // int timeIndex = 0;
+  int? _minTimeValue; // Aggiungi il valore _minTimeValue
 
   PIDController(this.Kp, this.Ki, this.Kd, this.alpha, this.Ts, this.reference);
 
@@ -39,6 +40,11 @@ class PIDController {
 
   void updateOgttCurve(List<double> curve) {
     ogttCurve = curve;
+  }
+
+  // Metodo per impostare _minTimeValue
+  void setMinTimeValue(int minTimeValue) {
+    _minTimeValue = minTimeValue;
   }
 
   Future<void> setParametersFromExperiment(
@@ -112,6 +118,10 @@ class PIDController {
     print("questo è measurement_before: $measurement_before");
     print("questo è measurement: $measurement");
 
+    if (_minTimeValue == null) {
+      throw Exception("Il valore _minTimeValue non è stato inizializzato!");
+    }
+
     if (measurement_before == -66) {
       measurement_before = measurement;
     }
@@ -125,14 +135,14 @@ class PIDController {
       //   reference_old = ogttCurve[ticIndex.toInt() - 1];   // QUI CON CAMPIONAMENTO UNIFORME
       // }
 
-      reference = ogttCurve[minutesFromStart + 10];
+      reference = ogttCurve[minutesFromStart - _minTimeValue!];
       print("minutes from start: $minutesFromStart");
       print("");
-      if (minutesFromStart == -10) {
-        reference_old = ogttCurve[minutesFromStart + 10];
+      if (minutesFromStart == _minTimeValue) {
+        reference_old = ogttCurve[minutesFromStart - _minTimeValue!];
       } else {
-        reference_old =
-            ogttCurve[minutesFromStart + 10 - minutesBetweenMeasurements];
+        reference_old = ogttCurve[
+            minutesFromStart - _minTimeValue! - minutesBetweenMeasurements];
       }
 
       // timeIndex++;
@@ -182,8 +192,8 @@ class PIDController {
     double mean_weigth_prediabetics = 88;
 // FF ACTION
     if (ogttCurve.isNotEmpty) {
-      double ref_ff = ogttCurve[minutesFromStart + 15];
-      double ref_ff_old = ogttCurve[minutesFromStart + 10];
+      double ref_ff = ogttCurve[minutesFromStart - _minTimeValue! + 5];
+      double ref_ff_old = ogttCurve[minutesFromStart - _minTimeValue!];
       // double increment = (ref_ff - ref_ff_old) /
       //     Ts;
 
@@ -237,8 +247,8 @@ class PIDController {
     double FF = 0;
 
     if (ogttCurve.isNotEmpty) {
-      double ref_ff = ogttCurve[minutesFromStart + 15];
-      double ref_ff_old = ogttCurve[minutesFromStart + 10];
+      double ref_ff = ogttCurve[minutesFromStart - _minTimeValue! + 5];
+      double ref_ff_old = ogttCurve[minutesFromStart - _minTimeValue!];
       double increment = (ref_ff - ref_ff_old) / 5;
 
       print('questa è ref_ff $ref_ff');

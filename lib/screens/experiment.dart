@@ -67,7 +67,7 @@ class _Experiment extends State<Experiment> {
   }
 
   _Experiment();
-  ZoomableController zoomController = ZoomableController();
+  late ZoomableController zoomController;
 
   final CountdownController _controller = CountdownController(autoStart: true);
   final CountdownController _measurementdialogTimerController =
@@ -123,9 +123,13 @@ class _Experiment extends State<Experiment> {
   DatabaseRepository? databaseRepository;
   DriveAuthProvider? driveAuthProvider;
 
+  double? _minTimeValue;
+
   @override
   void initState() {
     super.initState();
+    zoomController = ZoomableController(minTimeValue: 0.0);
+
     WidgetsBinding.instance?.addPostFrameCallback((_) {
       showMeasurementDialog(context);
       // fetchTstart(Provider.of<appProvider>(context, listen: false).ID);
@@ -138,8 +142,36 @@ class _Experiment extends State<Experiment> {
       driveAuthProvider =
           Provider.of<DriveAuthProvider>(context, listen: false);
       driveAuthProvider!.loadAuthentication();
+      _fetchMinTimeValue();
       // _startTimer();
     });
+  }
+
+  void _fetchMinTimeValue() async {
+    // Recupera la stringa dei tempi dal database
+    String timestring = await fetchTimestringFromDatabase();
+
+    // Converte la stringa in una lista di numeri
+    List<double> timeValues = timestring
+        .split(',')
+        .map((value) => double.tryParse(value) ?? 0.0)
+        .toList();
+
+    // Calcola il valore minimo dalla lista
+    double minValue = timeValues.reduce((a, b) => a < b ? a : b);
+
+    // Aggiorna _minTimeValue e forza il rebuild dell'interfaccia
+    setState(() {
+      _minTimeValue = minValue;
+      zoomController =
+          ZoomableController(minTimeValue: _minTimeValue!.toDouble());
+    });
+  }
+
+  Future<String> fetchTimestringFromDatabase() async {
+    ExperimentInfo? exp =
+        await repository.findOneExperiment(prefs!.getIdExperiment());
+    return exp!.time_curve;
   }
 
   Future<int> getTimeFromStart(BuildContext context) async {
@@ -1703,7 +1735,7 @@ class _Experiment extends State<Experiment> {
                                         int timeValue = int.parse(
                                             timeFromStartController.text);
 
-                                        if (timeValue < -10 ||
+                                        if (timeValue < _minTimeValue! ||
                                             timeValue > 300) {
                                           Fluttertoast.showToast(
                                             msg: isEnglish
@@ -2006,7 +2038,7 @@ class _Experiment extends State<Experiment> {
                                             int timeValue = int.parse(
                                                 timeFromStartController.text);
 
-                                            if (timeValue < -10 ||
+                                            if (timeValue < _minTimeValue! ||
                                                 timeValue > 300) {
                                               Fluttertoast.showToast(
                                                 msg: isEnglish
@@ -2312,6 +2344,8 @@ class _Experiment extends State<Experiment> {
           ExperimentInfo.convertStringToList(exp.ogtt_curve);
       print("reference curve: $referenceCurve");
       pidController.updateOgttCurve(referenceCurve);
+      pidController.setMinTimeValue(
+          _minTimeValue!.toInt()); // Sostituisci con il valore corretto
     }
 
     ControlAction controlAction = pidController.calculate(
@@ -2558,7 +2592,7 @@ class _Experiment extends State<Experiment> {
                               return TextButton(
                                 onPressed: () {
                                   if (int.parse(timeFromStartController.text) <
-                                          -10 ||
+                                          _minTimeValue! ||
                                       int.parse(timeFromStartController.text) >
                                           300) {
                                     Fluttertoast.showToast(
@@ -2866,6 +2900,8 @@ class _Experiment extends State<Experiment> {
           ExperimentInfo.convertStringToList(exp.ogtt_curve);
       print("reference curve: $referenceCurve");
       pidController.updateOgttCurve(referenceCurve);
+      pidController.setMinTimeValue(
+          _minTimeValue!.toInt()); // Sostituisci con il valore corretto
     }
 
     ControlAction controlAction =
@@ -3112,7 +3148,7 @@ class _Experiment extends State<Experiment> {
                               return TextButton(
                                 onPressed: () {
                                   if (int.parse(timeFromStartController.text) <
-                                          -10 ||
+                                          _minTimeValue! ||
                                       int.parse(timeFromStartController.text) >
                                           300) {
                                     Fluttertoast.showToast(
@@ -3739,8 +3775,9 @@ class _Experiment extends State<Experiment> {
               )),
               if (experimentInfo.typeofclamp == ExperimentStringsEn.isoIV)
                 DataCell(Text(
-                  minutesFromStartBG + 10 < ogttValues.length
-                      ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
+                  minutesFromStartBG - _minTimeValue! < ogttValues.length
+                      ? ogttValues[minutesFromStartBG - _minTimeValue!.toInt()]
+                          .toStringAsFixed(2)
                       : "N/A",
                   style: TextStyle(color: Colors.blueGrey),
                 )),
@@ -4056,7 +4093,7 @@ class _Experiment extends State<Experiment> {
                     }
                   }
                   if (!isOldGIR) {
-                    if (bgTime < -10 || bgTime > 300) {
+                    if (bgTime < _minTimeValue! || bgTime > 300) {
                       Fluttertoast.showToast(
                         msg: ExperimentStringsEn.invalidTimeRange,
                         toastLength: Toast.LENGTH_SHORT,
@@ -4069,7 +4106,7 @@ class _Experiment extends State<Experiment> {
                     }
                   }
                   if (!isOldBG) {
-                    if (girTime < -10 || girTime > 300) {
+                    if (girTime < _minTimeValue! || girTime > 300) {
                       Fluttertoast.showToast(
                         msg: ExperimentStringsEn.invalidTimeRange,
                         toastLength: Toast.LENGTH_SHORT,
@@ -4228,7 +4265,7 @@ class _Experiment extends State<Experiment> {
                   );
                   return; // Esci senza salvare la nota
                 }
-                if (int.parse(noteTimeController.text) < -10 ||
+                if (int.parse(noteTimeController.text) < _minTimeValue! ||
                     int.parse(noteTimeController.text) > 300) {
                   Fluttertoast.showToast(
                     msg: ExperimentStringsEn.invalidTimeRange,
@@ -4467,7 +4504,7 @@ class _Experiment extends State<Experiment> {
                                         int timeValue = int.parse(
                                             timeFromStartController.text);
 
-                                        if (timeValue < -10 ||
+                                        if (timeValue < _minTimeValue! ||
                                             timeValue > 300) {
                                           Fluttertoast.showToast(
                                             msg: isEnglish
@@ -4684,7 +4721,7 @@ class _Experiment extends State<Experiment> {
                                         int timeValue = int.parse(
                                             timeFromStartController.text);
 
-                                        if (timeValue < -10 ||
+                                        if (timeValue < _minTimeValue! ||
                                             timeValue > 300) {
                                           Fluttertoast.showToast(
                                             msg: isEnglish
@@ -5035,7 +5072,7 @@ class _Experiment extends State<Experiment> {
                                         int timeValue = int.parse(
                                             timeFromStartController.text);
 
-                                        if (timeValue < -10 ||
+                                        if (timeValue < _minTimeValue! ||
                                             timeValue > 300) {
                                           Fluttertoast.showToast(
                                             msg: isEnglish
@@ -5243,7 +5280,7 @@ class _Experiment extends State<Experiment> {
                                         int timeValue = int.parse(
                                             timeFromStartController.text);
 
-                                        if (timeValue < -10 ||
+                                        if (timeValue < _minTimeValue! ||
                                             timeValue > 300) {
                                           Fluttertoast.showToast(
                                             msg: isEnglish
@@ -5457,7 +5494,7 @@ class _Experiment extends State<Experiment> {
                   );
                   return; // Esci senza salvare la nota
                 }
-                if (int.parse(noteTimeController.text) < -10 ||
+                if (int.parse(noteTimeController.text) < _minTimeValue! ||
                     int.parse(noteTimeController.text) > 300) {
                   Fluttertoast.showToast(
                     msg: ExperimentStringsEn.invalidTimeRange,
@@ -5755,8 +5792,9 @@ class _Experiment extends State<Experiment> {
                 : row.measurements == -88
                     ? "Not inserted"
                     : "${row.time_measurement.hour}:${row.time_measurement.minute.toString().padLeft(2, '0')}",
-            minutesFromStartBG + 10 < ogttValues.length
-                ? ogttValues[minutesFromStartBG + 10].toStringAsFixed(2)
+            minutesFromStartBG - _minTimeValue! < ogttValues.length
+                ? ogttValues[minutesFromStartBG - _minTimeValue!.toInt()]
+                    .toStringAsFixed(2)
                 : "N/A",
             row.measurements == -66
                 ? "Not Available"

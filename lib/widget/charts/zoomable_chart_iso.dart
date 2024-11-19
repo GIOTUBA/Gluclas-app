@@ -268,51 +268,45 @@ class ZoomableController {
   ValueNotifier<double> maxXNotifier;
   ValueNotifier<double> minYNotifier;
   ValueNotifier<double> maxYNotifier;
-  ValueNotifier<double>
-      zoomLevelXNotifier; // Aggiunto per sincronizzare lo zoom tra i grafici
+  ValueNotifier<double> zoomLevelXNotifier;
 
   final double initialMinX;
   final double initialMaxX;
-  final double maxZoomOutX; // Limite massimo per lo zoom out
+  final double maxZoomOutX;
   final double initialMinY;
   final double initialMaxY;
 
   ZoomableController({
-    this.initialMinX = -11,
+    required double minTimeValue, // Aggiungi il parametro minTimeValue
     this.initialMaxX = 60,
-    this.maxZoomOutX = 250, // Nuovo parametro per il limite massimo di zoom out
+    this.maxZoomOutX = 250,
     this.initialMinY = 4 * 600,
     this.initialMaxY = 12 * 600,
-  })  : minXNotifier = ValueNotifier<double>(initialMinX),
+  })  : initialMinX = minTimeValue - 1, // Imposta initialMinX con minTimeValue
+        minXNotifier = ValueNotifier<double>(minTimeValue - 1),
         maxXNotifier = ValueNotifier<double>(initialMaxX),
         minYNotifier = ValueNotifier<double>(initialMinY),
         maxYNotifier = ValueNotifier<double>(initialMaxY),
-        zoomLevelXNotifier =
-            ValueNotifier<double>(2.5); // Parti con livello di zoom centrale
+        zoomLevelXNotifier = ValueNotifier<double>(2.5);
 
-  // Metodo per resettare tutti i valori
   void reset() {
     minXNotifier.value = initialMinX;
     maxXNotifier.value = initialMaxX;
     minYNotifier.value = initialMinY;
     maxYNotifier.value = initialMaxY;
-    zoomLevelXNotifier.value =
-        2.5; // Resetta anche il livello di zoom X (centrale)
+    zoomLevelXNotifier.value = 2.5;
   }
 
-  // Metodo per aggiornare solo minX e maxX (scroll orizzontale)
   void updateMinMax(double newMinX, double newMaxX) {
     minXNotifier.value = newMinX;
     maxXNotifier.value = newMaxX;
   }
 
-  // Metodo per aggiornare solo minY e maxY (scroll verticale)
   void updateMinMaxY(double newMinY, double newMaxY) {
     minYNotifier.value = newMinY;
     maxYNotifier.value = newMaxY;
   }
 
-  // Metodo per aggiornare il livello di zoom X
   void updateZoomLevelX(double zoomLevelX) {
     zoomLevelXNotifier.value = zoomLevelX;
   }
