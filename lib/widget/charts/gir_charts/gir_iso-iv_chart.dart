@@ -195,7 +195,7 @@ class _DoseLineChartWidgetState extends State<GirChartISO> {
                               lineTouchData: LineTouchData(
                                 enabled: true,
                                 touchTooltipData: LineTouchTooltipData(
-                                  tooltipBgColor: Colors.grey.shade200,
+                                  getTooltipColor: defaultLineTooltipColor,
                                   getTooltipItems: (touchedSpots) {
                                     return touchedSpots.map((touchedSpot) {
                                       final xValue = touchedSpot.x

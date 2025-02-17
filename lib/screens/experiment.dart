@@ -44,8 +44,6 @@ import 'package:gluclas_app/widget/confirmation_dialogs.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:lite_rolling_switch/lite_rolling_switch.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'package:firebase_core/firebase_core.dart';
 
 class Experiment extends StatefulWidget {
   const Experiment({super.key});

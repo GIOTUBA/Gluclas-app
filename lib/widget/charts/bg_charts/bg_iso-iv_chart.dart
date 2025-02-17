@@ -125,7 +125,7 @@ class _BgChartISOState extends State<BgChartISO> {
                       lineTouchData: LineTouchData(
                         enabled: true,
                         touchTooltipData: LineTouchTooltipData(
-                          tooltipBgColor: Colors.grey.shade200,
+                          getTooltipColor: defaultLineTooltipColor,
                           getTooltipItems: (touchedSpots) {
                             return touchedSpots.map((touchedSpot) {
                               final xValue = touchedSpot.x.toStringAsFixed(
