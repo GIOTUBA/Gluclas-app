@@ -1,0 +1,230 @@
+import 'dart:async';
+
+import 'package:another_flushbar/flushbar.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'dart:io';
+import 'package:csv/csv.dart';
+import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_chart.dart';
+import 'package:gluclas_app/widget/charts/bg_charts/bg_iso_iv_landing.dart';
+import 'package:provider/provider.dart';
+import 'package:gluclas_app/language_provider.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
+import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
+import 'package:gluclas_app/models/entities/experiment_info.dart';
+import 'package:gluclas_app/models/repository/database_repository.dart';
+import 'package:gluclas_app/screens/experiment.dart';
+import 'package:gluclas_app/shared_preferences.dart';
+import 'package:fluttertoast/fluttertoast.dart'; // Import the fluttertoast package
+import 'package:ml_linalg/linalg.dart';
+import 'dart:math';
+
+// This is the landing page, a transition page between the onboarding and the experiment
+
+class LandingPage extends StatefulWidget {
+  final String pzId;
+  final String pzgender;
+  final String typeofclamp;
+  final int pzage;
+  final double pzweight;
+  final double pzheight;
+  final String pzgroup;
+
+  LandingPage({
+    required this.pzId,
+    required this.pzgender,
+    required this.typeofclamp,
+    required this.pzage,
+    required this.pzweight,
+    required this.pzheight,
+    required this.pzgroup,
+  });
+
+  @override
+  _LandingPageState createState() => _LandingPageState();
+}
+
+class _LandingPageState extends State<LandingPage> {
+  List<List<dynamic>>? _csvData;
+  int counterID = 0;
+  List<FlSpot> dataPoints = [];
+
+  void _insertExperimentInfo(DatabaseRepository dbr, int experimentId,
+      List<FlSpot> smoothedDataPoints) {
+    ExperimentInfo experimentInfo = ExperimentInfo(
+        experimentId,
+        widget.pzId,
+        widget.pzgender,
+        0,
+        DateTime.now(),
+        false,
+        widget.pzage,
+        widget.pzweight,
+        widget.pzheight,
+        widget.typeofclamp,
+        widget.pzgroup,
+        '', // Nessun dato OGTT smoothed
+        '',
+        10 // Nessun dato sui tempi
+        );
+
+    dbr.insertExperimentInfo(experimentInfo);
+  }
+
+  void _showToast(String message) {
+    Fluttertoast.showToast(
+      msg: message,
+      toastLength: Toast.LENGTH_SHORT,
+      gravity: ToastGravity.BOTTOM,
+      backgroundColor: GluclasAppThemeData.errorColor,
+      textColor: GluclasAppThemeData.tertiaryColor,
+      fontSize: GluclasAppThemeData.smallFontSize,
+    );
+  }
+
+  void showLongToast(String message) {
+    Fluttertoast.showToast(
+      msg: message,
+      toastLength: Toast.LENGTH_LONG,
+      gravity: ToastGravity.BOTTOM,
+      backgroundColor: Colors.black,
+      textColor: Colors.white,
+      fontSize: 16.0,
+    );
+  }
+
+  double truncateToTwoDecimalPlaces(double value) {
+    return (value * 100).round() / 100;
+  }
+
+  Future<void> _proceedToNextScreen(DatabaseRepository dbr, int id) async {
+    id++;
+    List<FlSpot> smoothedDataPoints_adjusted = [];
+
+    _insertExperimentInfo(dbr, id, smoothedDataPoints_adjusted);
+
+    Provider.of<Preferences>(context, listen: false).setIsFirstRun(true);
+    Provider.of<Preferences>(context, listen: false).saveIsExperiment(true);
+    Provider.of<Preferences>(context, listen: false).saveIdExperiment(id);
+    Provider.of<Preferences>(context, listen: false).setSuggestionOn(false);
+
+    Navigator.of(context).pop(); // Chiudi il dialogo di caricamento
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => Experiment(),
+      ),
+    );
+  }
+
+  List<FlSpot> convertToFlSpots(
+      Vector smoothedDataPoints, List<double> newTimes) {
+    // Assumi che smoothedDataPoints e newTimes abbiano la stessa lunghezza
+    List<FlSpot> flSpots = [];
+    for (int i = 0; i < smoothedDataPoints.length; i++) {
+      double x = newTimes[i];
+      double y = truncateToTwoDecimalPlaces(
+          smoothedDataPoints[i]); // Forza il troncamento
+      flSpots.add(FlSpot(x, y));
+    }
+    return flSpots;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var prefs = Provider.of<Preferences>(context, listen: false);
+    final languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
+
+    final isEnglish = languageProvider.currentLanguage == 'en';
+    final isItalian = languageProvider.currentLanguage == 'it';
+    final isGerman = languageProvider.currentLanguage == 'de';
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: GluclasAppThemeData.primaryColor,
+      ),
+      body: Center(
+        child: Consumer<DatabaseRepository>(builder: (context, dbr, child) {
+          return FutureBuilder(
+            future: dbr.findLastExperimentId(),
+            builder: (context, snapshot) {
+              if (snapshot.hasData) {
+                int id = snapshot.data!;
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Center(
+                      child: Text(
+                        isEnglish
+                            ? LandingStringsEn.whenReady
+                            : isItalian
+                                ? LandingStringsIt.whenReady
+                                : LandingStringsDe.whenReady,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            fontSize: GluclasAppThemeData.bigFontSize),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Center(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          _proceedToNextScreen(dbr, id);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          shape: const CircleBorder(),
+                          padding: const EdgeInsets.all(20),
+                        ),
+                        child: const Icon(Icons.play_arrow,
+                            size: 50,
+                            color: GluclasAppThemeData.secondaryColor),
+                      ),
+                    ),
+                  ],
+                );
+              } else {
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Center(
+                      child: Text(
+                        isEnglish
+                            ? LandingStringsEn.whenReady
+                            : isItalian
+                                ? LandingStringsIt.whenReady
+                                : LandingStringsDe.whenReady,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            fontSize: GluclasAppThemeData.bigFontSize),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Center(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          _csvData = [];
+                          _proceedToNextScreen(dbr, counterID);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          shape: const CircleBorder(),
+                          padding: const EdgeInsets.all(20),
+                        ),
+                        child: const Icon(Icons.play_arrow,
+                            size: 50,
+                            color: GluclasAppThemeData.secondaryColor),
+                      ),
+                    ),
+                  ],
+                );
+              }
+            },
+          );
+        }),
+      ),
+    );
+  }
+}
