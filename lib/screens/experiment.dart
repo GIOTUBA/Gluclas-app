@@ -7,7 +7,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:floor/floor.dart';
 import 'package:flutter/material.dart';
 import 'package:gluclas_app/app_provider.dart';
-import 'package:gluclas_app/auth_provider.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/models/daos/experiment_data_dao.dart';
 import 'package:gluclas_app/models/entities/note.dart';
@@ -25,10 +24,6 @@ import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
 import 'package:csv/csv.dart';
-import 'package:googleapis/drive/v3.dart' as drive;
-import 'package:googleapis_auth/auth_io.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
@@ -112,14 +107,11 @@ class _Experiment extends State<Experiment> {
 
   late int timeFromStart = 0; // Tempo dall'inizio dell'esperimento
 
-  // Inizializza GoogleSignIn con l'ambito per Drive
-
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   Preferences? prefs;
   LanguageProvider? languageProvider;
   DatabaseRepository? databaseRepository;
-  DriveAuthProvider? driveAuthProvider;
 
   double? _minTimeValue;
 
@@ -137,9 +129,6 @@ class _Experiment extends State<Experiment> {
       repository = Provider.of<DatabaseRepository>(context, listen: false);
       pidController = PIDController(0, 0, 0, 0, 5, 0);
       _fetchTimeFromStart();
-      driveAuthProvider =
-          Provider.of<DriveAuthProvider>(context, listen: false);
-      driveAuthProvider!.loadAuthentication();
       _fetchMinTimeValue();
       // _startTimer();
     });
@@ -673,29 +662,12 @@ class _Experiment extends State<Experiment> {
                                                                             setState(() {});
 
                                                                             // Esporta i dati ogni 5 minuti con le note
-                                                                            List<File>
-                                                                                files =
-                                                                                await _exportDataToCSVFinalAndCompleteDatabase(
+                                                                            await _exportDataToCSVFinalAndCompleteDatabase(
                                                                               info!,
                                                                               data,
                                                                               notes, // Aggiungi le note all'export
                                                                               context,
                                                                             );
-
-                                                                            if (driveAuthProvider!.isAuthenticated) {
-                                                                              try {
-                                                                                await _uploadFilesToDrive(driveAuthProvider!.driveApi!, files[0], files[1]);
-                                                                              } catch (e) {
-                                                                                print("NOT SAVED IN GOOGLE DRIVE");
-                                                                              }
-                                                                            }
-
-                                                                            // if (driveApi !=
-                                                                            //     null) {
-                                                                            //   await _uploadFilesToDrive(driveApi, files[0], files[1]);
-                                                                            // } else {
-                                                                            //   print("driveApi is null");
-                                                                            // }
 
                                                                             doseWithoutBG =
                                                                                 false;
@@ -5938,42 +5910,5 @@ class _Experiment extends State<Experiment> {
     await fileCompleteDatabase.writeAsString(csvStringCompleteDatabase);
 
     return [fileFinal, fileCompleteDatabase];
-  }
-
-  // Funzione per caricare i file su Google Drive
-  Future<void> _uploadFilesToDrive(drive.DriveApi driveApi, File fileFinal,
-      File fileCompleteDatabase) async {
-    // Specifica l'ID della cartella di Google Drive
-    const folderId = '1e5jlLgWM7VO1t7l6pXVLKJlAvWByypPE';
-
-    // Carica entrambi i file
-    await uploadFileToDrive(driveApi, fileFinal, folderId);
-    await uploadFileToDrive(driveApi, fileCompleteDatabase, folderId);
-  }
-
-// Funzione per caricare un singolo file su Google Drive
-  Future<void> uploadFileToDrive(
-      drive.DriveApi driveApi, File file, String folderId) async {
-    final fileName = file.path.split('/').last;
-    final existingFiles = await driveApi.files.list(
-      q: "'$folderId' in parents and name = '$fileName' and trashed = false",
-      spaces: 'drive',
-    );
-
-    // Elimina i file esistenti con lo stesso nome
-    if (existingFiles.files != null && existingFiles.files!.isNotEmpty) {
-      for (var existingFile in existingFiles.files!) {
-        await driveApi.files.delete(existingFile.id!);
-      }
-    }
-
-    // Crea il nuovo file
-    final driveFile = drive.File();
-    driveFile.name = fileName;
-    driveFile.parents = [folderId];
-    await driveApi.files.create(
-      driveFile,
-      uploadMedia: drive.Media(file.openRead(), file.lengthSync()),
-    );
   }
 }

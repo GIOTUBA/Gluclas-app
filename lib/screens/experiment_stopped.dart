@@ -7,7 +7,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:gluclas_app/auth_provider.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/main.dart';
 import 'package:gluclas_app/models/database.dart';
@@ -23,7 +22,6 @@ import 'package:gluclas_app/widget/confirmation_dialogs.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_it.dart';
-import 'package:googleapis/drive/v2.dart' as drive_v2;
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/models/entities/entities.dart';
 import 'package:gluclas_app/models/repository/database_repository.dart';
@@ -34,10 +32,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:gluclas_app/models/entities/note.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:googleapis/drive/v3.dart' as drive;
-import 'package:googleapis_auth/auth_io.dart';
-import 'package:http/http.dart' as http;
 
 // This page shows the choesen experiment stopped, it doesn't have the timer and it doesn't permit to insert new blood glucose values of glucose infusion rates
 
@@ -73,7 +67,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
   bool scelgoio = false;
 
   Preferences? prefs;
-  DriveAuthProvider? driveAuthProvider;
   double? _minTimeValue;
 
   @override
@@ -82,10 +75,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     zoomController = ZoomableController(minTimeValue: 0.0);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // <- default icon name is @mipmap/ic_launcher
-      driveAuthProvider =
-          Provider.of<DriveAuthProvider>(context, listen: false);
-      driveAuthProvider!.loadAuthentication();
       repository = Provider.of<DatabaseRepository>(context, listen: false);
       _fetchMinTimeValue();
     });
@@ -880,10 +869,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     final isItalian = languageProvider.currentLanguage == 'it';
     final isGerman = languageProvider.currentLanguage == 'de';
 
-    final driveAuthProvider =
-        Provider.of<DriveAuthProvider>(context, listen: false);
-    final driveApi = driveAuthProvider.driveApi;
-
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -992,37 +977,14 @@ class _ExperimentStopped extends State<ExperimentStopped> {
                                   listen: false),
                               idExperiment)
                           .then((notes) async {
-                        List<File> files =
-                            await _exportDataToCSVFinalAndCompleteDatabase(
-                                info, data, notes, context);
+                        await _exportDataToCSVFinalAndCompleteDatabase(
+                            info, data, notes, context);
                         Fluttertoast.showToast(
                           msg: "Files exported successfully.",
                           toastLength: Toast.LENGTH_LONG,
                           backgroundColor: Colors.green,
                           textColor: Colors.white,
                         );
-                        if (driveAuthProvider.isAuthenticated) {
-                          try {
-                            await _uploadFilesToDrive(
-                                driveAuthProvider.driveApi!,
-                                files[0],
-                                files[1]);
-                            Fluttertoast.showToast(
-                              msg:
-                                  "Files uploaded successfully to Google Drive.",
-                              toastLength: Toast.LENGTH_LONG,
-                              backgroundColor: Colors.green,
-                              textColor: Colors.white,
-                            );
-                          } catch (e) {
-                            Fluttertoast.showToast(
-                              msg: "Failed to upload files to Google Drive: $e",
-                              toastLength: Toast.LENGTH_LONG,
-                              backgroundColor: Colors.red,
-                              textColor: Colors.white,
-                            );
-                          }
-                        }
                       });
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -1282,43 +1244,6 @@ class _ExperimentStopped extends State<ExperimentStopped> {
     await fileCompleteDatabase.writeAsString(csvStringCompleteDatabase);
 
     return [fileFinal, fileCompleteDatabase];
-  }
-
-  // Funzione per caricare i file su Google Drive
-  Future<void> _uploadFilesToDrive(drive.DriveApi driveApi, File fileFinal,
-      File fileCompleteDatabase) async {
-    // Specifica l'ID della cartella di Google Drive
-    const folderId = '1e5jlLgWM7VO1t7l6pXVLKJlAvWByypPE';
-
-    // Carica entrambi i file
-    await uploadFileToDrive(driveApi, fileFinal, folderId);
-    await uploadFileToDrive(driveApi, fileCompleteDatabase, folderId);
-  }
-
-// Funzione per caricare un singolo file su Google Drive
-  Future<void> uploadFileToDrive(
-      drive.DriveApi driveApi, File file, String folderId) async {
-    final fileName = file.path.split('/').last;
-    final existingFiles = await driveApi.files.list(
-      q: "'$folderId' in parents and name = '$fileName' and trashed = false",
-      spaces: 'drive',
-    );
-
-    // Elimina i file esistenti con lo stesso nome
-    if (existingFiles.files != null && existingFiles.files!.isNotEmpty) {
-      for (var existingFile in existingFiles.files!) {
-        await driveApi.files.delete(existingFile.id!);
-      }
-    }
-
-    // Crea il nuovo file
-    final driveFile = drive.File();
-    driveFile.name = fileName;
-    driveFile.parents = [folderId];
-    await driveApi.files.create(
-      driveFile,
-      uploadMedia: drive.Media(file.openRead(), file.lengthSync()),
-    );
   }
 
   Future<List<ExperimentData>> _fetchExperimentData(
@@ -1681,19 +1606,5 @@ class _ExperimentStopped extends State<ExperimentStopped> {
         );
       },
     );
-  }
-}
-
-// Classe helper per creare un client autenticato
-class GoogleAuthClient extends http.BaseClient {
-  final Map<String, String> _headers;
-  final http.Client _client = http.Client();
-
-  GoogleAuthClient(this._headers);
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) {
-    request.headers.addAll(_headers);
-    return _client.send(request);
   }
 }

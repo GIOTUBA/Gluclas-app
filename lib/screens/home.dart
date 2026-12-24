@@ -4,7 +4,6 @@ import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:gluclas_app/auth_provider.dart';
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/models/entities/experiment_data.dart';
 import 'package:gluclas_app/models/entities/experiment_info.dart';
@@ -24,10 +23,6 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/theme_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:googleapis/drive/v3.dart' as drive;
-import 'package:googleapis_auth/auth_io.dart';
-import 'package:http/http.dart' as http;
 
 // This is the homepage of the app, where the user can create a new experiment, access ongoing experiments, access stopped experiments and delete stopped experiments
 
@@ -44,9 +39,6 @@ class _HomePageState extends State<HomePage> {
   bool thereIsExperiment = false;
   List<int> stoppedExperimentIDs =
       []; // Nuovo stato per gli esperimenti stoppati
-  drive.DriveApi? _driveApi;
-  bool isAuthenticated =
-      false; // Variabile per tenere traccia dell'autenticazione
 
   // Variabile per selezionare la lingua
 
@@ -54,13 +46,6 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     requestStoragePermissionIfNeeded(); // Richiedi il permesso se non è già stato richiesto
-    final driveAuthProvider =
-        Provider.of<DriveAuthProvider>(context, listen: false);
-    if (!driveAuthProvider.isAuthenticated) {
-      driveAuthProvider.authenticate();
-    } else {
-      driveAuthProvider.loadAuthentication();
-    }
   }
 
   Future<void> requestStoragePermissionIfNeeded() async {
@@ -635,19 +620,5 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
-  }
-}
-
-// Classe helper per creare un client autenticato
-class GoogleAuthClient extends http.BaseClient {
-  final Map<String, String> _headers;
-  final http.Client _client = http.Client();
-
-  GoogleAuthClient(this._headers);
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) {
-    request.headers.addAll(_headers);
-    return _client.send(request);
   }
 }

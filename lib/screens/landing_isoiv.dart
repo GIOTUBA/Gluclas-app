@@ -10,10 +10,8 @@ import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_chart.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso-iv_dialog.dart';
 import 'package:gluclas_app/widget/charts/bg_charts/bg_iso_iv_landing.dart';
 import 'package:gluclas_app/widget/charts/zoomable_chart_iso.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
-import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:gluclas_app/language_provider.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_de.dart';
 import 'package:gluclas_app/widget/theme_data_and_strings/strings_en.dart';
@@ -65,13 +63,6 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
   late ZoomableController zoomController;
   double? _minTimeValue;
 
-  GoogleSignInAccount? _googleUser;
-  GoogleSignInAuthentication? _googleAuth;
-  final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: [
-      drive.DriveApi.driveFileScope
-    ], // Specifica i permessi per Google Drive
-  );
   double glucoseConcentration = 20; // Valore iniziale di concentrazione
 
   @override
@@ -362,12 +353,6 @@ class _LandingISOIVPageState extends State<LandingISOIVPage> {
                               fontSize: GluclasAppThemeData.bigFontSize),
                         ),
                       ),
-                      // SizedBox(height: screenHeight / 784 * 20),
-                      // ElevatedButton(
-                      //   onPressed: signInToGoogleDrive,
-                      //   child: Text('Sign in to Google Drive'),
-                      // ),
-
                       SizedBox(height: screenHeight / 784 * 20),
                       Center(
                         child: OutlinedButton(
